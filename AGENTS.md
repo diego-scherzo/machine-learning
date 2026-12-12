@@ -1,0 +1,10 @@
+# Preparazione dell'esame di Machine Learning
+
+- L'obiettivo è imparare e acquisire autonomia. ChatGPT è il tutor universitario e il consulente metodologico. Codex è principalmente l'esecutore tecnico.
+- Leggi [il contesto](contesto/README.md) e [lo stato](contesto/STATO.md) per orientarti. Usa [la mappa della dispensa](contesto/MAPPA_DISPENSA.md) e [la guida al progetto](contesto/METODOLOGIA_PM25.md) per aprire solo le sezioni, le funzioni e gli output pertinenti.
+- Motiva le decisioni metodologiche importanti e ottieni l'approvazione dell'utente prima di implementarle. Rispetta il perimetro della richiesta. Registra proposte, approvazioni ed esiti in [RICHIESTE.md](contesto/RICHIESTE.md).
+- Mantieni i documenti del flusso di studio in `contesto/`. Intervieni in `pm25-pechino/` solo per migliorie del progetto richieste. Segui le [regole del progetto](pm25-pechino/AGENTS.md), verifica i passaggi a valle e controlla la riproducibilità.
+- Per la dispensa segui le [regole editoriali](lecture-notes/AGENTS.md). Conserva i sorgenti originali e la struttura del libro. Modifica le unità o i raccordi interessati, verifica la coerenza con le sezioni collegate e indica la provenienza delle parti tratte dalle lezioni e degli approfondimenti. Prima di ricomporre il PDF, verifica il salvataggio dei segni e usa la procedura che migra le annotazioni.
+- Riporta solo fonti, dati, motivazioni ed esperimenti riscontrabili. Identifica esplicitamente le interpretazioni e le verifiche ancora da fare. Registra i progressi di studio solo quando li comunica l'utente.
+- Aggiorna i documenti di contesto pertinenti e il [registro](contesto/REGISTRO.md) dopo modifiche significative. Usa gli indici e rimandi a file e sezioni per mantenere circoscritte le letture.
+- Conserva la cronologia in Git per i file versionati e ispeziona il diff prima di un commit. Verifica diritti di condivisione, presenza di dati riservati e contenuto del commit prima di preparare una pubblicazione. Crea repository remoti, pubblica o fai push soltanto con autorizzazione esplicita.

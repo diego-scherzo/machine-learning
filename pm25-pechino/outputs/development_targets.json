@@ -1,0 +1,21 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "test_start": "2016-09-01",
+  "horizon_hours": 6,
+  "input_rows": 420768,
+  "development": {
+    "candidates": 368568,
+    "available": 360894,
+    "missing_value": 7674,
+    "missing_row": 0
+  },
+  "test_candidates": 52128,
+  "test_missing_rows": 0,
+  "origins_crossing_cutoff": 72,
+  "outside_calendar": 72,
+  "boundary_example": {
+    "station": "Aotizhongxin",
+    "forecast_time": "2016-08-31T18:00",
+    "target_time": "2016-09-01T00:00"
+  }
+}

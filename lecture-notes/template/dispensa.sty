@@ -1,0 +1,251 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{dispensa}[2026/11/24 Template editoriale Machine Learning]
+\RequirePackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\RequirePackage[italian]{babel}
+\RequirePackage{unicode-math}
+\setmathfont{Latin Modern Math}
+\RequirePackage{geometry}
+\geometry{top=24mm,bottom=23mm,left=28mm,right=28mm,headheight=22pt,headsep=8mm,footskip=12mm}
+\RequirePackage{graphicx}
+\RequirePackage{microtype}
+\RequirePackage{needspace}
+\RequirePackage{fancyhdr}
+\RequirePackage{xcolor}
+\RequirePackage{booktabs}
+\RequirePackage{fvextra}
+\RequirePackage{pifont}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\definecolor{Inchiostro}{HTML}{182C3A}
+\definecolor{Petrolio}{HTML}{145C64}
+\definecolor{Secondario}{HTML}{425761}
+\definecolor{CartaBox}{HTML}{F0F6F5}
+\definecolor{Riga}{HTML}{B8CCCD}
+\RequirePackage[unicode,bookmarksnumbered=true,colorlinks,linkcolor=Petrolio,urlcolor=Petrolio]{hyperref}
+\color{Inchiostro}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\parindent}{0pt}
+\linespread{1.10}
+\setlength{\emergencystretch}{1.8em}
+\raggedbottom
+\clubpenalty=7000
+\widowpenalty=7000
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{1}
+\newlength{\SpazioIndice}
+\setlength{\SpazioIndice}{3.5pt plus 1pt minus 1pt}
+\newcommand{\StileVociIndice}{}
+
+\newcounter{totaleslide}
+\newcommand{\TitoloBoxFonte}{Traduzione della slide}
+\newcommand{\UnitaFonte}{Slide}
+\newcommand{\DocenteLezione}{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\sectionmark}[1]{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{Secondario}Machine Learning}
+\fancyhead[R]{\sffamily\footnotesize\color{Secondario}\leftmark}
+\fancyfoot[R]{\sffamily\small\bfseries\color{Petrolio}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{Riga}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{%
+  \fancyhf{}\fancyfoot[R]{\sffamily\small\bfseries\color{Petrolio}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  \vspace*{6mm}%
+  {\sffamily\bfseries\color{Petrolio}\small\MakeUppercase{\chaptername}\ \thechapter\par}%
+  \vspace{4mm}%
+  {\sffamily\bfseries\color{Inchiostro}\raggedright\Huge #1\par}%
+  \vspace{4mm}%
+}
+\renewcommand{\@makeschapterhead}[1]{%
+  \vspace*{6mm}{\sffamily\bfseries\color{Inchiostro}\raggedright\LARGE #1\par}\vspace{6mm}%
+}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-17pt plus -4pt minus -1pt}{8pt}%
+  {\normalfont\sffamily\Large\bfseries\color{Inchiostro}\raggedright}}
+\renewcommand*\l@section{\@dottedtocline{1}{1.3em}{2.9em}}
+\newcommand{\IndiceDispensa}{%
+  \markboth{\contentsname}{}%
+  \section*{\contentsname}%
+  \begingroup
+    \StileVociIndice
+    \setlength{\parskip}{\SpazioIndice}%
+    \@starttoc{toc}\par
+  \endgroup
+}
+\makeatother
+
+\newcommand{\Frontespizio}[2]{%
+  \thispagestyle{plain}%
+  \vspace*{8mm}%
+  {\sffamily\bfseries\color{Petrolio}\large Dispensa universitaria\par}%
+  \vspace{5mm}%
+  {\sffamily\bfseries\huge\raggedright #1\par}%
+  \vspace{3mm}%
+  {\sffamily\large\color{Secondario}#2\par}%
+  \vspace{8mm}{\color{Riga}\hrule height 0.65pt}%
+}
+\newcommand{\TitoloVolume}[1]{%
+  \thispagestyle{plain}%
+  {\sffamily\bfseries\huge\raggedright #1\par}%
+  \vspace{2mm}%
+}
+\newcommand{\SottotitoloVolume}[1]{%
+  {\sffamily\large\color{Secondario}#1\par}%
+  \vspace{5mm}%
+}
+\newcommand{\DatiLezione}[4]{%
+  \renewcommand{\DocenteLezione}{#3}%
+  {\large\color{Secondario}#1\par}\smallskip
+  {\sffamily\small#2\par #3 • #4\par}%
+  \vspace{6mm}{\color{Riga}\hrule height 0.65pt}\vspace{5mm}%
+}
+\newcommand{\TitoloSlide}[1]{\def\TitoloInAttesa{#1}}
+\newcommand{\SezioneSlide}[1]{\Needspace{6\baselineskip}\section{#1}}
+\newcommand{\Argomento}[1]{%
+  \Needspace{5\baselineskip}\par\addvspace{13pt}%
+  {\sffamily\large\bfseries\color{Petrolio}\raggedright #1\par}%
+  \nobreak\smallskip
+}
+\newcommand{\Rimando}[2]{\ifcsname r@#1\endcsname\hyperref[#1]{#2}\else#2\fi}
+\newcommand{\Paragrafo}[1]{%
+  \Needspace{3.7\baselineskip}\par\addvspace{10pt}%
+  {\sffamily\bfseries\color{Petrolio}#1\par}\nopagebreak[4]%
+}
+
+\newcommand{\PercorsoCodice}{}
+\newcommand{\SpiegazioneRedazionale}{%
+  \par\Needspace{5\baselineskip}\addvspace{6pt}%
+  {\sffamily\small\bfseries\color{Petrolio}Spiegazione redazionale\par}\nopagebreak[4]%
+}
+\newcommand{\GuidaLettura}[1]{\textbf{Idea da capire.} #1\par}
+\newcommand{\EsempioFonte}[1]{\textbf{Esempio della slide.} #1\par}
+\newcommand{\TitoloTrascritto}[1]{%
+  \par\addvspace{5pt}{\sffamily\bfseries\color{Petrolio}#1\par}\nopagebreak[4]}
+\newcommand{\FormulaTrascritta}[1]{%
+  \par\addvspace{4pt}{\leftskip=9pt\relax #1\par}}
+\newcommand{\VoceTrascrizione}[1]{%
+  \par{\leftskip=9pt\hangindent=8pt\hangafter=1\relax #1\par}}
+\newfontfamily\MatematicaTrascritta{Latin Modern Math}
+\IfFontExistsTF{Cambria}{\newfontfamily\SimboliTrascritti{Cambria}}{%
+  \IfFontExistsTF{DejaVu Sans}{\newfontfamily\SimboliTrascritti{DejaVu Sans}}{%
+    \let\SimboliTrascritti\MatematicaTrascritta}}
+\newcommand{\CarattereTrascritto}[1]{%
+  \iffontchar\font`#1 #1\else
+    {\MatematicaTrascritta\iffontchar\font`#1 #1\else\SimboliTrascritti #1\fi}%
+  \fi}
+\newtcolorbox{testotrascritto}{%
+  enhanced jigsaw,breakable,colback=white,colframe=Riga,coltext=Inchiostro,
+  boxrule=0.4pt,arc=1pt,borderline west={2pt}{0pt}{Riga},
+  left=11pt,right=11pt,top=6pt,bottom=6pt,boxsep=2pt,
+  before skip=7pt,after skip=9pt,
+  fontupper={\small\setlength{\parskip}{5pt plus 1pt minus 1pt}},
+  title={Trascrizione},title after break={Trascrizione (continua)},
+  coltitle=Secondario,fonttitle=\sffamily\small\bfseries,colbacktitle=white,
+  titlerule=0pt,toptitle=5pt,bottomtitle=1pt}
+
+\begingroup
+  \catcode`✓=\active
+  \catcode`✗=\active
+  \gdef\SimboliCodice{%
+    \catcode`✓=\active\relax
+    \catcode`✗=\active\relax
+    \def✓{\ding{51}}\def✗{\ding{55}}%
+  }
+\endgroup
+\NewDocumentCommand{\CodiceCella}{m O{}}{%
+  \Paragrafo{Cella #1. Codice originale}%
+  \VerbatimInput[
+    fontsize=\small,numbers=left,numbersep=7pt,xleftmargin=18pt,
+    frame=leftline,framesep=5pt,framerule=0.45pt,rulecolor=\color{Riga},
+    breaklines=true,breakautoindent=false,breakindent=1em,#2
+  ]{\PercorsoCodice/#1.py}%
+}
+
+\newtcolorbox{testotradotto}[1][]{%
+  enhanced jigsaw,colback=CartaBox,colframe=Riga,coltext=Inchiostro,boxrule=0.4pt,arc=1pt,
+  borderline west={2.2pt}{0pt}{Petrolio},left=9pt,right=10pt,top=5pt,bottom=6pt,
+  boxsep=2pt,before skip=8pt,after skip=10pt,fontupper=\small,
+  title={\TitoloBoxFonte\ \arabic{section}\,/\arabic{totaleslide}},
+  coltitle=Petrolio,fonttitle=\sffamily\small\bfseries,colbacktitle=CartaBox,
+  titlerule=0pt,toptitle=5pt,bottomtitle=1pt,#1,
+}
+\newsavebox{\BoxTraduzione}
+\makeatletter
+\NewDocumentEnvironment{traduzione}{O{} +b}{%
+  \def\OpzioneLunga{lunga}\def\OpzioneBox{#1}%
+  \ifx\OpzioneBox\OpzioneLunga
+    \Needspace{8\baselineskip}%
+    \expandafter\section\expandafter{\TitoloInAttesa}%
+    \begin{testotradotto}[breakable,title after break={\TitoloBoxFonte\ \arabic{section} (continua)}]
+      #2%
+    \end{testotradotto}%
+  \else
+    \setbox\BoxTraduzione=\vbox{\hsize=\linewidth
+      \advance\c@section by 1\relax
+      \begin{testotradotto}#2\end{testotradotto}}%
+    \Needspace{\dimexpr\ht\BoxTraduzione+\dp\BoxTraduzione+4\baselineskip\relax}%
+    \expandafter\section\expandafter{\TitoloInAttesa}%
+    \box\BoxTraduzione
+  \fi
+}{}
+\makeatother
+\newcommand{\TestoTitolo}[1]{\textbf{#1}\par}
+\newcommand{\TemaSlide}[1]{\textit{#1}\par}
+\newcommand{\PieSlide}{%
+  \par\smallskip{\scriptsize\sffamily\color{Secondario}%
+  \arabic{section}/\arabic{totaleslide}\hfill \DocenteLezione\enspace|\enspace Machine Learning\par}%
+}
+\newenvironment{elencoslide}{%
+  \begin{list}{\textbullet}{\setlength{\leftmargin}{1.4em}\setlength{\labelwidth}{1em}%
+    \setlength{\labelsep}{0.4em}\setlength{\itemsep}{1pt}%
+    \setlength{\parsep}{0pt}\setlength{\topsep}{3pt}}%
+}{\end{list}}
+
+\newcommand{\Immagine}[2]{\includegraphics[width=#2\linewidth,keepaspectratio]{#1}}
+\newcommand{\Figura}[3]{%
+  \par\addvspace{8pt}%
+  \begin{minipage}{\linewidth}\centering
+    \Immagine{#1}{#2}\par
+    \refstepcounter{figure}\DidascaliaFigura{#3}%
+  \end{minipage}\par\addvspace{7pt}%
+}
+\newcommand{\Coppia}[3]{%
+  \par\addvspace{8pt}%
+  \begin{minipage}{\linewidth}\centering
+    \Immagine{#1}{0.34}\hspace{0.035\linewidth}\Immagine{#2}{0.34}\par
+    \refstepcounter{figure}\DidascaliaFigura{#3}%
+  \end{minipage}\par\addvspace{7pt}%
+}
+\newcommand{\Marchi}[3]{%
+  \par\addvspace{8pt}%
+  \begin{minipage}{\linewidth}\centering
+    \includegraphics[height=18mm]{#1}\hspace{0.04\linewidth}%
+    \includegraphics[height=18mm]{#2}\par
+    \refstepcounter{figure}\DidascaliaFigura{#3}%
+  \end{minipage}\par\addvspace{7pt}%
+}
+\newcommand{\DidascaliaFigura}[1]{%
+  \vspace{3pt}%
+  {\small\sffamily\color{Secondario}\raggedright
+    \textbf{Figura \thefigure.} #1\ProvenienzaFigura\par}%
+}
+\newcommand{\ProvenienzaFigura}{\ \mbox{\textit{(\UnitaFonte\ \arabic{section})}}}
+\newcommand{\StileLibro}{%
+  \setlength{\SpazioIndice}{1pt plus .5pt minus .5pt}%
+  \renewcommand{\StileVociIndice}{\linespread{1.00}\small}%
+  \let\SezioneTematica\section
+  \renewcommand{\section}{\Needspace{7\baselineskip}\SezioneTematica}%
+  \renewcommand{\GuidaLettura}[1]{##1\par}%
+  \renewcommand{\EsempioFonte}[1]{}%
+  \renewcommand{\ProvenienzaFigura}{}%
+}
+\newcommand{\Esempio}{\textbf{Esempio.}\enspace}
+\newcommand{\Fonte}[3]{\textit{#1} \href{#2}{#3}.}

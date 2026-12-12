@@ -1,0 +1,259 @@
+"""Prepare report tables, code excerpts and figures for the additional analyses."""
+
+from base64 import b64encode
+from html import escape
+from inspect import getsource
+from struct import unpack_from
+from textwrap import dedent
+
+from pm25.analysis import MODEL_COLUMNS, checksum, read_analysis
+from pm25.analysis_figures import (
+    BAND_LABELS, VARIABLE_NAMES, group_mae_change, render_report_figures,
+)
+from pm25.boosting import predict_boosting
+from pm25.config import ProjectConfig
+from pm25.data import STATION_ARCHIVE_SHA256
+from pm25.exploration import ExplorationSummary
+from pm25.holdout import HoldoutSummary, holdout_digest, score_model
+from pm25.preprocessing import iter_chronological_folds, make_preprocessor
+from pm25.ridge import predict_ridge
+from pm25.sensitivity import analyze_reference_predictions, validation_settings
+from pm25.targets import build_targets
+
+
+MODEL_NAMES = {
+    "ridge_local": "Ridge locale", "ridge_network": "Ridge con altre stazioni",
+    "boosting_local": "Boosting locale", "boosting_network": "Boosting con altre stazioni",
+    "persistence": "Persistenza",
+}
+
+
+def number(value: int | float | None, *, signed: bool = False, digits: int = 2) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, int):
+        return f"{value:,}".replace(",", ".")
+    return format(value, f"+.{digits}f" if signed else f".{digits}f").replace(".", ",")
+
+
+def row(*cells) -> str:
+    return "| " + " | ".join(str(cell) for cell in cells) + " |"
+
+
+def image(figures: dict[str, bytes], key: str, alt: str, width: int = 430) -> str:
+    png = figures[key]
+    pixels_wide, pixels_high = unpack_from(">II", png, 16)
+    height = round(width * pixels_high / pixels_wide)
+    url = "data:image/png;base64," + b64encode(png).decode("ascii")
+    return f'<img src="{url}" width="{width}pt" height="{height}pt" data-chart-height="{height}" alt="{escape(alt, quote=True)}">'
+
+
+def format_scores(metrics: dict) -> str:
+    return "\n".join(
+        row(MODEL_NAMES[key], *(number(scores[metric]) for metric in ("n", "mae", "rmse", "bias", "r2")))
+        for key, scores in metrics.items()
+    )
+
+
+def format_group_rows(groups: list[dict]) -> str:
+    output = []
+    for group in groups:
+        label = BAND_LABELS.get(group["group"], group["group"])
+        for family, model in (("ridge", "Ridge"), ("boosting", "Boosting")):
+            local = group["metrics"][f"{family}_local"]
+            network = group["metrics"][f"{family}_network"]
+            output.append(row(label, number(group["n"]), model, number(local["mae"]), number(network["mae"]),
+                              number(network["mae"] - local["mae"], signed=True),
+                              number(local["rmse"]), number(network["rmse"])))
+    return "\n".join(output)
+
+
+def format_ablation(ridge: dict, boosting: dict, sensitivity: dict) -> str:
+    rows = []
+    for family, model, reference in (("ridge", "Ridge", ridge), ("boosting", "Boosting", boosting)):
+        local = reference["overall"]["local"]["mae"]
+        median = sensitivity["median_only"][family]["overall"]["network"]["mae"]
+        network = reference["overall"]["network"]["mae"]
+        rows.append(row(model, number(local), number(median), number(network),
+                        number(median - local, signed=True), number(network - median, signed=True)))
+    return "\n".join(rows)
+
+
+def format_sensitivity(sensitivity: dict) -> str:
+    rows = []
+    for family, label in (("ridge", "Ridge · α"), ("boosting", "Boosting · foglie")):
+        for setting, experiment in sorted(sensitivity[family].items(), key=lambda item: float(item[0])):
+            pooled = experiment["overall"]
+            rows.append(row(label, f"{float(setting):g}".replace(".", ","), number(pooled["local"]["mae"]),
+                            number(pooled["network"]["mae"]), number(pooled["mae_change"], signed=True)))
+    return "\n".join(rows)
+
+
+def format_sensitivity_folds(sensitivity: dict) -> str:
+    rows = []
+    for family, label in (("ridge", "Ridge · α"), ("boosting", "Boosting · foglie")):
+        for setting, result in sorted(sensitivity[family].items(), key=lambda item: float(item[0])):
+            deltas = [number(fold["mae_change"], signed=True) for fold in result["folds"]]
+            rows.append(row(label, f"{float(setting):g}".replace(".", ","), *deltas))
+    for family, label in (("ridge", "Ridge · mediana"), ("boosting", "Boosting · mediana")):
+        experiment = sensitivity["median_only"][family]
+        rows.append(row(label, "—", *(number(fold["mae_change"], signed=True) for fold in experiment["folds"])))
+    labels = [experiment["start"] for experiment in sensitivity["median_only"]["ridge"]["folds"]]
+    return "\n".join([row("Modello", "Valore", *labels), row(":---", "---:", *(["---:"] * len(labels))), *rows])
+
+
+def bounds_table(bounds: dict) -> str:
+    return "\n".join(
+        row(MODEL_NAMES[model], number(result["changed"]),
+            *(f"{number(result['before'][key], digits=4)} → {number(result['after'][key], digits=4)}"
+              for key in ("mae", "rmse")))
+        for model, result in bounds.items()
+    )
+
+
+def bounds_fold_table(bounds: dict) -> str:
+    return "\n".join(
+        row(MODEL_NAMES[model], fold["start"], number(fold["n"]), number(fold["changed"]),
+            *(number(fold["after"][key] - fold["before"][key], signed=True, digits=4) for key in ("mae", "rmse")))
+        for model, result in bounds.items() for fold in result["folds"]
+    )
+
+
+def bounds_compact_table(bounds: dict, diagnostics: dict) -> str:
+    return "\n".join(
+        row(MODEL_NAMES[model], number(diagnostics["overall"][model]["negative"]), number(result["changed"]),
+            *(number(result["after"][key] - result["before"][key], signed=True, digits=4) for key in ("mae", "rmse")))
+        for model, result in bounds.items()
+    )
+
+
+def code_excerpts() -> dict[str, str]:
+    alignment = getsource(build_targets).splitlines()
+    first = next(i for i, line in enumerate(alignment) if "for station, series in sorted(stations.items())" in line)
+    last = next(i for i, line in enumerate(alignment) if line.lstrip().startswith("input_rows ="))
+    bounds = getsource(analyze_reference_predictions).splitlines()
+    bound_start = next(i for i, line in enumerate(bounds) if "clipped = np.maximum" in line)
+    excerpts = {
+        "target": ("targets.py", dedent("\n".join(alignment[first:last]))),
+        "folds": ("preprocessing.py", getsource(iter_chronological_folds)),
+        "preprocessor": ("preprocessing.py", getsource(make_preprocessor)),
+        "ridge": ("ridge.py", getsource(predict_ridge)),
+        "boosting": ("boosting.py", getsource(predict_boosting)),
+        "test_scores": ("holdout.py", getsource(score_model)),
+        "bounds": ("sensitivity.py", dedent("\n".join(bounds[bound_start:bound_start + 5]))),
+    }
+    return {f"code_{key}": f"```python {module}\n{code.rstrip()}\n```" for key, (module, code) in excerpts.items()}
+
+
+def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tuple[dict, dict, dict]:
+    directory = config.analysis_dir
+    expected = {"archive_sha256": STATION_ARCHIVE_SHA256, "test_start": config.test_start.isoformat(),
+                "horizon_hours": config.horizon_hours}
+    development = read_analysis(directory / "development_diagnostics.json", expected, "analyze-data")
+    predictions = directory / "holdout_predictions.csv.gz"
+    if not predictions.is_file():
+        raise ValueError(f"Missing {predictions}. Run 'uv run --locked pm25 diagnose-test'.")
+    diagnostics = read_analysis(
+        directory / "holdout_diagnostics.json",
+        {"holdout_sha256": holdout_digest(holdout), "predictions_sha256": checksum(predictions)}, "diagnose-test",
+    )
+    sensitivity = read_analysis(
+        directory / "validation_sensitivity.json",
+        {**validation_settings(config), "archive_sha256": STATION_ARCHIVE_SHA256}, "analyze-validation",
+    )
+    if "nonnegative_predictions" not in sensitivity:
+        raise ValueError("Missing validation bounds results. Run 'uv run --locked pm25 analyze-validation'.")
+    if any("negative" not in scores for scores in diagnostics["overall"].values()):
+        raise ValueError("Missing negative prediction counts. Run 'uv run --locked pm25 diagnose-test'.")
+    return development, diagnostics, sensitivity
+
+
+def report_analysis(
+    config: ProjectConfig, exploration: ExplorationSummary, holdout: HoldoutSummary, ridge: dict, boosting: dict,
+) -> tuple[dict[str, bytes], dict]:
+    development, diagnostics, sensitivity = load_report_analysis(config, holdout)
+    monthly = diagnostics["groups"]["month"]
+    figures = render_report_figures(exploration, development, diagnostics, ridge, boosting, sensitivity)
+    stats = development["numeric"]
+    pm25 = stats["pm25"]
+    tail = next((group for group in diagnostics["groups"]["band"] if group["group"] == "at_least_p99"), None)
+    tail_note = ""
+    if tail:
+        scores = tail["metrics"]
+        tail_note = (
+            f"Nella fascia da P99 in su ({number(tail['n'])} casi), il MAE con le altre stazioni è "
+            f"**{number(scores['ridge_network']['mae'])} µg/m<sup>3</sup>** per Ridge e "
+            f"**{number(scores['boosting_network']['mae'])} µg/m<sup>3</sup>** per il boosting."
+        )
+    ridge_worst_station = max(diagnostics["groups"]["station"], key=lambda group: group_mae_change(group, "ridge"))
+    best_month = min(monthly, key=lambda group: group_mae_change(group, "boosting"))
+    worst_month = max(monthly, key=lambda group: group_mae_change(group, "boosting"))
+    median_gain = {
+        model: reference["overall"]["local"]["mae"] - sensitivity["median_only"][model]["overall"]["network"]["mae"]
+        for model, reference in (("ridge", ridge), ("boosting", boosting))
+    }
+    bounds = sensitivity["nonnegative_predictions"]
+    result = {
+        **{f"figure_{key}": image(figures, key, key.replace("_", " "),
+                                  355 if key in ("development_histograms", "station_correlations") else 430)
+           for key in figures if key != "monthly_pm25"},
+        "pm25_max": number(pm25["max"]),
+        "pm25_p99": number(pm25["p99"]),
+        "pm25_upper_iqr_cases": number(pm25["above_iqr_fence"]),
+        "development_pair_count": number(development["bivariate"]["pm25_lag_0h"]["count"]),
+        "intensity_p90": number(diagnostics["thresholds"]["p90"]),
+        "intensity_p99": number(diagnostics["thresholds"]["p99"]),
+        "intensity_training": number(diagnostics["thresholds"]["training_rows"]),
+        "holdout_tail_note": tail_note,
+        "ridge_worst_station": ridge_worst_station["group"],
+        "ridge_worst_station_delta": number(group_mae_change(ridge_worst_station, "ridge"), signed=True),
+        "boosting_best_month": best_month["group"],
+        "boosting_worst_month": worst_month["group"],
+        "boosting_best_month_delta": number(group_mae_change(best_month, "boosting"), signed=True),
+        "boosting_worst_month_delta": number(group_mae_change(worst_month, "boosting"), signed=True),
+        "ridge_median_gain": number(median_gain["ridge"]),
+        "boosting_median_gain": number(median_gain["boosting"]),
+        "diagnostic_all_rows": format_scores(diagnostics["overall"]),
+        "diagnostic_common_rows": format_scores(diagnostics["common"]),
+        "ablation_rows": format_ablation(ridge, boosting, sensitivity),
+        "sensitivity_rows": format_sensitivity(sensitivity),
+        "sensitivity_folds_table": format_sensitivity_folds(sensitivity),
+        "bounds_rows": bounds_table(bounds),
+        "bounds_compact_rows": bounds_compact_table(bounds, diagnostics),
+        "bounds_fold_rows": bounds_fold_table(bounds),
+        "negative_test_rows": "\n".join(
+            row(MODEL_NAMES[model], number(scores["n"]), number(scores["negative"]), number(scores["min_prediction"]))
+            for model, scores in diagnostics["overall"].items()
+        ),
+        "monthly_delta_rows": "\n".join(
+            row(group["group"], number(group["n"]),
+                *(number(group_mae_change(group, model), signed=True) for model in ("ridge", "boosting")))
+            for group in monthly
+        ),
+        **code_excerpts(),
+        "station_pair_rows": "\n".join(
+            row(pair["station_a"], pair["station_b"], number(pair["paired_hours"]), number(pair["pearson_r"]))
+            for pair in development["station_pairs"]
+        ),
+        "station_box_rows": "\n".join(
+            row(box["label"], *(number(box[key]) for key in ("n", "q1", "med", "q3", "outside")))
+            for box in development["station_boxes"]
+        ),
+        "wind_rows": "\n".join(
+            row("Mancante" if name == "(missing)" else name, number(count))
+            for name, count in development["wind_counts"].items()
+        ),
+        "numeric_rows": "\n".join(
+            row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
+                ("observed", "missing", "mean", "sd", "q1", "median", "q3", "p99"))) for key, summary in stats.items()
+        ),
+        "tail_rows": "\n".join(
+            row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
+                ("min", "p01", "p90", "max", "skewness", "excess_kurtosis", "below_iqr_fence", "above_iqr_fence")))
+            for key, summary in stats.items()
+        ),
+        **{f"holdout_{group}_rows": format_group_rows(rows) for group, rows in diagnostics["groups"].items()},
+    }
+    if set(diagnostics["overall"]) != set(MODEL_COLUMNS):
+        raise ValueError("The diagnostic models do not match the report configurations.")
+    return figures, result

@@ -1,0 +1,620 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "test_start": "2016-09-01",
+  "development_rows": 368640,
+  "overall": {
+    "observed": 360966,
+    "median": 55.0,
+    "p90": 179.0
+  },
+  "monthly": {
+    "2013-03": {
+      "observed": 8881,
+      "median": 85.0,
+      "p90": 235.0
+    },
+    "2013-04": {
+      "observed": 8576,
+      "median": 50.0,
+      "p90": 142.0
+    },
+    "2013-05": {
+      "observed": 8610,
+      "median": 69.0,
+      "p90": 155.1
+    },
+    "2013-06": {
+      "observed": 8420,
+      "median": 91.0,
+      "p90": 195.1
+    },
+    "2013-07": {
+      "observed": 8563,
+      "median": 52.0,
+      "p90": 149.0
+    },
+    "2013-08": {
+      "observed": 8875,
+      "median": 47.0,
+      "p90": 126.0
+    },
+    "2013-09": {
+      "observed": 8616,
+      "median": 61.0,
+      "p90": 161.0
+    },
+    "2013-10": {
+      "observed": 8848,
+      "median": 60.0,
+      "p90": 228.0
+    },
+    "2013-11": {
+      "observed": 8625,
+      "median": 42.0,
+      "p90": 192.0
+    },
+    "2013-12": {
+      "observed": 8883,
+      "median": 46.0,
+      "p90": 208.0
+    },
+    "2014-01": {
+      "observed": 8748,
+      "median": 76.0,
+      "p90": 201.0
+    },
+    "2014-02": {
+      "observed": 7722,
+      "median": 119.0,
+      "p90": 329.0
+    },
+    "2014-03": {
+      "observed": 8894,
+      "median": 68.0,
+      "p90": 225.0
+    },
+    "2014-04": {
+      "observed": 8388,
+      "median": 80.0,
+      "p90": 170.0
+    },
+    "2014-05": {
+      "observed": 8654,
+      "median": 51.0,
+      "p90": 127.0
+    },
+    "2014-06": {
+      "observed": 8434,
+      "median": 44.0,
+      "p90": 113.0
+    },
+    "2014-07": {
+      "observed": 8696,
+      "median": 75.0,
+      "p90": 193.0
+    },
+    "2014-08": {
+      "observed": 8757,
+      "median": 52.0,
+      "p90": 135.0
+    },
+    "2014-09": {
+      "observed": 8463,
+      "median": 60.0,
+      "p90": 132.0
+    },
+    "2014-10": {
+      "observed": 8729,
+      "median": 85.0,
+      "p90": 285.0
+    },
+    "2014-11": {
+      "observed": 8524,
+      "median": 51.0,
+      "p90": 237.0
+    },
+    "2014-12": {
+      "observed": 8251,
+      "median": 22.0,
+      "p90": 155.0
+    },
+    "2015-01": {
+      "observed": 8810,
+      "median": 77.0,
+      "p90": 220.0
+    },
+    "2015-02": {
+      "observed": 8022,
+      "median": 62.0,
+      "p90": 223.0
+    },
+    "2015-03": {
+      "observed": 8782,
+      "median": 70.0,
+      "p90": 185.0
+    },
+    "2015-04": {
+      "observed": 8396,
+      "median": 59.0,
+      "p90": 141.0
+    },
+    "2015-05": {
+      "observed": 8740,
+      "median": 43.0,
+      "p90": 118.0
+    },
+    "2015-06": {
+      "observed": 8453,
+      "median": 40.0,
+      "p90": 143.0
+    },
+    "2015-07": {
+      "observed": 8838,
+      "median": 54.0,
+      "p90": 115.0
+    },
+    "2015-08": {
+      "observed": 8729,
+      "median": 31.0,
+      "p90": 100.0
+    },
+    "2015-09": {
+      "observed": 8436,
+      "median": 29.0,
+      "p90": 122.0
+    },
+    "2015-10": {
+      "observed": 8597,
+      "median": 35.0,
+      "p90": 240.0
+    },
+    "2015-11": {
+      "observed": 8425,
+      "median": 82.0,
+      "p90": 248.0
+    },
+    "2015-12": {
+      "observed": 8765,
+      "median": 113.0,
+      "p90": 365.0
+    },
+    "2016-01": {
+      "observed": 8856,
+      "median": 31.0,
+      "p90": 162.0
+    },
+    "2016-02": {
+      "observed": 8270,
+      "median": 17.0,
+      "p90": 113.0
+    },
+    "2016-03": {
+      "observed": 8736,
+      "median": 56.0,
+      "p90": 260.0
+    },
+    "2016-04": {
+      "observed": 8340,
+      "median": 55.0,
+      "p90": 143.0
+    },
+    "2016-05": {
+      "observed": 8708,
+      "median": 42.0,
+      "p90": 105.0
+    },
+    "2016-06": {
+      "observed": 8433,
+      "median": 50.0,
+      "p90": 114.0
+    },
+    "2016-07": {
+      "observed": 8619,
+      "median": 61.0,
+      "p90": 128.0
+    },
+    "2016-08": {
+      "observed": 8854,
+      "median": 37.0,
+      "p90": 95.0
+    }
+  },
+  "station_pairs": [
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Changping",
+      "paired_hours": 29265,
+      "pearson_r": 0.855847517517014
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Dingling",
+      "paired_hours": 29342,
+      "pearson_r": 0.8418470750894246
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Dongsi",
+      "paired_hours": 29304,
+      "pearson_r": 0.9570056658594129
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Guanyuan",
+      "paired_hours": 29413,
+      "pearson_r": 0.9629417588441826
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Gucheng",
+      "paired_hours": 29385,
+      "pearson_r": 0.9074882679208357
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Huairou",
+      "paired_hours": 29043,
+      "pearson_r": 0.8553279520942019
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Nongzhanguan",
+      "paired_hours": 29393,
+      "pearson_r": 0.9519508974238514
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Shunyi",
+      "paired_hours": 29142,
+      "pearson_r": 0.8986618052721335
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Tiantan",
+      "paired_hours": 29309,
+      "pearson_r": 0.9412348793197112
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Wanliu",
+      "paired_hours": 29608,
+      "pearson_r": 0.9438218127582638
+    },
+    {
+      "station_a": "Aotizhongxin",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29312,
+      "pearson_r": 0.929134220875038
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Dingling",
+      "paired_hours": 29500,
+      "pearson_r": 0.9272896915207549
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Dongsi",
+      "paired_hours": 29425,
+      "pearson_r": 0.8278756121629093
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Guanyuan",
+      "paired_hours": 29547,
+      "pearson_r": 0.8477823227545418
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Gucheng",
+      "paired_hours": 29514,
+      "pearson_r": 0.8592916619545962
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Huairou",
+      "paired_hours": 29190,
+      "pearson_r": 0.8645669082377413
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Nongzhanguan",
+      "paired_hours": 29576,
+      "pearson_r": 0.8187763982129278
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Shunyi",
+      "paired_hours": 29294,
+      "pearson_r": 0.8218289266934615
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Tiantan",
+      "paired_hours": 29450,
+      "pearson_r": 0.8172047780383417
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Wanliu",
+      "paired_hours": 29752,
+      "pearson_r": 0.8730852406659042
+    },
+    {
+      "station_a": "Changping",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29455,
+      "pearson_r": 0.8036941169869224
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Dongsi",
+      "paired_hours": 29581,
+      "pearson_r": 0.813003830415527
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Guanyuan",
+      "paired_hours": 29689,
+      "pearson_r": 0.833655734468421
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Gucheng",
+      "paired_hours": 29661,
+      "pearson_r": 0.8494164005210157
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Huairou",
+      "paired_hours": 29351,
+      "pearson_r": 0.8693009054290785
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Nongzhanguan",
+      "paired_hours": 29679,
+      "pearson_r": 0.8022602286887937
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Shunyi",
+      "paired_hours": 29440,
+      "pearson_r": 0.8215087159871806
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Tiantan",
+      "paired_hours": 29598,
+      "pearson_r": 0.7976836886074385
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Wanliu",
+      "paired_hours": 29881,
+      "pearson_r": 0.8510419370094029
+    },
+    {
+      "station_a": "Dingling",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29606,
+      "pearson_r": 0.7869501450672054
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Guanyuan",
+      "paired_hours": 29668,
+      "pearson_r": 0.9687089677975809
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Gucheng",
+      "paired_hours": 29603,
+      "pearson_r": 0.901877556761408
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Huairou",
+      "paired_hours": 29273,
+      "pearson_r": 0.8386626230038705
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Nongzhanguan",
+      "paired_hours": 29627,
+      "pearson_r": 0.9622497555969266
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Shunyi",
+      "paired_hours": 29379,
+      "pearson_r": 0.8920309014085208
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Tiantan",
+      "paired_hours": 29548,
+      "pearson_r": 0.9646527667004913
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Wanliu",
+      "paired_hours": 29828,
+      "pearson_r": 0.9313825093808366
+    },
+    {
+      "station_a": "Dongsi",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29554,
+      "pearson_r": 0.9502928280770937
+    },
+    {
+      "station_a": "Guanyuan",
+      "station_b": "Gucheng",
+      "paired_hours": 29722,
+      "pearson_r": 0.9278508831929311
+    },
+    {
+      "station_a": "Guanyuan",
+      "station_b": "Huairou",
+      "paired_hours": 29426,
+      "pearson_r": 0.8510857305176593
+    },
+    {
+      "station_a": "Guanyuan",
+      "station_b": "Nongzhanguan",
+      "paired_hours": 29741,
+      "pearson_r": 0.9486686508698937
+    },
+    {
+      "station_a": "Guanyuan",
+      "station_b": "Shunyi",
+      "paired_hours": 29493,
+      "pearson_r": 0.8880051367827165
+    },
+    {
+      "station_a": "Guanyuan",
+      "station_b": "Tiantan",
+      "paired_hours": 29661,
+      "pearson_r": 0.958724540577559
+    },
+    {
+      "station_a": "Guanyuan",
+      "station_b": "Wanliu",
+      "paired_hours": 29945,
+      "pearson_r": 0.9556228626196245
+    },
+    {
+      "station_a": "Guanyuan",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29647,
+      "pearson_r": 0.9519312913698841
+    },
+    {
+      "station_a": "Gucheng",
+      "station_b": "Huairou",
+      "paired_hours": 29362,
+      "pearson_r": 0.8626480414657144
+    },
+    {
+      "station_a": "Gucheng",
+      "station_b": "Nongzhanguan",
+      "paired_hours": 29697,
+      "pearson_r": 0.8821030287751266
+    },
+    {
+      "station_a": "Gucheng",
+      "station_b": "Shunyi",
+      "paired_hours": 29478,
+      "pearson_r": 0.8638698148234636
+    },
+    {
+      "station_a": "Gucheng",
+      "station_b": "Tiantan",
+      "paired_hours": 29637,
+      "pearson_r": 0.8936213019512096
+    },
+    {
+      "station_a": "Gucheng",
+      "station_b": "Wanliu",
+      "paired_hours": 29920,
+      "pearson_r": 0.9348946130578881
+    },
+    {
+      "station_a": "Gucheng",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29632,
+      "pearson_r": 0.8956429854939155
+    },
+    {
+      "station_a": "Huairou",
+      "station_b": "Nongzhanguan",
+      "paired_hours": 29374,
+      "pearson_r": 0.825176367992432
+    },
+    {
+      "station_a": "Huairou",
+      "station_b": "Shunyi",
+      "paired_hours": 29140,
+      "pearson_r": 0.9067282706324639
+    },
+    {
+      "station_a": "Huairou",
+      "station_b": "Tiantan",
+      "paired_hours": 29302,
+      "pearson_r": 0.8277958221837222
+    },
+    {
+      "station_a": "Huairou",
+      "station_b": "Wanliu",
+      "paired_hours": 29576,
+      "pearson_r": 0.8544038047508018
+    },
+    {
+      "station_a": "Huairou",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29277,
+      "pearson_r": 0.8167874035503474
+    },
+    {
+      "station_a": "Nongzhanguan",
+      "station_b": "Shunyi",
+      "paired_hours": 29481,
+      "pearson_r": 0.885386831830361
+    },
+    {
+      "station_a": "Nongzhanguan",
+      "station_b": "Tiantan",
+      "paired_hours": 29643,
+      "pearson_r": 0.9545023323812141
+    },
+    {
+      "station_a": "Nongzhanguan",
+      "station_b": "Wanliu",
+      "paired_hours": 29917,
+      "pearson_r": 0.9157863316329721
+    },
+    {
+      "station_a": "Nongzhanguan",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29637,
+      "pearson_r": 0.939207911226091
+    },
+    {
+      "station_a": "Shunyi",
+      "station_b": "Tiantan",
+      "paired_hours": 29410,
+      "pearson_r": 0.8827073295890474
+    },
+    {
+      "station_a": "Shunyi",
+      "station_b": "Wanliu",
+      "paired_hours": 29686,
+      "pearson_r": 0.873093292780161
+    },
+    {
+      "station_a": "Shunyi",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29403,
+      "pearson_r": 0.873472640046093
+    },
+    {
+      "station_a": "Tiantan",
+      "station_b": "Wanliu",
+      "paired_hours": 29846,
+      "pearson_r": 0.9234821262335088
+    },
+    {
+      "station_a": "Tiantan",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29607,
+      "pearson_r": 0.9650347097916969
+    },
+    {
+      "station_a": "Wanliu",
+      "station_b": "Wanshouxigong",
+      "paired_hours": 29852,
+      "pearson_r": 0.9164316910996603
+    }
+  ]
+}

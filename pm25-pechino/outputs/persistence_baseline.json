@@ -1,0 +1,67 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "test_start": "2016-09-01",
+  "horizon_hours": 6,
+  "validation_starts": [
+    "2016-01-01",
+    "2016-03-01",
+    "2016-05-01",
+    "2016-07-01"
+  ],
+  "development_examples": 368568,
+  "blocks": [
+    {
+      "start": "2016-01-01",
+      "end_exclusive": "2016-03-01",
+      "candidates": 17280,
+      "observed_targets": 17126,
+      "scored": 16976,
+      "missing_at_origin": 150,
+      "coverage": 0.9912413873642415,
+      "mae": 30.043826578699342,
+      "rmse": 67.08847394653588
+    },
+    {
+      "start": "2016-03-01",
+      "end_exclusive": "2016-05-01",
+      "candidates": 17568,
+      "observed_targets": 17076,
+      "scored": 16688,
+      "missing_at_origin": 388,
+      "coverage": 0.9772780510658233,
+      "mae": 30.546081016299137,
+      "rmse": 49.69633036430207
+    },
+    {
+      "start": "2016-05-01",
+      "end_exclusive": "2016-07-01",
+      "candidates": 17568,
+      "observed_targets": 17141,
+      "scored": 16883,
+      "missing_at_origin": 258,
+      "coverage": 0.9849483694066857,
+      "mae": 23.973701356394006,
+      "rmse": 37.7190740011642
+    },
+    {
+      "start": "2016-07-01",
+      "end_exclusive": "2016-09-01",
+      "candidates": 17856,
+      "observed_targets": 17473,
+      "scored": 17266,
+      "missing_at_origin": 207,
+      "coverage": 0.9881531505751732,
+      "mae": 21.94897486389436,
+      "rmse": 32.99334322744849
+    }
+  ],
+  "overall": {
+    "candidates": 70272,
+    "observed_targets": 68816,
+    "scored": 67813,
+    "missing_at_origin": 1003,
+    "coverage": 0.9854249011857708,
+    "mae": 26.59513662572073,
+    "rmse": 48.64016478676682
+  }
+}

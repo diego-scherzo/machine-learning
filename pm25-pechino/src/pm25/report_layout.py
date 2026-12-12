@@ -1,0 +1,358 @@
+"""Lay out the Markdown reports as PDFs."""
+
+from dataclasses import replace
+from html import escape
+from os import getenv
+from pathlib import Path
+from re import search
+
+from fpdf import FPDF, FontFace, TextStyle
+from fpdf.html import HTML2FPDF
+from fpdf.outline import OutlineSection
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
+
+from pm25.config import CoverConfig
+from pm25.plot_style import INK, MUTED_INK, NAVY, PANEL, PAPER, RULE
+from pm25.report_code import register_code_font, render_code
+
+
+REPORT_FONT = "Times New Roman"
+HEADER_BAND = "#E8EFF7"
+CONTENTS_TITLE = "Indice"
+BODY_SIZE = 12
+TABLE_SIZE = 10.5
+TABLE_TEXT = FontFace(family=REPORT_FONT, emphasis="", color=INK, size_pt=TABLE_SIZE)
+TABLE_HEADING = TABLE_TEXT.replace(emphasis="B", color=NAVY)
+CAPTION_TEXT = TextStyle(font_size_pt=10.5, color=MUTED_INK, t_margin=1.6, b_margin=1)
+CAPTION_LINE_HEIGHT = 1.2
+FIGURE_GAP = 2
+MIN_FIGURE_SCALE = .92
+HEADING_ROOM = {"h1": 72, "h2": 57, "h3": 52}
+
+
+class ReportHTML(HTML2FPDF):
+    TABLE_LINE_HEIGHT = 1.16
+
+    def _ln(self, h: float | None = None) -> None:
+        # HTML2FPDF uses this hook for the spaces around tables.
+        self.pdf.ln(h=1.6 if h is None else h)
+
+    def handle_starttag(self, tag, attrs) -> None:
+        attributes = dict(attrs)
+        if tag == "report-code":
+            self._end_paragraph()
+            render_code(self.pdf, attributes["source"], attributes["language"], attributes["label"])
+        if tag == "img" and (figure_room := attributes.get("data-figure-room")):
+            self._end_paragraph()
+            room = float(figure_room)
+            height = float(attributes["height"].removesuffix("pt"))
+            width = float(attributes["width"].removesuffix("pt"))
+            available = (self.pdf.page_break_trigger - self.pdf.get_y()) * self.pdf.k
+            scale = min(1, (available - room + height) / height)
+            if scale < MIN_FIGURE_SCALE:
+                self.pdf.add_page()
+            elif scale < 1:
+                # Use the remaining space when the figure needs only a small reduction.
+                width, height = width * scale, height * scale
+                attributes["width"] = f"{width:.2f}pt"
+                attributes["height"] = f"{height:.2f}pt"
+            if self.pdf.get_y() > self.pdf.t_margin:
+                self.pdf.ln(FIGURE_GAP)
+            self.pdf.set_x(self.pdf.l_margin + (self.pdf.epw - width / self.pdf.k) / 2)
+            super().handle_starttag(tag, list(attributes.items()))
+            self.pdf.set_x(self.pdf.l_margin)
+            return
+        if tag in HEADING_ROOM:
+            self._end_paragraph()
+            room = float(attributes.get("data-heading-room", HEADING_ROOM[tag]))
+            if self.pdf.will_page_break(room / self.pdf.k):
+                self.pdf.add_page()
+        if tag == "p" and "data-caption" in attributes:
+            paragraph_style = self.tag_styles["p"]
+            self.tag_styles["p"] = CAPTION_TEXT
+            super().handle_starttag(tag, attrs)
+            self.tag_styles["p"] = paragraph_style
+            return
+        if tag == "table":
+            self.font_size_pt = TABLE_SIZE
+        if tag == "tr":
+            # FPDF captures the table's base font when adding its first row.
+            with self.pdf.use_font_face(TABLE_TEXT):
+                super().handle_starttag(tag, attrs)
+            return
+        super().handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "table":
+            with self.pdf.use_font_face(TABLE_TEXT):
+                super().handle_endtag(tag)
+            self.font_size_pt = BODY_SIZE
+            return
+        super().handle_endtag(tag)
+
+
+class ReportPDF(FPDF):
+    HTML2FPDF_CLASS = ReportHTML
+
+    def footer(self) -> None:
+        page_label = self.pages[self.page_no()].get_label()
+        if not page_label.isdecimal():
+            return
+        self.set_y(-16)
+        with self.local_context(fill_color=RULE):
+            self.rect(self.l_margin, self.get_y(), self.epw, .18, style="F")
+        self.set_font(REPORT_FONT, size=9.5)
+        self.set_text_color(MUTED_INK)
+        self.cell(w=0, h=8, text=page_label, align="R")
+
+
+def render_contents(pdf: FPDF, outline: list[OutlineSection]) -> None:
+    """Draw chapter and section titles with links to their recorded positions."""
+    pdf.set_x(pdf.l_margin)
+    items = [item for item in outline if item.level <= 1]
+    dense = len(items) > 16
+    font_size = 11 if dense else 12
+    padding = 1 if dense else 1.9
+    pdf.set_font(REPORT_FONT, size=font_size)
+    chapter_style = FontFace(emphasis="B", size_pt=font_size + 1, color=NAVY, fill_color=HEADER_BAND)
+    section_style = FontFace(size_pt=font_size, color=INK)
+    with pdf.table(
+        align="LEFT",
+        borders_layout="NONE",
+        col_widths=(9, 1),
+        first_row_as_headings=False,
+        gutter_height=.65 if dense else 1,
+        line_height=4.8 if dense else 5.3,
+        padding=(padding, 5),
+    ) as table:
+        for item in items:
+            page = pdf.pages[item.page_number]
+            top = item.dest.top
+            y = (page.dimensions()[1] - top) / pdf.k if top is not None else 0
+            link = pdf.add_link(page=item.page_number, y=y)
+            style = chapter_style if item.level == 0 else section_style
+            left_padding = 5 if item.level == 0 else 12
+            row = table.row()
+            row.cell(item.name, align="L", style=style, padding=(padding, 5, padding, left_padding), link=link)
+            row.cell(page.get_label(), align="R", style=style, link=link)
+
+
+def register_report_font(pdf: FPDF, font_dir: Path | None) -> None:
+    """Use installed Times New Roman files without adding font binaries to the project."""
+    if font_dir is None:
+        font_dirs = [
+            Path.home() / "Library" / "Fonts",
+            Path("/System/Library/Fonts/Supplemental"),
+            Path("/Library/Fonts/Microsoft"),
+            Path("/Library/Fonts"),
+            Path("/usr/share/fonts/truetype/msttcorefonts"),
+        ]
+        if windows_dir := getenv("WINDIR"):
+            font_dirs.insert(0, Path(windows_dir) / "Fonts")
+    else:
+        font_dirs = [font_dir]
+
+    filenames = {
+        "": ("times.ttf", "Times New Roman.ttf", "Times_New_Roman.ttf"),
+        "B": ("timesbd.ttf", "Times New Roman Bold.ttf", "Times_New_Roman_Bold.ttf"),
+        "I": ("timesi.ttf", "Times New Roman Italic.ttf", "Times_New_Roman_Italic.ttf"),
+        "BI": ("timesbi.ttf", "Times New Roman Bold Italic.ttf", "Times_New_Roman_Bold_Italic.ttf"),
+    }
+    for folder in font_dirs:
+        matches = {}
+        for style, names in filenames.items():
+            match = next((folder / name for name in names if (folder / name).is_file()), None)
+            if match is None:
+                break
+            matches[style] = match
+        if len(matches) == len(filenames):
+            for style, path in matches.items():
+                pdf.add_font(REPORT_FONT, style=style, fname=path)
+            return
+    raise ValueError("Times New Roman font files were not found. Set report.font_dir in config.toml.")
+
+
+def add_cover(pdf: ReportPDF, cover: CoverConfig) -> None:
+    """Lay out the university mark, title, course, and academic year."""
+    pdf.set_margins(left=25, top=25, right=25)
+    pdf.add_page(label_prefix="Frontespizio")
+    pdf.image(cover.logo, x="C", y=30, w=108, alt_text=cover.university)
+
+    pdf.set_y(83)
+    pdf.set_text_color(NAVY)
+    pdf.set_font(REPORT_FONT, size=19)
+    pdf.cell(w=0, h=9, text=cover.course, align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_draw_color(RULE)
+    pdf.line(pdf.w / 2 - 24, 102, pdf.w / 2 + 24, 102)
+
+    pdf.set_y(119)
+    pdf.set_font(REPORT_FONT, size=13)
+    pdf.cell(w=0, h=7, text=cover.document_type, align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(5)
+    pdf.set_font(REPORT_FONT, style="B", size=32)
+    pdf.multi_cell(w=0, h=13, text=cover.title, align="C", new_x="LMARGIN", new_y="NEXT")
+
+    if cover.subtitle:
+        pdf.ln(6)
+        pdf.set_font(REPORT_FONT, size=14)
+        pdf.set_text_color(INK)
+        pdf.multi_cell(w=0, h=7, text=cover.subtitle, align="C", new_x="LMARGIN", new_y="NEXT")
+
+    if cover.authors:
+        pdf.ln(15)
+        pdf.set_font(REPORT_FONT, size=13)
+        pdf.multi_cell(w=0, h=6, text="\n".join(cover.authors), align="C", new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_y(max(248, pdf.get_y() + 10))
+    pdf.set_text_color(NAVY)
+    pdf.set_font(REPORT_FONT, size=13)
+    pdf.cell(w=0, h=7, text=cover.academic_year, align="C")
+
+
+def add_contents(pdf: ReportPDF) -> None:
+    """Reserve space for a linked contents page filled after layout."""
+    pdf.add_page(label_prefix=CONTENTS_TITLE)
+    pdf.set_font(REPORT_FONT, style="B", size=26)
+    pdf.set_text_color(NAVY)
+    pdf.cell(w=0, h=12, text=CONTENTS_TITLE, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_draw_color(RULE)
+    pdf.line(pdf.l_margin, pdf.get_y() + 2, pdf.w - pdf.r_margin, pdf.get_y() + 2)
+    pdf.ln(6)
+    pdf.set_font(REPORT_FONT, size=11)
+    pdf.set_text_color(MUTED_INK)
+    pdf.cell(w=pdf.epw - 4, h=6, text="Pagina", align="R", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1.5)
+    pdf.insert_toc_placeholder(render_contents, allow_extra_pages=True)
+    pdf.set_page_label(label_style="D", label_prefix="", label_start=1)
+
+
+def style_tables(tokens: list[Token], pdf: ReportPDF) -> None:
+    """Align columns and size them to their content in the table font."""
+    header_cells: list[Token] = []
+    preferred: list[float] = []
+    minimum: list[float] = []
+    in_header = False
+    with pdf.use_font_face(TABLE_TEXT):
+        for index, token in enumerate(tokens):
+            match token.type:
+                case "table_open":
+                    token.attrSet("cellpadding", "0.95")
+                    token.attrSet("align", "left")
+                    header_cells, preferred, minimum = [], [], []
+                    row_number = 0
+                case "thead_open":
+                    in_header = True
+                case "thead_close":
+                    in_header = False
+                case "tr_open":
+                    column = 0
+                    if in_header:
+                        token.attrSet("bgcolor", HEADER_BAND)
+                    else:
+                        token.attrSet("bgcolor", PANEL if row_number % 2 else PAPER)
+                    row_number += 1
+                case "th_open" | "td_open":
+                    alignment = token.attrGet("style") or "text-align:left"
+                    token.attrSet("align", alignment.removeprefix("text-align:").strip())
+                    content = tokens[index + 1].content
+                    with pdf.use_font_face(TABLE_HEADING if in_header else TABLE_TEXT):
+                        width = pdf.get_string_width(content) + 3.4
+                        word_width = max(map(pdf.get_string_width, content.split()), default=0) + 3.4
+                    if in_header:
+                        header_cells.append(token)
+                        preferred.append(min(32, width))
+                        minimum.append(word_width)
+                    else:
+                        preferred[column] = max(preferred[column], min(pdf.epw * .68, width))
+                        minimum[column] = max(minimum[column], word_width)
+                    column += 1
+                case "table_close":
+                    widths = [max(target, floor) for target, floor in zip(preferred, minimum, strict=True)]
+                    if sum(minimum) < pdf.epw < sum(widths):
+                        fraction = (pdf.epw - sum(minimum)) / (sum(widths) - sum(minimum))
+                        widths = [floor + fraction * (target - floor)
+                                  for target, floor in zip(widths, minimum, strict=True)]
+                    total = sum(widths)
+                    for cell, width in zip(header_cells, widths, strict=True):
+                        cell.attrSet("width", f"{width * 100 / total:.3f}%")
+
+
+def style_figure(tokens: list[Token], index: int, pdf: ReportPDF) -> None:
+    """Reserve room for the figure and the caption that follows it."""
+    figure = tokens[index]
+    match = search(r'data-chart-height="(\d+)"', figure.content)
+    if match is None:
+        return
+    room = int(match[1]) + FIGURE_GAP * pdf.k
+    caption = tokens[index + 2] if index + 2 < len(tokens) else None
+    if caption and caption.type == "inline" and caption.content.startswith("**Figura "):
+        text = "".join(child.content for child in caption.children or [])
+        line_height = CAPTION_TEXT.size_pt * CAPTION_LINE_HEIGHT
+        with pdf.use_font_face(CAPTION_TEXT):
+            lines = pdf.multi_cell(w=pdf.epw, h=line_height / pdf.k, text=text, dry_run=True, output="LINES")
+        room += line_height * len(lines) + 9
+    figure.content = figure.content.replace("data-chart-height=", f'data-figure-room="{room:.2f}" data-chart-height=', 1)
+    if index >= 3 and tokens[index - 3].type == "heading_open":
+        tokens[index - 3].attrSet("data-heading-room", f"{room + 40:.2f}")
+
+
+def write_report_pdf(
+    markdown: str, destination: Path, *, cover: CoverConfig | None, font_dir: Path | None, extended: bool,
+) -> None:
+    """Render a report edition to the supplied staging path."""
+    pdf = ReportPDF(format="A4")
+    register_report_font(pdf, font_dir)
+    pdf.set_lang("it-IT")
+    pdf.set_auto_page_break(auto=True, margin=22)
+    if cover is not None:
+        pdf.set_title(" ".join(cover.title.splitlines()))
+        pdf.set_subject(cover.course)
+        if cover.authors:
+            pdf.set_author(", ".join(cover.authors))
+        cover = replace(cover, document_type="Relazione estesa di progetto") if extended else cover
+        add_cover(pdf, cover)
+    pdf.set_margins(left=25, top=22, right=25)
+    add_contents(pdf)
+    pdf.set_font(REPORT_FONT, size=BODY_SIZE)
+    pdf.set_text_color(INK)
+    pdf.set_draw_color(RULE)
+    pdf.set_line_width(0.18)
+
+    parser = MarkdownIt("commonmark").enable("table")
+    tokens = parser.parse(markdown)
+    if any(token.type == "fence" for token in tokens):
+        register_code_font(pdf)
+    style_tables(tokens, pdf)
+    for index, token in enumerate(tokens):
+        match token.type:
+            case "paragraph_open":
+                if tokens[index + 1].content.startswith("**Figura "):
+                    token.attrSet("data-caption", "")
+                    token.attrSet("line-height", str(CAPTION_LINE_HEIGHT))
+                else:
+                    token.attrSet("line-height", "1.29")
+            case "html_block" if token.content.startswith("<img "):
+                style_figure(tokens, index, pdf)
+            case "fence":
+                language, _, label = token.info.strip().partition(" ")
+                token.type = "html_block"
+                token.content = (
+                    f'<report-code source="{escape(token.content)}" language="{escape(language)}" '
+                    f'label="{escape(label.strip() or language or "Codice")}"></report-code>'
+                )
+    html = parser.renderer.render(tokens, parser.options, {})
+    pdf.write_html(
+        html,
+        font_family=REPORT_FONT,
+        tag_styles={
+            "p": TextStyle(color=INK, t_margin=2.5),
+            "h1": TextStyle(color=NAVY, font_style="B", font_size_pt=19, t_margin=6, b_margin=.2),
+            "h2": TextStyle(color=NAVY, font_style="B", font_size_pt=14, t_margin=4.2, b_margin=.18),
+            "h3": TextStyle(color=NAVY, font_style="B", font_size_pt=12.5, t_margin=3.4, b_margin=.12),
+            "a": FontFace(color=NAVY, emphasis="U"),
+            "code": FontFace(family=REPORT_FONT, emphasis="I"),
+            "pre": TextStyle(font_family="Courier", font_size_pt=8.5, color=INK, t_margin=2.8, b_margin=1.5),
+        },
+    )
+    pdf.output(destination)

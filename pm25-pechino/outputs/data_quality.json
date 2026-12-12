@@ -1,0 +1,3266 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "row_count": 420768,
+  "column_count": 18,
+  "station_count": 12,
+  "start": "2013-03-01T00:00",
+  "end": "2017-02-28T23:00",
+  "first_row": {
+    "No": "1",
+    "year": "2013",
+    "month": "3",
+    "day": "1",
+    "hour": "0",
+    "PM2.5": "4",
+    "PM10": "4",
+    "SO2": "4",
+    "NO2": "7",
+    "CO": "300",
+    "O3": "77",
+    "TEMP": "-0.7",
+    "PRES": "1023",
+    "DEWP": "-18.8",
+    "RAIN": "0",
+    "wd": "NNW",
+    "WSPM": "4.4",
+    "station": "Aotizhongxin"
+  },
+  "rows_by_station": {
+    "Aotizhongxin": 35064,
+    "Changping": 35064,
+    "Dingling": 35064,
+    "Dongsi": 35064,
+    "Guanyuan": 35064,
+    "Gucheng": 35064,
+    "Huairou": 35064,
+    "Nongzhanguan": 35064,
+    "Shunyi": 35064,
+    "Tiantan": 35064,
+    "Wanliu": 35064,
+    "Wanshouxigong": 35064
+  },
+  "missing_by_column": {
+    "No": {
+      "na": 0,
+      "blank": 0,
+      "total": 0,
+      "share": 0.0
+    },
+    "year": {
+      "na": 0,
+      "blank": 0,
+      "total": 0,
+      "share": 0.0
+    },
+    "month": {
+      "na": 0,
+      "blank": 0,
+      "total": 0,
+      "share": 0.0
+    },
+    "day": {
+      "na": 0,
+      "blank": 0,
+      "total": 0,
+      "share": 0.0
+    },
+    "hour": {
+      "na": 0,
+      "blank": 0,
+      "total": 0,
+      "share": 0.0
+    },
+    "PM2.5": {
+      "na": 8739,
+      "blank": 0,
+      "total": 8739,
+      "share": 0.020769164955509924
+    },
+    "PM10": {
+      "na": 6449,
+      "blank": 0,
+      "total": 6449,
+      "share": 0.015326735873450452
+    },
+    "SO2": {
+      "na": 9021,
+      "blank": 0,
+      "total": 9021,
+      "share": 0.021439368012776638
+    },
+    "NO2": {
+      "na": 12116,
+      "blank": 0,
+      "total": 12116,
+      "share": 0.028794965396608106
+    },
+    "CO": {
+      "na": 20701,
+      "blank": 0,
+      "total": 20701,
+      "share": 0.049198132937866
+    },
+    "O3": {
+      "na": 13277,
+      "blank": 0,
+      "total": 13277,
+      "share": 0.03155420564301468
+    },
+    "TEMP": {
+      "na": 398,
+      "blank": 0,
+      "total": 398,
+      "share": 0.0009458894212487642
+    },
+    "PRES": {
+      "na": 393,
+      "blank": 0,
+      "total": 393,
+      "share": 0.0009340063883185034
+    },
+    "DEWP": {
+      "na": 403,
+      "blank": 0,
+      "total": 403,
+      "share": 0.000957772454179025
+    },
+    "RAIN": {
+      "na": 390,
+      "blank": 0,
+      "total": 390,
+      "share": 0.0009268765685603468
+    },
+    "wd": {
+      "na": 1822,
+      "blank": 0,
+      "total": 1822,
+      "share": 0.004330177199787056
+    },
+    "WSPM": {
+      "na": 318,
+      "blank": 0,
+      "total": 318,
+      "share": 0.0007557608943645905
+    },
+    "station": {
+      "na": 0,
+      "blank": 0,
+      "total": 0,
+      "share": 0.0
+    }
+  },
+  "development_pm25_missing": {
+    "overall": {
+      "row_count": 368640,
+      "missing_count": 7674,
+      "share": 0.020817057291666666
+    },
+    "by_station": {
+      "Aotizhongxin": {
+        "row_count": 30720,
+        "missing_count": 873,
+        "share": 0.02841796875
+      },
+      "Changping": {
+        "row_count": 30720,
+        "missing_count": 727,
+        "share": 0.023665364583333334
+      },
+      "Dingling": {
+        "row_count": 30720,
+        "missing_count": 578,
+        "share": 0.018815104166666666
+      },
+      "Dongsi": {
+        "row_count": 30720,
+        "missing_count": 640,
+        "share": 0.020833333333333332
+      },
+      "Guanyuan": {
+        "row_count": 30720,
+        "missing_count": 520,
+        "share": 0.016927083333333332
+      },
+      "Gucheng": {
+        "row_count": 30720,
+        "missing_count": 553,
+        "share": 0.018001302083333334
+      },
+      "Huairou": {
+        "row_count": 30720,
+        "missing_count": 889,
+        "share": 0.028938802083333333
+      },
+      "Nongzhanguan": {
+        "row_count": 30720,
+        "missing_count": 544,
+        "share": 0.017708333333333333
+      },
+      "Shunyi": {
+        "row_count": 30720,
+        "missing_count": 779,
+        "share": 0.025358072916666665
+      },
+      "Tiantan": {
+        "row_count": 30720,
+        "missing_count": 617,
+        "share": 0.020084635416666666
+      },
+      "Wanliu": {
+        "row_count": 30720,
+        "missing_count": 326,
+        "share": 0.010611979166666667
+      },
+      "Wanshouxigong": {
+        "row_count": 30720,
+        "missing_count": 628,
+        "share": 0.020442708333333334
+      }
+    },
+    "by_month": {
+      "2013-03": {
+        "row_count": 8928,
+        "missing_count": 47,
+        "share": 0.005264336917562724
+      },
+      "2013-04": {
+        "row_count": 8640,
+        "missing_count": 64,
+        "share": 0.007407407407407408
+      },
+      "2013-05": {
+        "row_count": 8928,
+        "missing_count": 318,
+        "share": 0.035618279569892476
+      },
+      "2013-06": {
+        "row_count": 8640,
+        "missing_count": 220,
+        "share": 0.02546296296296296
+      },
+      "2013-07": {
+        "row_count": 8928,
+        "missing_count": 365,
+        "share": 0.0408826164874552
+      },
+      "2013-08": {
+        "row_count": 8928,
+        "missing_count": 53,
+        "share": 0.005936379928315412
+      },
+      "2013-09": {
+        "row_count": 8640,
+        "missing_count": 24,
+        "share": 0.002777777777777778
+      },
+      "2013-10": {
+        "row_count": 8928,
+        "missing_count": 80,
+        "share": 0.008960573476702509
+      },
+      "2013-11": {
+        "row_count": 8640,
+        "missing_count": 15,
+        "share": 0.001736111111111111
+      },
+      "2013-12": {
+        "row_count": 8928,
+        "missing_count": 45,
+        "share": 0.005040322580645161
+      },
+      "2014-01": {
+        "row_count": 8928,
+        "missing_count": 180,
+        "share": 0.020161290322580645
+      },
+      "2014-02": {
+        "row_count": 8064,
+        "missing_count": 342,
+        "share": 0.04241071428571429
+      },
+      "2014-03": {
+        "row_count": 8928,
+        "missing_count": 34,
+        "share": 0.0038082437275985663
+      },
+      "2014-04": {
+        "row_count": 8640,
+        "missing_count": 252,
+        "share": 0.029166666666666667
+      },
+      "2014-05": {
+        "row_count": 8928,
+        "missing_count": 274,
+        "share": 0.030689964157706095
+      },
+      "2014-06": {
+        "row_count": 8640,
+        "missing_count": 206,
+        "share": 0.023842592592592592
+      },
+      "2014-07": {
+        "row_count": 8928,
+        "missing_count": 232,
+        "share": 0.025985663082437275
+      },
+      "2014-08": {
+        "row_count": 8928,
+        "missing_count": 171,
+        "share": 0.019153225806451613
+      },
+      "2014-09": {
+        "row_count": 8640,
+        "missing_count": 177,
+        "share": 0.02048611111111111
+      },
+      "2014-10": {
+        "row_count": 8928,
+        "missing_count": 199,
+        "share": 0.02228942652329749
+      },
+      "2014-11": {
+        "row_count": 8640,
+        "missing_count": 116,
+        "share": 0.013425925925925926
+      },
+      "2014-12": {
+        "row_count": 8928,
+        "missing_count": 677,
+        "share": 0.07582885304659498
+      },
+      "2015-01": {
+        "row_count": 8928,
+        "missing_count": 118,
+        "share": 0.0132168458781362
+      },
+      "2015-02": {
+        "row_count": 8064,
+        "missing_count": 42,
+        "share": 0.005208333333333333
+      },
+      "2015-03": {
+        "row_count": 8928,
+        "missing_count": 146,
+        "share": 0.01635304659498208
+      },
+      "2015-04": {
+        "row_count": 8640,
+        "missing_count": 244,
+        "share": 0.02824074074074074
+      },
+      "2015-05": {
+        "row_count": 8928,
+        "missing_count": 188,
+        "share": 0.021057347670250897
+      },
+      "2015-06": {
+        "row_count": 8640,
+        "missing_count": 187,
+        "share": 0.021643518518518517
+      },
+      "2015-07": {
+        "row_count": 8928,
+        "missing_count": 90,
+        "share": 0.010080645161290322
+      },
+      "2015-08": {
+        "row_count": 8928,
+        "missing_count": 199,
+        "share": 0.02228942652329749
+      },
+      "2015-09": {
+        "row_count": 8640,
+        "missing_count": 204,
+        "share": 0.02361111111111111
+      },
+      "2015-10": {
+        "row_count": 8928,
+        "missing_count": 331,
+        "share": 0.03707437275985663
+      },
+      "2015-11": {
+        "row_count": 8640,
+        "missing_count": 215,
+        "share": 0.02488425925925926
+      },
+      "2015-12": {
+        "row_count": 8928,
+        "missing_count": 163,
+        "share": 0.01825716845878136
+      },
+      "2016-01": {
+        "row_count": 8928,
+        "missing_count": 72,
+        "share": 0.008064516129032258
+      },
+      "2016-02": {
+        "row_count": 8352,
+        "missing_count": 82,
+        "share": 0.009818007662835249
+      },
+      "2016-03": {
+        "row_count": 8928,
+        "missing_count": 192,
+        "share": 0.021505376344086023
+      },
+      "2016-04": {
+        "row_count": 8640,
+        "missing_count": 300,
+        "share": 0.034722222222222224
+      },
+      "2016-05": {
+        "row_count": 8928,
+        "missing_count": 220,
+        "share": 0.0246415770609319
+      },
+      "2016-06": {
+        "row_count": 8640,
+        "missing_count": 207,
+        "share": 0.023958333333333335
+      },
+      "2016-07": {
+        "row_count": 8928,
+        "missing_count": 309,
+        "share": 0.03461021505376344
+      },
+      "2016-08": {
+        "row_count": 8928,
+        "missing_count": 74,
+        "share": 0.008288530465949821
+      }
+    },
+    "by_station_month": {
+      "Aotizhongxin": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 20,
+          "share": 0.02976190476190476
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 67,
+          "share": 0.09305555555555556
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 25,
+          "share": 0.033602150537634407
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 357,
+          "share": 0.4798387096774194
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 6,
+          "share": 0.008928571428571428
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 18,
+          "share": 0.024193548387096774
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 36,
+          "share": 0.05
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 35,
+          "share": 0.04861111111111111
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 58,
+          "share": 0.07795698924731183
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 13,
+          "share": 0.018055555555555554
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 17,
+          "share": 0.02361111111111111
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 4,
+          "share": 0.005747126436781609
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 34,
+          "share": 0.0456989247311828
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 36,
+          "share": 0.05
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 14,
+          "share": 0.019444444444444445
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 29,
+          "share": 0.038978494623655914
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        }
+      },
+      "Changping": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 27,
+          "share": 0.0375
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 18,
+          "share": 0.024193548387096774
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 24,
+          "share": 0.03571428571428571
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 67,
+          "share": 0.09305555555555556
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 31,
+          "share": 0.043055555555555555
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 97,
+          "share": 0.1303763440860215
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 15,
+          "share": 0.020161290322580645
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 8,
+          "share": 0.011111111111111112
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 15,
+          "share": 0.020161290322580645
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 17,
+          "share": 0.0228494623655914
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 7,
+          "share": 0.010416666666666666
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 12,
+          "share": 0.016666666666666666
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 22,
+          "share": 0.02956989247311828
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 41,
+          "share": 0.05694444444444444
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 16,
+          "share": 0.022222222222222223
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 167,
+          "share": 0.22446236559139784
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 9,
+          "share": 0.0125
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 12,
+          "share": 0.016129032258064516
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 7,
+          "share": 0.010057471264367816
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 12,
+          "share": 0.016129032258064516
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 11,
+          "share": 0.015277777777777777
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 15,
+          "share": 0.020161290322580645
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 10,
+          "share": 0.013888888888888888
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        }
+      },
+      "Dingling": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 13,
+          "share": 0.018055555555555554
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 38,
+          "share": 0.051075268817204304
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 34,
+          "share": 0.0456989247311828
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 40,
+          "share": 0.053763440860215055
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 23,
+          "share": 0.030913978494623656
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 52,
+          "share": 0.07738095238095238
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 26,
+          "share": 0.03611111111111111
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 36,
+          "share": 0.05
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 16,
+          "share": 0.021505376344086023
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 18,
+          "share": 0.025
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 10,
+          "share": 0.013888888888888888
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 12,
+          "share": 0.016666666666666666
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 13,
+          "share": 0.018055555555555554
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 24,
+          "share": 0.03225806451612903
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 22,
+          "share": 0.02956989247311828
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 10,
+          "share": 0.014367816091954023
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 19,
+          "share": 0.02638888888888889
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 27,
+          "share": 0.036290322580645164
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        }
+      },
+      "Dongsi": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 43,
+          "share": 0.059722222222222225
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 20,
+          "share": 0.026881720430107527
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 46,
+          "share": 0.06182795698924731
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 27,
+          "share": 0.036290322580645164
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 21,
+          "share": 0.03125
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 5,
+          "share": 0.006944444444444444
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 25,
+          "share": 0.033602150537634407
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 6,
+          "share": 0.008928571428571428
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 11,
+          "share": 0.015277777777777777
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 30,
+          "share": 0.04032258064516129
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 12,
+          "share": 0.016666666666666666
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 10,
+          "share": 0.013888888888888888
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 8,
+          "share": 0.011111111111111112
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 3,
+          "share": 0.004310344827586207
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 25,
+          "share": 0.033602150537634407
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 27,
+          "share": 0.0375
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 24,
+          "share": 0.03225806451612903
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 60,
+          "share": 0.08333333333333333
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 128,
+          "share": 0.17204301075268819
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        }
+      },
+      "Guanyuan": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 43,
+          "share": 0.05779569892473118
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 48,
+          "share": 0.06451612903225806
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 23,
+          "share": 0.03422619047619048
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 11,
+          "share": 0.015277777777777777
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 33,
+          "share": 0.04435483870967742
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 77,
+          "share": 0.10349462365591398
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 12,
+          "share": 0.016666666666666666
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 2,
+          "share": 0.002976190476190476
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 12,
+          "share": 0.016666666666666666
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 22,
+          "share": 0.02956989247311828
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 10,
+          "share": 0.013888888888888888
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 11,
+          "share": 0.015277777777777777
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 2,
+          "share": 0.0028735632183908046
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 12,
+          "share": 0.016129032258064516
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 14,
+          "share": 0.019444444444444445
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 5,
+          "share": 0.006944444444444444
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 53,
+          "share": 0.07123655913978495
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        }
+      },
+      "Gucheng": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 26,
+          "share": 0.03611111111111111
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 12,
+          "share": 0.016129032258064516
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 63,
+          "share": 0.0875
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 27,
+          "share": 0.036290322580645164
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 22,
+          "share": 0.02956989247311828
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 22,
+          "share": 0.03273809523809524
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 18,
+          "share": 0.024193548387096774
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 40,
+          "share": 0.05555555555555555
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 22,
+          "share": 0.02956989247311828
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 7,
+          "share": 0.009722222222222222
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 5,
+          "share": 0.006944444444444444
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 23,
+          "share": 0.030913978494623656
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 1,
+          "share": 0.001488095238095238
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 5,
+          "share": 0.006944444444444444
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 30,
+          "share": 0.041666666666666664
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 18,
+          "share": 0.025
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 60,
+          "share": 0.08333333333333333
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 5,
+          "share": 0.007183908045977011
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 17,
+          "share": 0.02361111111111111
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 16,
+          "share": 0.021505376344086023
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 7,
+          "share": 0.009722222222222222
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        }
+      },
+      "Huairou": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 22,
+          "share": 0.02956989247311828
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 210,
+          "share": 0.28225806451612906
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 21,
+          "share": 0.029166666666666667
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 33,
+          "share": 0.04435483870967742
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 31,
+          "share": 0.046130952380952384
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 66,
+          "share": 0.08870967741935484
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 85,
+          "share": 0.11805555555555555
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 29,
+          "share": 0.038978494623655914
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 40,
+          "share": 0.053763440860215055
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 22,
+          "share": 0.030555555555555555
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 27,
+          "share": 0.036290322580645164
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 5,
+          "share": 0.00744047619047619
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 36,
+          "share": 0.05
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 11,
+          "share": 0.015277777777777777
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 13,
+          "share": 0.018055555555555554
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 25,
+          "share": 0.033602150537634407
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 13,
+          "share": 0.018055555555555554
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 27,
+          "share": 0.03879310344827586
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 30,
+          "share": 0.041666666666666664
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        }
+      },
+      "Nongzhanguan": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 23,
+          "share": 0.03194444444444444
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 18,
+          "share": 0.026785714285714284
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 19,
+          "share": 0.02638888888888889
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 23,
+          "share": 0.030913978494623656
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 25,
+          "share": 0.033602150537634407
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 13,
+          "share": 0.018055555555555554
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 19,
+          "share": 0.025537634408602152
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 29,
+          "share": 0.04027777777777778
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 22,
+          "share": 0.02956989247311828
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 3,
+          "share": 0.004464285714285714
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 20,
+          "share": 0.026881720430107527
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 29,
+          "share": 0.04027777777777778
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 24,
+          "share": 0.03225806451612903
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 41,
+          "share": 0.05694444444444444
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 65,
+          "share": 0.08736559139784947
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 33,
+          "share": 0.04583333333333333
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 2,
+          "share": 0.0028735632183908046
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 17,
+          "share": 0.02361111111111111
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 17,
+          "share": 0.0228494623655914
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        }
+      },
+      "Shunyi": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 21,
+          "share": 0.028225806451612902
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 229,
+          "share": 0.3077956989247312
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 32,
+          "share": 0.047619047619047616
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 9,
+          "share": 0.0125
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 78,
+          "share": 0.10833333333333334
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 7,
+          "share": 0.009722222222222222
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 24,
+          "share": 0.03225806451612903
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 15,
+          "share": 0.020161290322580645
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 3,
+          "share": 0.004464285714285714
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 14,
+          "share": 0.019444444444444445
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 9,
+          "share": 0.0125
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 12,
+          "share": 0.016129032258064516
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 9,
+          "share": 0.0125
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 17,
+          "share": 0.02361111111111111
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 17,
+          "share": 0.0228494623655914
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 6,
+          "share": 0.008620689655172414
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 21,
+          "share": 0.028225806451612902
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 58,
+          "share": 0.08055555555555556
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 63,
+          "share": 0.0846774193548387
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 11,
+          "share": 0.015277777777777777
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 28,
+          "share": 0.03763440860215054
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        }
+      },
+      "Tiantan": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 3,
+          "share": 0.004166666666666667
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 5,
+          "share": 0.006944444444444444
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 20,
+          "share": 0.026881720430107527
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 41,
+          "share": 0.06101190476190476
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 7,
+          "share": 0.009722222222222222
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 78,
+          "share": 0.10483870967741936
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 11,
+          "share": 0.015277777777777777
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 26,
+          "share": 0.03494623655913978
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 8,
+          "share": 0.011111111111111112
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 32,
+          "share": 0.043010752688172046
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 7,
+          "share": 0.009722222222222222
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 124,
+          "share": 0.16666666666666666
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 3,
+          "share": 0.004464285714285714
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 17,
+          "share": 0.02361111111111111
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 14,
+          "share": 0.019444444444444445
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 19,
+          "share": 0.025537634408602152
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 30,
+          "share": 0.04032258064516129
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 15,
+          "share": 0.020833333333333332
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 14,
+          "share": 0.019444444444444445
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 3,
+          "share": 0.004310344827586207
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 13,
+          "share": 0.01747311827956989
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 32,
+          "share": 0.044444444444444446
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 12,
+          "share": 0.016666666666666666
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        }
+      },
+      "Wanliu": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 5,
+          "share": 0.006944444444444444
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 8,
+          "share": 0.010752688172043012
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 20,
+          "share": 0.02976190476190476
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 4,
+          "share": 0.005555555555555556
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 19,
+          "share": 0.025537634408602152
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 15,
+          "share": 0.020833333333333332
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 9,
+          "share": 0.012096774193548387
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 3,
+          "share": 0.004464285714285714
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 44,
+          "share": 0.06111111111111111
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 6,
+          "share": 0.008333333333333333
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 21,
+          "share": 0.028225806451612902
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 14,
+          "share": 0.019444444444444445
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 10,
+          "share": 0.013888888888888888
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 8,
+          "share": 0.011494252873563218
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 14,
+          "share": 0.01881720430107527
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 12,
+          "share": 0.016666666666666666
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 9,
+          "share": 0.0125
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 6,
+          "share": 0.008064516129032258
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 3,
+          "share": 0.004032258064516129
+        }
+      },
+      "Wanshouxigong": {
+        "2013-03": {
+          "row_count": 744,
+          "missing_count": 0,
+          "share": 0.0
+        },
+        "2013-04": {
+          "row_count": 720,
+          "missing_count": 2,
+          "share": 0.002777777777777778
+        },
+        "2013-05": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-06": {
+          "row_count": 720,
+          "missing_count": 24,
+          "share": 0.03333333333333333
+        },
+        "2013-07": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-08": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2013-09": {
+          "row_count": 720,
+          "missing_count": 7,
+          "share": 0.009722222222222222
+        },
+        "2013-10": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2013-11": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2013-12": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-01": {
+          "row_count": 744,
+          "missing_count": 26,
+          "share": 0.03494623655913978
+        },
+        "2014-02": {
+          "row_count": 672,
+          "missing_count": 38,
+          "share": 0.05654761904761905
+        },
+        "2014-03": {
+          "row_count": 744,
+          "missing_count": 1,
+          "share": 0.0013440860215053765
+        },
+        "2014-04": {
+          "row_count": 720,
+          "missing_count": 1,
+          "share": 0.001388888888888889
+        },
+        "2014-05": {
+          "row_count": 744,
+          "missing_count": 31,
+          "share": 0.041666666666666664
+        },
+        "2014-06": {
+          "row_count": 720,
+          "missing_count": 7,
+          "share": 0.009722222222222222
+        },
+        "2014-07": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2014-08": {
+          "row_count": 744,
+          "missing_count": 2,
+          "share": 0.002688172043010753
+        },
+        "2014-09": {
+          "row_count": 720,
+          "missing_count": 18,
+          "share": 0.025
+        },
+        "2014-10": {
+          "row_count": 744,
+          "missing_count": 36,
+          "share": 0.04838709677419355
+        },
+        "2014-11": {
+          "row_count": 720,
+          "missing_count": 17,
+          "share": 0.02361111111111111
+        },
+        "2014-12": {
+          "row_count": 744,
+          "missing_count": 28,
+          "share": 0.03763440860215054
+        },
+        "2015-01": {
+          "row_count": 744,
+          "missing_count": 4,
+          "share": 0.005376344086021506
+        },
+        "2015-02": {
+          "row_count": 672,
+          "missing_count": 3,
+          "share": 0.004464285714285714
+        },
+        "2015-03": {
+          "row_count": 744,
+          "missing_count": 12,
+          "share": 0.016129032258064516
+        },
+        "2015-04": {
+          "row_count": 720,
+          "missing_count": 18,
+          "share": 0.025
+        },
+        "2015-05": {
+          "row_count": 744,
+          "missing_count": 46,
+          "share": 0.06182795698924731
+        },
+        "2015-06": {
+          "row_count": 720,
+          "missing_count": 14,
+          "share": 0.019444444444444445
+        },
+        "2015-07": {
+          "row_count": 744,
+          "missing_count": 10,
+          "share": 0.013440860215053764
+        },
+        "2015-08": {
+          "row_count": 744,
+          "missing_count": 23,
+          "share": 0.030913978494623656
+        },
+        "2015-09": {
+          "row_count": 720,
+          "missing_count": 33,
+          "share": 0.04583333333333333
+        },
+        "2015-10": {
+          "row_count": 744,
+          "missing_count": 15,
+          "share": 0.020161290322580645
+        },
+        "2015-11": {
+          "row_count": 720,
+          "missing_count": 10,
+          "share": 0.013888888888888888
+        },
+        "2015-12": {
+          "row_count": 744,
+          "missing_count": 34,
+          "share": 0.0456989247311828
+        },
+        "2016-01": {
+          "row_count": 744,
+          "missing_count": 7,
+          "share": 0.009408602150537635
+        },
+        "2016-02": {
+          "row_count": 696,
+          "missing_count": 5,
+          "share": 0.007183908045977011
+        },
+        "2016-03": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2016-04": {
+          "row_count": 720,
+          "missing_count": 27,
+          "share": 0.0375
+        },
+        "2016-05": {
+          "row_count": 744,
+          "missing_count": 18,
+          "share": 0.024193548387096774
+        },
+        "2016-06": {
+          "row_count": 720,
+          "missing_count": 72,
+          "share": 0.1
+        },
+        "2016-07": {
+          "row_count": 744,
+          "missing_count": 11,
+          "share": 0.01478494623655914
+        },
+        "2016-08": {
+          "row_count": 744,
+          "missing_count": 5,
+          "share": 0.006720430107526882
+        }
+      }
+    }
+  },
+  "development_pm25_runs": {
+    "runs": 2466,
+    "hours": 7674,
+    "longest": {
+      "station": "Aotizhongxin",
+      "start": "2014-12-17T10:00",
+      "end": "2014-12-31T16:00",
+      "hours": 343
+    },
+    "by_duration": {
+      "1": {
+        "runs": 1459,
+        "hours": 1459
+      },
+      "2-5": {
+        "runs": 827,
+        "hours": 2130
+      },
+      "6-23": {
+        "runs": 141,
+        "hours": 1675
+      },
+      "24+": {
+        "runs": 39,
+        "hours": 2410
+      }
+    },
+    "by_station": {
+      "Aotizhongxin": {
+        "runs": 184,
+        "hours": 873,
+        "longest": {
+          "station": "Aotizhongxin",
+          "start": "2014-12-17T10:00",
+          "end": "2014-12-31T16:00",
+          "hours": 343
+        }
+      },
+      "Changping": {
+        "runs": 195,
+        "hours": 727,
+        "longest": {
+          "station": "Changping",
+          "start": "2015-10-03T10:00",
+          "end": "2015-10-10T08:00",
+          "hours": 167
+        }
+      },
+      "Dingling": {
+        "runs": 181,
+        "hours": 578,
+        "longest": {
+          "station": "Dingling",
+          "start": "2013-09-30T20:00",
+          "end": "2013-10-02T14:00",
+          "hours": 43
+        }
+      },
+      "Dongsi": {
+        "runs": 185,
+        "hours": 640,
+        "longest": {
+          "station": "Dongsi",
+          "start": "2016-06-04T09:00",
+          "end": "2016-06-06T18:00",
+          "hours": 58
+        }
+      },
+      "Guanyuan": {
+        "runs": 158,
+        "hours": 520,
+        "longest": {
+          "station": "Guanyuan",
+          "start": "2014-08-12T12:00",
+          "end": "2014-08-15T10:00",
+          "hours": 71
+        }
+      },
+      "Gucheng": {
+        "runs": 182,
+        "hours": 553,
+        "longest": {
+          "station": "Gucheng",
+          "start": "2013-06-07T12:00",
+          "end": "2013-06-09T17:00",
+          "hours": 54
+        }
+      },
+      "Huairou": {
+        "runs": 241,
+        "hours": 889,
+        "longest": {
+          "station": "Huairou",
+          "start": "2013-05-06T20:00",
+          "end": "2013-05-15T11:00",
+          "hours": 208
+        }
+      },
+      "Nongzhanguan": {
+        "runs": 209,
+        "hours": 544,
+        "longest": {
+          "station": "Nongzhanguan",
+          "start": "2015-10-08T10:00",
+          "end": "2015-10-10T17:00",
+          "hours": 56
+        }
+      },
+      "Shunyi": {
+        "runs": 242,
+        "hours": 779,
+        "longest": {
+          "station": "Shunyi",
+          "start": "2013-07-09T15:00",
+          "end": "2013-07-17T19:00",
+          "hours": 197
+        }
+      },
+      "Tiantan": {
+        "runs": 329,
+        "hours": 617,
+        "longest": {
+          "station": "Tiantan",
+          "start": "2014-10-03T11:00",
+          "end": "2014-10-04T10:00",
+          "hours": 24
+        }
+      },
+      "Wanliu": {
+        "runs": 151,
+        "hours": 326,
+        "longest": {
+          "station": "Wanliu",
+          "start": "2015-04-20T11:00",
+          "end": "2015-04-21T09:00",
+          "hours": 23
+        }
+      },
+      "Wanshouxigong": {
+        "runs": 209,
+        "hours": 628,
+        "longest": {
+          "station": "Wanshouxigong",
+          "start": "2016-06-25T17:00",
+          "end": "2016-06-27T11:00",
+          "hours": 43
+        }
+      }
+    }
+  },
+  "calendar_start": "2013-03-01T00:00",
+  "calendar_end": "2017-02-28T23:00",
+  "hours_by_station": {
+    "Aotizhongxin": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Changping": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Dingling": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Dongsi": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Guanyuan": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Gucheng": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Huairou": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Nongzhanguan": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Shunyi": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Tiantan": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Wanliu": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    },
+    "Wanshouxigong": {
+      "expected": 35064,
+      "observed": 35064,
+      "missing": 0,
+      "duplicate_keys": 0,
+      "extra_rows": 0,
+      "outside_calendar": 0,
+      "duplicate_examples": {},
+      "missing_examples": []
+    }
+  },
+  "observation_split": {
+    "test_start": "2016-09-01",
+    "development": {
+      "row_count": 368640,
+      "start": "2013-03-01T00:00",
+      "end": "2016-08-31T23:00"
+    },
+    "test": {
+      "row_count": 52128,
+      "start": "2016-09-01T00:00",
+      "end": "2017-02-28T23:00"
+    }
+  }
+}

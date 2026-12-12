@@ -1,0 +1,43 @@
+# Ambienti, cache e impostazioni locali
+.venv/
+.deps/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+
+# Credenziali e configurazioni private
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+.aws/
+.ssh/
+.codex/
+.agents/
+
+# Materiale del corso e contenuti derivati da verificare prima di condividerli
+/project/
+/lecture-notes/slides/
+/lecture-notes/trascrizioni/
+/lecture-notes/lezioni/
+/lecture-notes/ML_L15/
+/lecture-notes/estratti/
+/lecture-notes/archivio/
+/lecture-notes/build/
+/lecture-notes/output/
+
+# Dati ricaricabili e tabelle per singola osservazione
+/pm25-pechino/data/
+/pm25-pechino/outputs/**/*.csv.gz
+/pm25-pechino/outputs/archive/
+
+# Frontespizio nominativo e logo da verificare prima di condividerli
+/pm25-pechino/config.toml
+/pm25-pechino/reports/assets/
+/pm25-pechino/reports/*.pdf

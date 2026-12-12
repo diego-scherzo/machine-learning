@@ -1,0 +1,117 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "test_start": "2016-09-01",
+  "horizon_hours": 6,
+  "pm25_lags": [
+    0,
+    1,
+    6,
+    24
+  ],
+  "validation_starts": [
+    "2016-01-01",
+    "2016-03-01",
+    "2016-05-01",
+    "2016-07-01"
+  ],
+  "feature_rows": 368568,
+  "folds": [
+    {
+      "start": "2016-01-01",
+      "end_exclusive": "2016-03-01",
+      "training_rows": 292008,
+      "validation_rows": 17126,
+      "common_rows": 16976,
+      "local": {
+        "mae": 27.19570591296846,
+        "rmse": 55.07063020177185
+      },
+      "network": {
+        "mae": 26.475471066975672,
+        "rmse": 56.56208856032199
+      },
+      "mae_change": -0.7202348459927883
+    },
+    {
+      "start": "2016-03-01",
+      "end_exclusive": "2016-05-01",
+      "training_rows": 309134,
+      "validation_rows": 17076,
+      "common_rows": 16688,
+      "local": {
+        "mae": 29.01208028097439,
+        "rmse": 44.68875437118995
+      },
+      "network": {
+        "mae": 27.978841777599527,
+        "rmse": 43.9146895800095
+      },
+      "mae_change": -1.0332385033748643
+    },
+    {
+      "start": "2016-05-01",
+      "end_exclusive": "2016-07-01",
+      "training_rows": 326212,
+      "validation_rows": 17141,
+      "common_rows": 16883,
+      "local": {
+        "mae": 21.933232770949722,
+        "rmse": 31.977022017008633
+      },
+      "network": {
+        "mae": 21.331421367857722,
+        "rmse": 31.511021005285194
+      },
+      "mae_change": -0.6018114030920003
+    },
+    {
+      "start": "2016-07-01",
+      "end_exclusive": "2016-09-01",
+      "training_rows": 343349,
+      "validation_rows": 17473,
+      "common_rows": 17266,
+      "local": {
+        "mae": 20.164146328067865,
+        "rmse": 29.07037486467403
+      },
+      "network": {
+        "mae": 19.584550010752444,
+        "rmse": 28.5953943611654
+      },
+      "mae_change": -0.5795963173154206
+    }
+  ],
+  "overall": {
+    "local": {
+      "mae": 24.550244333593866,
+      "rmse": 41.46786799926185
+    },
+    "network": {
+      "mae": 23.817547600727178,
+      "rmse": 41.58938245226651
+    },
+    "mae_change": -0.7326967328666889
+  },
+  "common_with_persistence": {
+    "rows": 67813,
+    "persistence": {
+      "mae": 26.59513662572073,
+      "rmse": 48.64016478676682
+    },
+    "local": {
+      "mae": 24.36797473703372,
+      "rmse": 41.1762884789777
+    },
+    "network": {
+      "mae": 23.70051926663753,
+      "rmse": 41.395906439699495
+    },
+    "mae_change": -0.6674554703961881
+  },
+  "parameters": {
+    "max_iter": 100,
+    "learning_rate": 0.1,
+    "max_leaf_nodes": 31,
+    "random_state": 42
+  }
+}

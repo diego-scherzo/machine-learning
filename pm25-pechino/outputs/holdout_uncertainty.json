@@ -1,0 +1,60 @@
+{
+  "holdout_sha256": "332a6aa43b20ac189ea8e3218aaa309f93c9c2a06281234a9eb7e316fe066f63",
+  "bootstrap": {
+    "block_days": 7,
+    "sensitivity_days": [
+      3,
+      14
+    ],
+    "replicates": 10000,
+    "confidence_level": 0.95,
+    "random_state": 42
+  },
+  "observed_targets": 51063,
+  "calendar_days": 181,
+  "min_daily_cases": 153,
+  "max_daily_cases": 288,
+  "lag_one_correlations": {
+    "ridge": 0.08737411807852098,
+    "boosting": 0.10142242272701626
+  },
+  "mae_changes": {
+    "ridge": -1.5138310274964482,
+    "boosting": -1.0427169576974782
+  },
+  "intervals": [
+    {
+      "block_days": 3,
+      "ridge": {
+        "lower": -1.935694756653918,
+        "upper": -1.0716448748389225
+      },
+      "boosting": {
+        "lower": -1.547680934363491,
+        "upper": -0.5659888943505252
+      }
+    },
+    {
+      "block_days": 7,
+      "ridge": {
+        "lower": -1.8349184535428116,
+        "upper": -1.1180514706344342
+      },
+      "boosting": {
+        "lower": -1.5578240034786115,
+        "upper": -0.558120534488177
+      }
+    },
+    {
+      "block_days": 14,
+      "ridge": {
+        "lower": -1.8493397193538097,
+        "upper": -1.1482146817146837
+      },
+      "boosting": {
+        "lower": -1.6086146610174128,
+        "upper": -0.6523293864367935
+      }
+    }
+  ]
+}

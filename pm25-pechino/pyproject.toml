@@ -1,0 +1,27 @@
+[project]
+name = "pm25-pechino"
+version = "0.1.0"
+description = "Six-hour PM2.5 forecasting for air quality stations in Beijing"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fpdf2>=2.9.0",
+    "markdown-it-py>=4.3.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.10.0",
+]
+
+[project.scripts]
+pm25 = "pm25.__main__:main"
+
+[build-system]
+requires = ["uv_build==0.12.5"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "pm25"
+
+[dependency-groups]
+dev = []

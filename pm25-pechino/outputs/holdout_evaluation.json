@@ -1,0 +1,82 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "test_start": "2016-09-01",
+  "horizon_hours": 6,
+  "pm25_lags": [
+    0,
+    1,
+    6,
+    24
+  ],
+  "ridge_alpha": 1.0,
+  "boosting_parameters": {
+    "max_iter": 100,
+    "learning_rate": 0.1,
+    "max_leaf_nodes": 31,
+    "random_state": 42
+  },
+  "candidates": 52128,
+  "missing_target_rows": 0,
+  "missing_target_values": 1065,
+  "observed_targets": 51063,
+  "common_rows": 50435,
+  "origins_crossing_cutoff": 72,
+  "first_forecast": "2016-08-31T18:00",
+  "first_target": "2016-09-01T00:00",
+  "last_target": "2017-02-28T23:00",
+  "last_training_target": "2016-08-31T17:00",
+  "training_rows": 360822,
+  "embargoed_targets": 72,
+  "persistence": {
+    "mae": 38.290036680876376,
+    "rmse": 66.01489658276945
+  },
+  "ridge": {
+    "overall": {
+      "local": {
+        "mae": 37.49422461639249,
+        "rmse": 59.88989672883253
+      },
+      "network": {
+        "mae": 35.98039358889605,
+        "rmse": 58.37462275602287
+      },
+      "mae_change": -1.513831027496444
+    },
+    "common": {
+      "local": {
+        "mae": 37.3452198769881,
+        "rmse": 59.8132718365925
+      },
+      "network": {
+        "mae": 35.84844358553983,
+        "rmse": 58.36826904507585
+      },
+      "mae_change": -1.4967762914482634
+    }
+  },
+  "boosting": {
+    "overall": {
+      "local": {
+        "mae": 34.64530301281356,
+        "rmse": 58.89384043370763
+      },
+      "network": {
+        "mae": 33.60258605511608,
+        "rmse": 57.417960807274426
+      },
+      "mae_change": -1.042716957697479
+    },
+    "common": {
+      "local": {
+        "mae": 34.57437680202233,
+        "rmse": 58.94822233261579
+      },
+      "network": {
+        "mae": 33.485686910048,
+        "rmse": 57.39855268949404
+      },
+      "mae_change": -1.088689891974326
+    }
+  }
+}
