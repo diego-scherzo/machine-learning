@@ -16,19 +16,27 @@ Lo studio parte dalle basi e procede in parallelo su teoria e progetto. L'obiett
 | [`pm25-pechino/reports/`](../pm25-pechino/reports/) | Due edizioni della relazione, ciascuna con sorgente Markdown e PDF per la lettura. Entrambe usano gli stessi risultati. |
 | [`contesto/`](./) | Indici, stato dello studio e dello sviluppo, richieste e registro. |
 
-## Consultazione rapida
+## Memoria condivisa
 
-- Parti da [STATO.md](STATO.md) per sapere quali attività sono aperte e da [RICHIESTE.md](RICHIESTE.md) per controllare le approvazioni. [REGISTRO.md](REGISTRO.md) riporta le modifiche significative.
-- Per la teoria, usa [MAPPA_DISPENSA.md](MAPPA_DISPENSA.md) per trovare pagina, capitolo, unità e fonte. Il [README della dispensa](../lecture-notes/README.md) descrive anteprime, compilazione, verifiche e migrazione delle annotazioni PDF.
-- Per il progetto, usa [METODOLOGIA_PM25.md](METODOLOGIA_PM25.md) per arrivare al modulo, alla sezione della relazione o al JSON pertinente. I comandi per riprodurre le tappe sono nel [README del progetto](../pm25-pechino/README.md).
-- I collegamenti a percorsi esclusi da Git si aprono nel workspace locale. Per consultare da ChatGPT una parte locale, usa un passaggio autorizzato indicando capitolo, sezione e unità. Le [istruzioni del tutor](../ISTRUZIONI_CHATGPT.md) descrivono come usare i riferimenti.
+I Markdown di `contesto/` sono la memoria persistente comune a Codex e alle conversazioni del progetto ChatGPT **MACHINE LEARNING**. Conservano ciò che serve a riprendere il lavoro. Per una domanda precisa apri il riferimento corrispondente. Usa questo indice quando ti serve orientamento generale.
 
-## Dallo studio alla modifica
+| Domanda | Dove leggere o aggiornare |
+| --- | --- |
+| A che punto siamo? Quali preferenze, vincoli e dubbi sono ancora rilevanti? | [STATO.md](STATO.md) |
+| Quale richiesta è in discussione? È stata approvata, con quale perimetro e con quale esito? | [RICHIESTE.md](RICHIESTE.md), cercando l'ID |
+| Che cosa è cambiato? Perché è stata presa una decisione? Come è stato risolto un problema? | [REGISTRO.md](REGISTRO.md), cercando l'ID o l'argomento |
+| Dove si trova un concetto nella dispensa? Quale unità o fonte va consultata? | [MAPPA_DISPENSA.md](MAPPA_DISPENSA.md), cercando la sezione |
+| Come funziona una scelta del PM₂.₅? Quali erano motivazione, evidenza e limiti? | [METODOLOGIA_PM25.md](METODOLOGIA_PM25.md), poi il solo passaggio pertinente di codice, relazione o output |
 
-1. Scegli un concetto della dispensa o una domanda sul progetto. Discutine con ChatGPT, usando i percorsi e i risultati come evidenza.
-2. Se emerge una modifica, chiedi a ChatGPT una richiesta autosufficiente con il modello in [RICHIESTE.md](RICHIESTE.md). Decidi se approvarla e trasmetti a Codex la richiesta con il perimetro approvato.
-3. Codex modifica le parti richieste, verifica il risultato e aggiorna i riferimenti, lo stato della richiesta e il registro pertinente.
-4. Dopo la sincronizzazione autorizzata, chiedi a ChatGPT di rileggere i documenti aggiornati sul branch di riferimento. È sufficiente passare l'ID della richiesta oppure il riferimento alla sezione che stai studiando.
+Conserva una sola descrizione per ogni fatto e usa rimandi tra i documenti. Distingui dichiarazioni e approvazioni dell'utente, evidenze tecniche e ipotesi. La memoria raccoglie sintesi, riferimenti e decisioni utili. I verbali completi, le conversazioni, i log, i dati personali superflui e i contenuti riservati restano fuori. Se una fonte storica manca, registra il limite solo quando incide sul lavoro.
+
+I collegamenti a percorsi esclusi da Git si aprono nel workspace locale. Per discutere in ChatGPT una parte locale, fornisci il solo passaggio autorizzato indicando sezione e fonte. Per le procedure operative consulta il [README della dispensa](../lecture-notes/README.md) o il [README del progetto](../pm25-pechino/README.md).
+
+## Aggiornare la memoria nei due sensi
+
+1. **Da ChatGPT a Codex.** Se una conversazione di studio produce una proposta, una decisione, una preferenza durevole o un dubbio importante, chiedi a ChatGPT una scheda con il [modello di passaggio](RICHIESTE.md#modello-da-trasmettere-a-codex). Conferma esplicitamente le modifiche che vuoi eseguire e passa a Codex la sola scheda. Una proposta può essere registrata anche prima dell'approvazione.
+2. **In Codex.** Collega la scheda alla voce esistente oppure assegna l'ID al momento della registrazione. Aggiorna la richiesta e il documento pertinente. Per una modifica approvata implementa il perimetro confermato, verifica l'esito e registra motivazione, risultato e fonti. Per una nota che richiede solo memoria aggiorna lo stato, il registro o il riferimento tecnico, secondo il contenuto.
+3. **Da Codex a ChatGPT.** Dopo un push autorizzato sul branch di riferimento, ogni conversazione di **MACHINE LEARNING** può chiedere a GitHub la versione aggiornata dei file. Per riprendere un tema è sufficiente il suo ID, titolo o numero di sezione. Verifica il riferimento letto se una risposta dipende dalla revisione più recente.
 
 ## Confini del repository
 
@@ -51,7 +59,7 @@ Quando è confermato il permesso di condividere una parte della dispensa, restri
    ```
 
 3. In ChatGPT apri **Impostazioni → Plugin** (o **App**, secondo l'interfaccia) e cerca **GitHub**. Seleziona **Connetti**, accedi all'account GitHub corretto e autorizza l'app ChatGPT sul solo repository dell'esame. [Collegare GitHub a ChatGPT](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
-4. Crea un progetto ChatGPT, per esempio **Esame di Machine Learning**. Dal menu **⋯ → Impostazioni del progetto → Istruzioni**, incolla il contenuto di [ISTRUZIONI_CHATGPT.md](../ISTRUZIONI_CHATGPT.md) e sostituisci `OWNER/REPO` con il nome effettivo. In una chat del progetto usa GitHub dal menu **+** oppure richiamalo per nome. La disponibilità può variare in base al piano e al tipo di chat. Se è disponibile solo in Deep Research, usa GitHub come fonte in quella modalità. [Progetti in ChatGPT](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) · [Disponibilità di GitHub](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
-5. Invia il prompt seguente e controlla che ChatGPT citi file effettivamente recuperati. GitHub viene consultato su richiesta. Per riprendere il lavoro dopo un push autorizzato, chiedi di leggere di nuovo lo stato o la richiesta interessata. [Accesso ai contenuti GitHub](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
+4. Apri **MACHINE LEARNING**. Dal menu **⋯ → Impostazioni del progetto → Istruzioni**, incolla il contenuto di [ISTRUZIONI_CHATGPT.md](../ISTRUZIONI_CHATGPT.md) e sostituisci `OWNER/REPO` con il nome effettivo. Le istruzioni si applicano alle conversazioni nel progetto. Per includere una chat già esistente, usa **Sposta nel progetto** se disponibile. [Progetti in ChatGPT](https://help.openai.com/en/articles/10169521-projects-in-chatgpt)
+5. In una chat del progetto scegli **GitHub** dal menu **+** o richiamalo per nome. Se GitHub è disponibile solo in Deep Research, selezionalo come fonte in quella modalità. Controlla che la risposta citi file effettivamente recuperati. GitHub legge il repository su richiesta. Dopo un push, chiedi di recuperare di nuovo il file pertinente. [Accesso ai contenuti GitHub](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
 
-> Usa GitHub per leggere `contesto/README.md` e `contesto/STATO.md` in `OWNER/REPO`, branch `main`. Dimmi quali file hai effettivamente letto, poi indicami da quale sezione della dispensa partire per capire come si costruisce il target PM₂.₅ a sei ore. Collega la sezione al modulo del progetto.
+> In `OWNER/REPO`, branch `main`, usa GitHub per leggere `contesto/README.md` e `contesto/STATO.md`. Dimmi quali file hai letto e qual è lo stato attuale. Apri poi la voce ML-002 nel registro e spiegami in una frase come riportare a Codex una decisione presa in questa chat.

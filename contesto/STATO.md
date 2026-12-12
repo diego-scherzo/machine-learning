@@ -7,14 +7,19 @@ Aggiornato il 12 dicembre 2026.
 | Progetto | Pipeline con persistenza, Ridge e boosting. Risultati di validazione, test, sensibilità e diagnostica disponibili. Relazioni compatta ed estesa presenti in locale. | [Metodologia e risultati](METODOLOGIA_PM25.md) |
 | Dispensa | Volume locale di 301 pagine, 15 capitoli e 76 sezioni, con le lezioni 16–18 nello stesso capitolo. Sorgenti e manifest disponibili per interventi puntuali. | [Mappa](MAPPA_DISPENSA.md) |
 | Studio | Progressi e dubbi personali ancora da comunicare. | Aggiornare qui dopo indicazione dell'utente. |
-| Sviluppo | Nessuna modifica tecnica o didattica approvata oltre alla predisposizione del workspace. | [Richieste](RICHIESTE.md) · [Registro](REGISTRO.md) |
-| GitHub | Workspace predisposto in locale. Associazione al remoto, primo push e prova di lettura dal progetto ChatGPT in attesa. | [Avvio GitHub](README.md#collegare-github-e-chatgpt) |
+| Sviluppo | Flusso locale e memoria condivisa predisposti. Nessuna modifica didattica o metodologica attualmente approvata. | [Richieste](RICHIESTE.md) · [Registro](REGISTRO.md) |
+| ChatGPT e GitHub | L'utente ha creato il progetto **MACHINE LEARNING**. Il workspace Git è locale. Sono in attesa l'associazione al remoto, il primo push e la prova di lettura da una chat del progetto. | [Configurazione](README.md#collegare-github-e-chatgpt) |
 
-## Decisioni operative
+## Preferenze confermate
 
-- Studio e documenti di coordinamento alla radice e in `contesto/`. Le cartelle esistenti conservano i propri percorsi.
-- Il volume si studia in PDF e si modifica nei sorgenti `lecture-notes/lezioni/`. I risultati sperimentali si consultano nei JSON del progetto.
-- Le modifiche metodologiche richiedono approvazione. I progressi di studio si registrano quando li comunica l'utente.
+Preferenze espresse nelle richieste Codex del 12 dicembre 2026. La [scheda di passaggio](RICHIESTE.md#modello-da-trasmettere-a-codex) permette di aggiornarle se l'utente ne conferma altre.
+
+| Ambito | Preferenza e motivazione |
+| --- | --- |
+| Studio | Partire dalle basi e studiare teoria e pratica in parallelo, per saper spiegare e valutare autonomamente le scelte. ChatGPT fa da tutor, Codex attua il lavoro tecnico. I progressi di studio si registrano quando li comunica l'utente. |
+| Dispensa | Studiare dal volume unico, correggere singoli paragrafi o capitoli preservando la coerenza e distinguere materiale del corso e approfondimenti. I sorgenti in `lecture-notes/lezioni/` permettono interventi puntuali. |
+| Progetto | Mantenere `pm25-pechino/` autonomo e dedicato al progetto universitario. Le decisioni metodologiche importanti vanno motivate e approvate prima dell'implementazione. |
+| Coordinamento | Usare conversazioni distinte per materia, progetto, coordinamento e approfondimenti. Conservare decisioni, ragioni e riferimenti nei Markdown esistenti, così da trasferire solo il contesto necessario tra le chat e Codex. |
 
 ## Punti aperti
 
@@ -24,8 +29,10 @@ Aggiornato il 12 dicembre 2026.
 - Il singolo file `lecture-notes/ML_L15/slide/07.tex` è una variante quasi identica all'unità in `lecture-notes/lezioni/ML_L15/slide/07.tex`, percorso usato dal volume. Estratti, anteprime e PDF archiviati sono derivati da consultare per recuperi o verifiche.
 - Domande metodologiche da discutere durante lo studio. Quali ingressi sono disponibili in tempo reale? Come cambia l'errore con una scelta diversa dei lag? Come interpretare MAE e RMSE quando variano in direzioni opposte? La [guida al progetto](METODOLOGIA_PM25.md#limiti-e-domande-da-discutere) distingue evidenza e approfondimenti.
 
+Per riprendere le scelte pregresse usa i [riferimenti verificati](REGISTRO.md#riferimenti-allo-stato-precedente). Eventuali motivazioni o approvazioni non documentate restano da confermare.
+
 ## Prossimi passi
 
 1. Per partire dallo studio, scegliere una sezione della dispensa o un passaggio della pipeline e comunicarlo a ChatGPT.
 2. Per abilitare la consultazione dal repository, seguire [la procedura](README.md#collegare-github-e-chatgpt) dopo aver deciso il perimetro di condivisione.
-3. Quando nasce una modifica, registrare la proposta in [RICHIESTE.md](RICHIESTE.md) e aggiornarne lo stato quando viene presa una decisione.
+3. Quando emerge una decisione utile da conservare, passare a Codex la [scheda](RICHIESTE.md#modello-da-trasmettere-a-codex) con l'eventuale approvazione.
