@@ -8,6 +8,11 @@ L'anticipo di ${horizon_hours} ore dà tempo per verificare un segnale e prepara
 
 L'orizzonte è una scelta operativa fissata prima del confronto. Mantenerlo uguale per tutti i metodi consente di attribuire le differenze di errore agli ingressi e ai modelli messi a confronto, a parità di compito. La previsione restituisce una concentrazione continua. Per usarla in un'allerta servirebbe anche una regola che traduca la concentrazione prevista in una decisione.
 
+COSA AGGIUNGEREI PER RISOLVERE DINAMICA SOTTOSTANTE 
+<<La concentrazione di PM₂.₅ è caratterizzata da una dinamica spazio-temporale. Dal punto di vista temporale, le concentrazioni osservate nelle ore precedenti possono fornire informazioni utili sulla loro evoluzione futura. Dal punto di vista spaziale, stazioni differenti possono registrare fenomeni comuni di inquinamento, anche in relazione alle condizioni meteorologiche e ai processi di accumulo e dispersione degli inquinanti.
+
+Queste considerazioni motivano l'utilizzo delle misure storiche locali, delle variabili meteorologiche e delle informazioni provenienti dalle altre stazioni. L'obiettivo è verificare sperimentalmente il contributo predittivo di queste ultime, senza attribuire alle associazioni osservate un significato causale.>>
+
 ## 1.2 Dati e controllo di qualità
 
 Usiamo [Beijing Multi-Site Air Quality](https://doi.org/10.24432/C5RK5G), pubblicato da UCI. Ciascun CSV corrisponde a una stazione e ogni riga raccoglie le misure di una determinata ora. Il PM<sub>2.5</sub> è la variabile da prevedere. Il dataset include anche altri inquinanti, campi temporali e misure riferite alla stazione meteorologica più vicina a ciascun sito.
