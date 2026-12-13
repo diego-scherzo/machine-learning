@@ -8,11 +8,11 @@ L'anticipo di ${horizon_hours} ore dà tempo per verificare un segnale e prepara
 
 L'orizzonte è una scelta operativa fissata prima del confronto. Mantenerlo uguale per tutti i metodi consente di attribuire le differenze di errore agli ingressi e ai modelli messi a confronto, a parità di compito. La previsione restituisce una concentrazione continua. Per usarla in un'allerta servirebbe anche una regola che traduca la concentrazione prevista in una decisione.
 
-<<La concentrazione di PM₂.₅ è caratterizzata da una dinamica spazio-temporale. Dal punto di vista temporale, le concentrazioni osservate nelle ore precedenti possono fornire informazioni utili sulla loro evoluzione futura. Dal punto di vista spaziale, stazioni differenti possono registrare fenomeni comuni di inquinamento, anche in relazione alle condizioni meteorologiche e ai processi di accumulo e dispersione degli inquinanti.
+La concentrazione di PM₂.₅ è caratterizzata da una dinamica spazio-temporale. Dal punto di vista temporale, le concentrazioni osservate nelle ore precedenti possono fornire informazioni utili sulla loro evoluzione futura. Dal punto di vista spaziale, stazioni differenti possono registrare fenomeni comuni di inquinamento, anche in relazione alle condizioni meteorologiche e ai processi di accumulo e dispersione degli inquinanti.
 
-Queste considerazioni motivano l'utilizzo delle misure storiche locali, delle variabili meteorologiche e delle informazioni provenienti dalle altre stazioni. L'obiettivo è verificare sperimentalmente il contributo predittivo di queste ultime, senza attribuire alle associazioni osservate un significato causale.>>
+Queste considerazioni motivano l'utilizzo delle misure storiche locali, delle variabili meteorologiche e delle informazioni provenienti dalle altre stazioni. L'obiettivo è verificare sperimentalmente il contributo predittivo di queste ultime, senza attribuire alle associazioni osservate un significato causale.
 
-<<L'orizzonte predittivo di sei ore rappresenta una scelta operativa finalizzata a fornire un anticipo utile per il monitoraggio ambientale e la preparazione di eventuali comunicazioni. Non si intende individuare l'orizzonte predittivo ottimale, ma valutare il contributo delle informazioni delle altre stazioni a parità di orizzonte temporale.>>
+L'orizzonte predittivo di sei ore rappresenta una scelta operativa finalizzata a fornire un anticipo utile per il monitoraggio ambientale e la preparazione di eventuali comunicazioni. Non si intende individuare l'orizzonte predittivo ottimale, ma valutare il contributo delle informazioni delle altre stazioni a parità di orizzonte temporale.
 
 ## 1.2 Dati e controllo di qualità
 
