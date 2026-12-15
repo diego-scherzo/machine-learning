@@ -35,12 +35,14 @@ uv run --locked pm25 analyze-validation
 uv run --locked pm25 evaluate-test
 uv run --locked pm25 diagnose-test
 uv run --locked pm25 estimate-uncertainty
+uv run --locked pm25 tune-models
+uv run --locked pm25 diagnose-residuals
 uv run --locked pm25 build-report
 uv run --locked pm25 build-report --edition extended
 uv run --locked python -m pm25.presentation
 ```
 
-I comandi salvano tabelle, metriche e previsioni in `outputs/`. I tre comandi finali scrivono `reports/relazione.pdf`, `reports/relazione_estesa.pdf` e `reports/discorso.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e il seme del boosting. Gli intervalli prodotti da `estimate-uncertainty` sono necessari alla relazione compatta e compaiono nei PDF esteso e orale quando il riepilogo è disponibile.
+I comandi salvano tabelle, metriche e previsioni in `outputs/`. I tre comandi finali scrivono `reports/relazione.pdf`, `reports/relazione_estesa.pdf` e `reports/discorso.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e il seme del boosting. Gli intervalli prodotti da `estimate-uncertainty`, la ricerca di `tune-models` e i residui di `diagnose-residuals` sono necessari alla relazione compatta e compaiono nei PDF esteso e orale quando il riepilogo è disponibile.
 
 ## Prima ispezione dei dati
 
@@ -145,7 +147,10 @@ Ogni configurazione è riaddestrata una volta sui target noti prima della prima 
 - `diagnose-test` riproduce le quattro previsioni con le configurazioni del test già fissate. Salva previsioni e target per tutti i candidati, con i valori mancanti preservati. La diagnostica raggruppa gli errori per stazione, mese e fascia di PM₂.₅ e conta le previsioni negative. I confini delle fasce sono P90 e P99 stimati sui target di addestramento. La persistenza si confronta con gli altri metodi sui casi comuni.
 - `analyze-validation` aggiunge una configurazione con la sola mediana delle altre stazioni, varia α di Ridge o il limite di foglie del boosting e confronta le previsioni originali con quelle rese non negative. Le prove sono eseguite sui blocchi cronologici di sviluppo, a parità di casi. La correzione a zero è un esperimento di validazione. Le metriche finali si riferiscono alle configurazioni originali.
 
-I tre comandi scrivono i riepiloghi e il file `holdout_predictions.csv.gz` in `outputs/analysis/`. Il generatore dei PDF salva le figure in `outputs/analysis/figures/`.
+- `tune-models` cerca le impostazioni sui soli blocchi di validazione: sette valori di α per Ridge e 63 combinazioni di tasso di apprendimento, foglie e iterazioni per il boosting. Ogni modello è stimato una volta per blocco e le iterazioni si leggono dalle previsioni intermedie. Il comando controlla che la griglia riproduca i risultati salvati per le impostazioni iniziali. Non cambia le impostazioni di `config.toml` e non usa il test.
+- `diagnose-residuals` legge le previsioni salvate dal test e riassume i residui (previsto meno osservato): momenti, quantili, dispersione per quinto di previsione e densità rispetto alla previsione. Va eseguito dopo `diagnose-test`.
+
+I comandi scrivono i riepiloghi e il file `holdout_predictions.csv.gz` in `outputs/analysis/`. Il generatore dei PDF salva le figure in `outputs/analysis/figures/`.
 
 ## Generare le due versioni della relazione
 
@@ -192,7 +197,9 @@ Tutti i grafici usano il tema comune di `plot_style.py`. Nei confronti, il blu c
 | `outputs/holdout_evaluation.json` | Finestra di addestramento, copertura e metriche del test finale. |
 | `src/pm25/analysis_figures.py` e `plot_style.py` | Generano le figure con una palette e uno stile comuni. |
 | `src/pm25/report.py` e `report_layout.py` | Preparano il contenuto della relazione e gestiscono separatamente impaginazione, indice e pubblicazione. |
-| `outputs/analysis/` | Diagnostiche, previsioni individuali, sensibilità in validazione e figure. |
+| `src/pm25/tuning.py` | Ricerca di α e degli iperparametri del boosting sui blocchi di validazione. |
+| `src/pm25/residuals.py` | Diagnostica dei residui del test: quantili, dispersione e densità. |
+| `outputs/analysis/` | Diagnostiche, previsioni individuali, sensibilità e ricerca in validazione, residui e figure. |
 | `reports/` | Sorgenti Markdown, due relazioni PDF e copione per la discussione orale. |
 
 Per la prima ispezione dei dati, nella dispensa vedi le pp. 29–31 per l'unità di osservazione, le pp. 32–39 per il rapporto di qualità e le pp. 40–42 per i valori mancanti.

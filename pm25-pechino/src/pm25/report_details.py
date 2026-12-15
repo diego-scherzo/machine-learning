@@ -17,6 +17,7 @@ from pm25.data import STATION_ARCHIVE_SHA256
 from pm25.exploration import ExplorationSummary
 from pm25.holdout import HoldoutSummary, holdout_digest, score_model
 from pm25.preprocessing import iter_chronological_folds, make_preprocessor
+from pm25.residuals import read_residuals
 from pm25.ridge import fit_ridge
 from pm25.sensitivity import analyze_reference_predictions, validation_settings
 from pm25.targets import build_targets
@@ -165,6 +166,83 @@ def bounds_compact_table(bounds: dict, diagnostics: dict) -> str:
     )
 
 
+def search_evidence(search: dict) -> dict[str, str]:
+    """Describe the validation search over Ridge penalties and boosting settings."""
+    fixed = search["fixed_boosting"]
+    candidates = search["boosting"]
+    reference = (fixed["learning_rate"], fixed["max_leaf_nodes"], fixed["max_iter"])
+    rows, summary = [], {}
+    for scope, label in (("local", "Locale"), ("network", "Con altre stazioni")):
+        ranked = sorted(candidates, key=lambda item: item[scope]["validation_mae"])
+        position = next(
+            rank for rank, item in enumerate(ranked, start=1)
+            if (item["learning_rate"], item["max_leaf_nodes"], item["max_iter"]) == reference
+        )
+        shown = [(1, ranked[0]), (position, ranked[position - 1])] if position > 1 else [(1, ranked[0])]
+        for rank, item in shown:
+            marker = " (scelta iniziale)" if rank == position else ""
+            rows.append(row(
+                f"{label}{marker}", f"{rank} su {len(ranked)}", number(item["learning_rate"], digits=2),
+                number(item["max_leaf_nodes"]), number(item["max_iter"]),
+                number(item[scope]["validation_mae"]), number(item[scope]["training_mae"]),
+            ))
+        summary[scope] = (ranked[0][scope]["validation_mae"], ranked[position - 1][scope]["validation_mae"], position)
+    curve = sorted(
+        (item for item in candidates
+         if item["learning_rate"] == fixed["learning_rate"] and item["max_leaf_nodes"] == fixed["max_leaf_nodes"]),
+        key=lambda item: item["max_iter"],
+    )
+    best_stage = min(curve, key=lambda item: item["network"]["validation_mae"])
+    last = curve[-1]
+    plateau = [item["network"]["validation_mae"] for item in search["ridge"] if item["alpha"] <= 100]
+    best_local = min(item["local"]["validation_mae"] for item in candidates)
+    best_network = summary["network"][0]
+    return {
+        "search_rows": "\n".join(rows),
+        "search_candidates": number(len(candidates)),
+        "search_gain_network": number(summary["network"][1] - summary["network"][0]),
+        "search_gain_local": number(summary["local"][1] - summary["local"][0]),
+        "search_gain_share": f"{number(100 * (summary['network'][1] - summary['network'][0]) / summary['network'][1], digits=1)}%",
+        "search_best_change": number(best_network - best_local, signed=True),
+        "search_curve_minimum": number(best_stage["max_iter"]),
+        "search_curve_train_first": number(curve[0]["network"]["training_mae"]),
+        "search_curve_train_last": number(last["network"]["training_mae"]),
+        "search_curve_validation_last": number(last["network"]["validation_mae"]),
+        "search_curve_last_iterations": number(last["max_iter"]),
+        "search_curve_validation_minimum": number(best_stage["network"]["validation_mae"]),
+        "search_ridge_plateau": number(max(plateau) - min(plateau), digits=3),
+        "search_ridge_worst": number(search["ridge"][-1]["network"]["validation_mae"] - search["ridge"][-2]["network"]["validation_mae"], signed=True),
+        "search_ridge_alpha_max": f"{search['ridge'][-1]['alpha']:,.0f}".replace(",", "."),
+        "search_ridge_alpha_min": f"{search['ridge'][0]['alpha']:g}".replace(".", ","),
+        "search_ridge_alpha_flat": f"{search['ridge'][4]['alpha']:g}".replace(".", ","),
+        "search_rates": ", ".join(f"{rate:g}".replace(".", ",") for rate in sorted({i["learning_rate"] for i in candidates})),
+        "search_leaves": ", ".join(str(leaf) for leaf in sorted({i["max_leaf_nodes"] for i in candidates})),
+        "search_iterations_min": number(min(i["max_iter"] for i in candidates)),
+        "search_iterations_max": number(max(i["max_iter"] for i in candidates)),
+        "search_ridge_count": number(len(search["ridge"])),
+    }
+
+
+def residual_evidence(residuals: dict, diagnostics: dict) -> dict[str, str]:
+    """Summarize the shape and the spread of the final-test residuals."""
+    rows, spreads = [], {}
+    for model, details in residuals["models"].items():
+        summary = details["summary"]
+        rows.append(row(
+            MODEL_NAMES[model], number(summary["mean"], signed=True), number(summary["median"], signed=True),
+            number(summary["sd"]), number(summary["skewness"], signed=True), number(summary["excess_kurtosis"]),
+            number(diagnostics["overall"][model]["r2"], digits=3),
+        ))
+        quintiles = details["by_predicted_quintile"]
+        spreads[model] = (quintiles[0]["sd"], quintiles[-1]["sd"])
+    return {
+        "residual_rows": "\n".join(rows),
+        "residual_sd_low": number(spreads["boosting_network"][0], digits=0),
+        "residual_sd_high": number(spreads["boosting_network"][1], digits=0),
+        "residual_sd_ratio": number(spreads["boosting_network"][1] / spreads["boosting_network"][0], digits=0),
+    }
+
+
 def code_excerpts() -> dict[str, str]:
     alignment = getsource(build_targets).splitlines()
     first = next(i for i, line in enumerate(alignment) if "for station, series in sorted(stations.items())" in line)
@@ -183,7 +261,7 @@ def code_excerpts() -> dict[str, str]:
     return {f"code_{key}": f"```python {module}\n{code.rstrip()}\n```" for key, (module, code) in excerpts.items()}
 
 
-def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tuple[dict, dict, dict]:
+def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tuple[dict, dict, dict, dict, dict]:
     directory = config.analysis_dir
     expected = {"archive_sha256": STATION_ARCHIVE_SHA256, "test_start": config.test_start.isoformat(),
                 "horizon_hours": config.horizon_hours}
@@ -199,19 +277,24 @@ def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tupl
         directory / "validation_sensitivity.json",
         {**validation_settings(config), "archive_sha256": STATION_ARCHIVE_SHA256}, "analyze-validation",
     )
+    search = read_analysis(
+        directory / "hyperparameter_search.json",
+        {**validation_settings(config), "archive_sha256": STATION_ARCHIVE_SHA256}, "tune-models",
+    )
+    residuals = read_residuals(directory / "residual_diagnostics.json", holdout, predictions)
     if "nonnegative_predictions" not in sensitivity:
         raise ValueError("Missing validation bounds results. Run 'uv run --locked pm25 analyze-validation'.")
     if any("negative" not in scores for scores in diagnostics["overall"].values()):
         raise ValueError("Missing negative prediction counts. Run 'uv run --locked pm25 diagnose-test'.")
-    return development, diagnostics, sensitivity
+    return development, diagnostics, sensitivity, search, residuals
 
 
 def report_analysis(
     config: ProjectConfig, exploration: ExplorationSummary, holdout: HoldoutSummary, ridge: dict, boosting: dict,
 ) -> tuple[dict[str, bytes], dict]:
-    development, diagnostics, sensitivity = load_report_analysis(config, holdout)
+    development, diagnostics, sensitivity, search, residuals = load_report_analysis(config, holdout)
     monthly = diagnostics["groups"]["month"]
-    figures = render_report_figures(exploration, development, diagnostics, ridge, boosting, sensitivity)
+    figures = render_report_figures(exploration, development, diagnostics, ridge, boosting, sensitivity, search, residuals)
     stats = development["numeric"]
     pm25 = stats["pm25"]
     tail = next((group for group in diagnostics["groups"]["band"] if group["group"] == "at_least_p99"), None)
@@ -279,6 +362,8 @@ def report_analysis(
                 *(number(group_mae_change(group, model), signed=True) for model in ("ridge", "boosting")))
             for group in monthly
         ),
+        **search_evidence(search),
+        **residual_evidence(residuals, diagnostics),
         **code_excerpts(),
         "station_pair_rows": "\n".join(
             row(pair["station_a"], pair["station_b"], number(pair["paired_hours"]), number(pair["pearson_r"]))

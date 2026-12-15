@@ -10,6 +10,9 @@
 | ML-006 | Integrare i riscontri nel testo e uniformare il carattere del codice | Rendere scorrevoli le spiegazioni e distinguere comandi e percorsi dalla prosa | Tre sorgenti Markdown e impaginatore PDF di `pm25-pechino/` | Legare ogni evidenza al passaggio che la interpreta e usare lo stesso monospaziato dei blocchi Python per i riferimenti tecnici. [Esito locale](REGISTRO.md#14-dicembre-2026--ml-006) | completata |
 | ML-007 | Confrontare MAE di addestramento e validazione | Interpretare l'errore fuori campione tenendo conto dei periodi osservati | Valutazione cronologica, output di Ridge e boosting, tre PDF | Calcolare il MAE di addestramento per blocco e aggregato con gli stessi modelli stimati per la validazione. [Esito locale](REGISTRO.md#15-dicembre-2026--ml-007) | completata |
 | ML-008 | Preparare la relazione per la consegna | La valutazione rispetto al vademecum rileva parti richieste assenti o deboli nell'edizione compatta. [Esito](REGISTRO.md#15-dicembre-2026--valutazione-per-la-consegna) | `report_compact.md`, codice del report, README, `config.toml`, `.gitignore` | Relazione di circa 10 pagine autosufficiente e progetto eseguibile da un clone | completata |
+| ML-009 | Ricerca degli iperparametri, controllo delle iterazioni e residui | Il confronto con la dispensa (cap. 8 e 11) rileva che mancano una ricerca sistematica, la curva sulle iterazioni e la diagnostica dei residui. [Esito](REGISTRO.md#15-dicembre-2026--ml-009) | `tuning.py`, `residuals.py`, due comandi, relazione compatta, README | Ricerca solo su validazione, senza cambiare le impostazioni né usare il test per sceglierle | completata |
+
+ML-009, 15 dicembre 2026: l'utente approva l'aggiunta di ricerca, curva sulle iterazioni e residui; il segno del residuo resta quello dichiarato.
 
 ML-008, 15 dicembre 2026: l'utente approva tutte le correzioni proposte. Configurazione e nomi si versionano, il logo resta escluso. Il copione orale non si modifica.
 

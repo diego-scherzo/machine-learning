@@ -288,9 +288,70 @@ def validation_figures(models: dict, sensitivity: dict) -> dict[str, bytes]:
     return figures
 
 
+def search_figure(search: dict) -> bytes:
+    """Show the validation and training MAE of the searched Ridge penalties and boosting iterations."""
+    figure = new_figure(3.0)
+    left, right = figure.subplots(1, 2)
+    ridge_style = MODEL_STYLE["ridge"]
+    alphas = [item["alpha"] for item in search["ridge"]]
+    for scope, scope_style in SCOPE_STYLE.items():
+        left.plot(alphas, [item[scope]["validation_mae"] for item in search["ridge"]],
+                  marker=ridge_style["marker"], color=ridge_style["color"], **scope_style)
+    left.set(xscale="log", xlabel="Ridge · α", ylabel=f"MAE di validazione ({UNIT})")
+    left.grid(axis="y")
+    left.legend()
+
+    fixed = search["fixed_boosting"]
+    leaves = fixed["max_leaf_nodes"]
+    rates = sorted({item["learning_rate"] for item in search["boosting"]})
+    for rate, shade in zip(rates, np.linspace(.45, 1, len(rates)), strict=True):
+        runs = sorted(
+            (item for item in search["boosting"] if item["max_leaf_nodes"] == leaves and item["learning_rate"] == rate),
+            key=lambda item: item["max_iter"],
+        )
+        right.plot([item["max_iter"] for item in runs], [item["network"]["validation_mae"] for item in runs],
+                   color=AMBER_SCALE(shade), marker="D", markersize=3.5,
+                   label=f"Validazione, η = {rate:g}".replace(".", ","))
+        if rate == fixed["learning_rate"]:
+            right.plot([item["max_iter"] for item in runs], [item["network"]["training_mae"] for item in runs],
+                       color=AMBER_SCALE(shade), linestyle=":", label="Addestramento, η = 0,1")
+    right.axvline(fixed["max_iter"], **REFERENCE_LINE)
+    right.set(xlabel=f"Boosting · iterazioni ({leaves} foglie)", ylabel=f"MAE ({UNIT})")
+    right.grid(axis="y")
+    right.legend()
+    return save_figure(figure)
+
+
+def residual_figure(residuals: dict) -> bytes:
+    """Plot residuals against predictions and against normal quantiles for the network configurations."""
+    figure = new_figure(3.1, width=8)
+    axes = figure.subplots(1, 3)
+    x_edges, y_edges = residuals["x_edges"], residuals["y_edges"]
+    peak = max(np.max(item["density"]["counts"]) for item in residuals["models"].values())
+    image = None
+    for axis, (model, details) in zip(axes[:2], residuals["models"].items(), strict=True):
+        counts = np.asarray(details["density"]["counts"]).T
+        image = axis.pcolormesh(x_edges, y_edges, np.ma.masked_equal(counts, 0),
+                                cmap=BLUE_SCALE.with_extremes(bad=PANEL), norm=LogNorm(vmin=1, vmax=peak))
+        axis.axhline(0, **REFERENCE_LINE)
+        axis.set(title=MODEL_STYLE[model.split("_")[0]]["label"], xlabel=f"Previsto ({UNIT})")
+    axes[0].set_ylabel(f"Previsto − osservato ({UNIT})")
+    for model, details in residuals["models"].items():
+        style = MODEL_STYLE[model.split("_")[0]]
+        quantiles = details["quantiles"]
+        axes[2].plot(quantiles["normal"], quantiles["empirical"], color=style["color"], marker=style["marker"],
+                     markersize=2.5, linewidth=.9, label=style["label"])
+    low, high = axes[2].get_xlim()
+    axes[2].plot([low, high], [low, high], **REFERENCE_LINE)
+    axes[2].set(title="Quantili", xlabel=f"Normale ({UNIT})", ylabel=f"Residui ({UNIT})")
+    axes[2].legend()
+    label_colorbar(figure, image, axes[:2], "Casi per cella (scala log)")
+    return save_figure(figure)
+
+
 def render_report_figures(
     exploration: ExplorationSummary, development: dict, diagnostics: dict,
-    ridge: dict, boosting: dict, sensitivity: dict,
+    ridge: dict, boosting: dict, sensitivity: dict, search: dict, residuals: dict,
 ) -> dict[str, bytes]:
     """Render every figure under one local plotting style."""
     models = {"ridge": ridge, "boosting": boosting}
@@ -301,4 +362,6 @@ def render_report_figures(
             **validation_figures(models, sensitivity),
             **holdout_figures(diagnostics),
             "period_variability": period_variability_figure(models, diagnostics["groups"]["month"]),
+            "hyperparameter_search": search_figure(search),
+            "residual_diagnostics": residual_figure(residuals),
         }

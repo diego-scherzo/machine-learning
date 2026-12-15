@@ -79,7 +79,7 @@ La baseline è la **persistenza**, cioè la misura locale all'emissione usata co
 
 Il **gradient boosting a istogrammi** aggiunge alberi che correggono i residui del modello corrente. Fissiamo ${boosting_rounds} iterazioni, un tasso di apprendimento pari a ${boosting_learning_rate} e ${boosting_leaves} foglie al massimo per albero. Gli alberi gestiscono i mancanti e trattano il vento come categoria. Il numero di iterazioni è fisso per evitare una partizione interna casuale. L'addestramento minimizza l'errore quadratico, mentre il confronto principale usa il MAE.
 
-**Scelta degli iperparametri.** Usiamo i valori predefiniti di scikit-learn, uguali per le due configurazioni e per tutti i blocchi, senza una ricerca per ottimizzarli: la domanda riguarda gli ingressi a parità di modello. La sezione 2.4 controlla quanto i risultati cambiano variando α e il numero di foglie.
+**Scelta degli iperparametri.** Partiamo dai valori predefiniti di scikit-learn, uguali per le due configurazioni e per tutti i blocchi, perché la domanda riguarda gli ingressi a parità di modello. La sezione 2.5 li confronta con una ricerca a griglia sui blocchi di validazione.
 
 ## 2.3 Risultati di validazione
 
@@ -103,7 +103,7 @@ Per confrontare adattamento e previsione fuori campione, ogni modello stimato pr
 | :--- | ---: | ---: | ---: |
 ${training_validation_rows}
 
-Un errore di addestramento molto più basso di quello di validazione indicherebbe sovradattamento. In aggregato non accade, ma nei primi due blocchi il boosting peggiora fuori campione: non possiamo escludere un sovradattamento moderato. Il boosting ha errori di addestramento più bassi di Ridge, che con la sola forma lineare si adatta meno ai dati. I modelli restano comunque lontani dalle concentrazioni estreme, come mostra la sezione 3.3.
+Un errore di addestramento molto più basso di quello di validazione indicherebbe sovradattamento. In aggregato non accade, ma nei primi due blocchi il boosting peggiora fuori campione: non possiamo escludere un sovradattamento moderato, che la sezione 2.5 verifica. Il boosting ha errori di addestramento più bassi di Ridge, che con la sola forma lineare si adatta meno ai dati. I modelli restano comunque lontani dalle concentrazioni estreme, come mostra la sezione 3.3.
 
 ## 2.4 Contributo degli ingressi in validazione
 
@@ -117,13 +117,23 @@ ${figure_validation_ablation}
 | :--- | ---: | ---: | ---: | ---: | ---: |
 ${ablation_rows}
 
-Variamo infine un iperparametro alla volta sugli stessi blocchi.
+## 2.5 Ricerca degli iperparametri
 
-| Parametro | Valore | MAE locale | MAE altre | Δ MAE |
-| :--- | ---: | ---: | ---: | ---: |
-${sensitivity_rows}
+Gli iperparametri non si apprendono dai dati di addestramento: si scelgono su dati diversi. Usiamo i blocchi cronologici di validazione e mai il test. Confrontiamo **${search_candidates} combinazioni di boosting** (tasso di apprendimento ${search_rates}, foglie ${search_leaves}, da ${search_iterations_min} a ${search_iterations_max} iterazioni) e **${search_ridge_count} valori di α** per Ridge, da ${search_ridge_alpha_min} a ${search_ridge_alpha_max}. Il criterio è il MAE di validazione aggregato. Il codice controlla che la griglia riproduca i risultati già salvati per le impostazioni iniziali.
 
-Il MAE di Ridge è quasi insensibile ad α. Nel boosting il limite di foglie sposta poco il MAE e non cambia il segno di Δ MAE: la scelta non decide le conclusioni. Manteniamo i valori predefiniti, anche dove un'alternativa è leggermente migliore.
+${figure_hyperparameter_search}
+
+**Figura 6.** MAE di validazione al variare di α in Ridge e delle iterazioni nel boosting con le altre stazioni. La linea verticale segna le iterazioni scelte in partenza e la linea punteggiata è l'errore di addestramento con η = 0,1.
+
+In Ridge il MAE di validazione cambia meno di **${search_ridge_plateau} µg/m³** tra α = ${search_ridge_alpha_min} e α = ${search_ridge_alpha_flat}. Peggiora solo con penalità molto forti (**${search_ridge_worst} µg/m³** a α = ${search_ridge_alpha_max}). Con questi ingressi la penalità conta poco.
+
+Nel boosting la curva ha la forma attesa. Con η = 0,1 l'errore di addestramento scende da **${search_curve_train_first}** a **${search_curve_train_last} µg/m³** passando da ${search_iterations_min} a ${search_curve_last_iterations} iterazioni. Quello di validazione tocca il minimo (**${search_curve_validation_minimum} µg/m³**) a **${search_curve_minimum} iterazioni** e poi risale fino a **${search_curve_validation_last} µg/m³**. Dopo quel punto il modello si adatta ai dati visti più che a quelli futuri. Le ${boosting_rounds} iterazioni scelte in partenza sono vicine a questo minimo.
+
+| Ingressi | Posizione | η | Foglie | Iterazioni | MAE validazione | MAE addestramento |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+${search_rows}
+
+La combinazione migliore riduce il MAE di validazione di **${search_gain_network} µg/m³** (${search_gain_share}) con le altre stazioni e di **${search_gain_local} µg/m³** con gli ingressi locali, rispetto alla scelta iniziale. Il vantaggio è molto più piccolo di quello delle altre stazioni (Δ MAE **${search_best_change} µg/m³** tra le due migliori combinazioni). Inoltre è stimato sugli stessi blocchi su cui si sceglie, quindi è ottimistico. **Manteniamo le impostazioni iniziali**: la ricerca mostra che la scelta non è critica e che non cambia le conclusioni. Non abbiamo ripetuto il test con la combinazione migliore.
 
 # 3. Test finale
 
@@ -157,7 +167,7 @@ Per capire che cosa nasconde la media affianchiamo il grafico osservato-previsto
 
 ${figure_holdout_boosting_predictions}
 
-**Figura 6.** PM₂.₅ osservato e previsto dal boosting sui **${holdout_observed} target osservati** nel test. La bisettrice indica uguaglianza tra previsione e osservazione. Il colore indica il numero di casi per cella in scala logaritmica.
+**Figura 7.** PM₂.₅ osservato e previsto dal boosting sui **${holdout_observed} target osservati** nel test. La bisettrice indica uguaglianza tra previsione e osservazione. Il colore indica il numero di casi per cella in scala logaritmica.
 
 Per separare gli episodi a concentrazione elevata usiamo soglie di **${intensity_p90} e ${intensity_p99} µg/m³**, corrispondenti a P90 e P99 degli esempi di addestramento.
 
@@ -169,13 +179,25 @@ ${holdout_tail_note} Il residuo medio (previsto meno osservato) è **${peak_bias
 
 Per stazione, aggiungere le altre riduce il MAE in **${ridge_improved_stations} siti su ${station_count}** con Ridge e in **${boosting_improved_stations} su ${station_count}** con il boosting. L'eccezione più sfavorevole per Ridge è **${ridge_worst_station}** (Δ MAE **${ridge_worst_station_delta} µg/m³**).
 
+Per leggere gli errori con il segno, la figura 8 mostra i residui (previsto meno osservato) rispetto alla previsione e ai quantili di una normale, per le configurazioni con le altre stazioni.
+
+${figure_residual_diagnostics}
+
+**Figura 8.** Residui del test. A sinistra, residuo contro previsione, con il numero di casi per cella in scala logaritmica. A destra, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
+
+| Modello | Residuo medio | Mediana | DS | Asimmetria | Curtosi in eccesso | R² |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+${residual_rows}
+
+La media dei residui è vicina a zero, ma la mediana è positiva e l'asimmetria è negativa: gli errori più grandi sono sottostime dei picchi. La dispersione cresce con la previsione. Con il boosting la deviazione standard è **${residual_sd_low} µg/m³** nel quinto più basso delle previsioni e **${residual_sd_high} µg/m³** nel più alto, circa ${residual_sd_ratio} volte. Le code sono molto più pesanti di quelle di una normale, che ha curtosi in eccesso pari a 0, e il grafico dei quantili se ne allontana agli estremi. Per questo non ricorriamo a test o intervalli che assumono la normalità: l'incertezza della sezione 3.4 viene dal ricampionamento. Il MAE non assume la normalità e resta la metrica principale. L'R² dice quanto l'errore quadratico scende rispetto alla media dei target.
+
 ## 3.4 Variabilità del guadagno nel tempo
 
 Calcoliamo il **Δ MAE** sugli stessi casi per le due configurazioni, sia nei blocchi di validazione sia nei mesi del test. Il confronto per periodo mostra quanto varia il guadagno quando cambiano le ore osservate.
 
 ${figure_period_variability}
 
-**Figura 7.** Δ MAE nei blocchi di validazione e nei mesi del test, sulla stessa scala. La fascia azzurra indica una riduzione del MAE con le altre stazioni.
+**Figura 9.** Δ MAE nei blocchi di validazione e nei mesi del test, sulla stessa scala. La fascia azzurra indica una riduzione del MAE con le altre stazioni.
 
 Il Δ MAE del boosting varia da **${boosting_best_month_delta} µg/m³** (${boosting_best_month}) a **${boosting_worst_month_delta} µg/m³** (${boosting_worst_month}). Il risultato complessivo pesa ciascun caso allo stesso modo e sintetizza mesi di diversa numerosità.
 
@@ -214,7 +236,7 @@ In risposta alla domanda iniziale, sulla rete e nel periodo osservati le misure 
 - **Valori mancanti**: nel test manca la misura futura nel **${holdout_missing_value_share}** dei candidati. Se le assenze si concentrano in condizioni particolari, per esempio durante gli episodi intensi, gli errori calcolati possono essere distorti.
 - **Stesse stazioni** in addestramento e test: non valutiamo una stazione nuova.
 - **Disponibilità delle misure** all'ora di emissione assunta, senza ritardi di trasmissione.
-- **Modelli**: iperparametri non ottimizzati, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test.
+- **Modelli**: ricerca degli iperparametri limitata a α e a tre parametri del boosting, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test.
 - **Ambito**: dati di Pechino dal 2013 al 2017, non trasferibili ad altre città o anni senza una nuova verifica.
 
 I passi successivi sarebbero una valutazione su più anni, un addestramento con perdita assoluta o quantile per i picchi e una soglia di allarme valutata con mancate segnalazioni e falsi allarmi.

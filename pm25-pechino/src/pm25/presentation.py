@@ -36,7 +36,7 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
     features = read_features(config.feature_summary, **forecast, pm25_lags=config.pm25_lags)
     preprocessing = read_preprocessing(config.preprocessing_summary, **folds, pm25_lags=config.pm25_lags)
     holdout = read_holdout(config)
-    _, diagnostics, sensitivity = load_report_analysis(config, holdout)
+    _, diagnostics, sensitivity, *_ = load_report_analysis(config, holdout)
     ridge = sensitivity["ridge"][str(config.ridge_alpha)]
     boosting = sensitivity["boosting"][str(config.boosting.max_leaf_nodes)]
     development = targets["development"]

@@ -28,7 +28,9 @@ from pm25.preprocessing import (
     PreprocessingSummary, audit_preprocessing, load_development_features, read_preprocessing, write_preprocessing,
 )
 from pm25.ridge import RidgeSummary, evaluate_ridge, read_ridge
+from pm25.residuals import diagnose_residuals
 from pm25.sensitivity import analyze_validation
+from pm25.tuning import search_settings
 from pm25.targets import TargetSummary, iter_development_targets, read_targets, write_targets
 from pm25.uncertainty import UncertaintySummary, estimate_uncertainty
 from pm25.validation import ValidationSummary, write_evaluation
@@ -320,6 +322,8 @@ def main() -> None:
     subcommands.add_parser("analyze-data", help="Summarize development distributions and bivariate diagnostics.")
     subcommands.add_parser("diagnose-test", help="Reproduce fixed-model forecasts and diagnose final-test errors.")
     subcommands.add_parser("analyze-validation", help="Explore input groups and model settings on development folds.")
+    subcommands.add_parser("tune-models", help="Search Ridge and boosting settings on the validation blocks only.")
+    subcommands.add_parser("diagnose-residuals", help="Diagnose the residuals of the saved final-test forecasts.")
     args = parser.parse_args()
 
     if args.command is None:
@@ -378,6 +382,28 @@ def main() -> None:
                     )
             write_evaluation(output, result)
             print(f"Analysis written to {output}")
+        elif args.command == "tune-models":
+            features, frame = read_development(config)
+            ridge, boosting = read_model_validation(config)
+            result = search_settings(frame, features, config, ridge, boosting)
+            output = config.analysis_dir / "hyperparameter_search.json"
+            write_evaluation(output, result)
+            for scope in ("local", "network"):
+                best = min(result["boosting"], key=lambda item: item[scope]["validation_mae"])
+                print(
+                    f"Boosting {scope}: best validation MAE {best[scope]['validation_mae']:.4f} with "
+                    f"learning rate {best['learning_rate']:g}, {best['max_leaf_nodes']} leaves, {best['max_iter']} rounds."
+                )
+            print(f"Search written to {output}")
+        elif args.command == "diagnose-residuals":
+            holdout = read_holdout(config)
+            predictions = config.analysis_dir / "holdout_predictions.csv.gz"
+            result = diagnose_residuals(predictions, holdout)
+            output = config.analysis_dir / "residual_diagnostics.json"
+            write_evaluation(output, result)
+            for model, details in result["models"].items():
+                print(f"{model}: residual mean {details['summary']['mean']:.3f}, sd {details['summary']['sd']:.3f}.")
+            print(f"Residual diagnostics written to {output}")
         elif args.command in ("evaluate-test", "estimate-uncertainty", "diagnose-test"):
             read_model_validation(config)
             previous = read_holdout(config) if args.command != "evaluate-test" else None
