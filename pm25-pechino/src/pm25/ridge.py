@@ -12,22 +12,30 @@ from sklearn.pipeline import Pipeline
 
 from pm25.features import FeatureSummary
 from pm25.preprocessing import make_preprocessor
-from pm25.validation import ValidationSummary, evaluate_validation, read_validation
+from pm25.validation import FittedPredict, ValidationSummary, evaluate_validation, read_validation
 
 
 class RidgeSummary(ValidationSummary):
     alpha: float
 
 
-def predict_ridge(
-    training: pd.DataFrame, validation: pd.DataFrame, columns: list[str], *, alpha: float
-) -> np.ndarray:
+def fit_ridge(training: pd.DataFrame, columns: list[str], *, alpha: float) -> FittedPredict:
     model = Pipeline([
         ("preprocess", make_preprocessor(columns)),
         ("ridge", Ridge(alpha=alpha)),
     ])
     model.fit(training[columns], training["target_pm25"])
-    return model.predict(validation[columns])
+
+    def predict(frame: pd.DataFrame) -> np.ndarray:
+        return model.predict(frame[columns])
+
+    return predict
+
+
+def predict_ridge(
+    training: pd.DataFrame, validation: pd.DataFrame, columns: list[str], *, alpha: float
+) -> np.ndarray:
+    return fit_ridge(training, columns, alpha=alpha)(validation)
 
 
 def evaluate_ridge(
@@ -35,7 +43,7 @@ def evaluate_ridge(
     validation_starts: tuple[date, ...], test_start: date,
 ) -> RidgeSummary:
     summary = evaluate_validation(
-        frame, features, partial(predict_ridge, alpha=alpha),
+        frame, features, partial(fit_ridge, alpha=alpha),
         validation_starts=validation_starts, test_start=test_start,
     )
     return {**summary, "alpha": alpha}

@@ -4,9 +4,10 @@ import json
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
+from math import fsum
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 import numpy as np
 import pandas as pd
@@ -27,12 +28,18 @@ class ModelComparison(TypedDict):
     mae_change: float
 
 
+class TrainingMAE(TypedDict):
+    local: float
+    network: float
+
+
 class ModelFold(ModelComparison):
     start: str
     end_exclusive: str
     training_rows: int
     validation_rows: int
     common_rows: int
+    training_mae: NotRequired[TrainingMAE]
 
 
 class PersistenceComparison(ModelComparison):
@@ -49,10 +56,13 @@ class ValidationSummary(TypedDict):
     feature_rows: int
     folds: list[ModelFold]
     overall: ModelComparison
+    training_mae: NotRequired[TrainingMAE]
     common_with_persistence: PersistenceComparison
 
 
 type Predict = Callable[[pd.DataFrame, pd.DataFrame, list[str]], np.ndarray]
+type FittedPredict = Callable[[pd.DataFrame], np.ndarray]
+type Fit = Callable[[pd.DataFrame, list[str]], FittedPredict]
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +72,7 @@ class ValidationForecast:
     persistence: np.ndarray
     local: np.ndarray
     network: np.ndarray
+    training_mae: TrainingMAE | None = None
 
 
 def score_errors(errors: np.ndarray) -> ErrorMetrics:
@@ -101,10 +112,12 @@ def score_validation(
             "common_rows": int((~np.isnan(forecast.persistence)).sum()),
             **compare_errors(local_errors, network_errors),
         })
+        if forecast.training_mae is not None:
+            folds[-1]["training_mae"] = forecast.training_mae
 
     local_errors, network_errors, persistence_errors = np.concatenate(fold_errors).T
     common = ~np.isnan(persistence_errors)
-    return {
+    result: ValidationSummary = {
         "archive_sha256": STATION_ARCHIVE_SHA256,
         "test_start": test_start.isoformat(),
         "horizon_hours": features["horizon_hours"],
@@ -119,10 +132,18 @@ def score_validation(
             **compare_errors(local_errors[common], network_errors[common]),
         },
     }
+    if all("training_mae" in fold for fold in folds):
+        # A row can recur in expanding windows. Weight each fit's MAE by its row count.
+        total = sum(fold["training_rows"] for fold in folds)
+        result["training_mae"] = {
+            "local": fsum(fold["training_rows"] * fold["training_mae"]["local"] for fold in folds) / total,
+            "network": fsum(fold["training_rows"] * fold["training_mae"]["network"] for fold in folds) / total,
+        }
+    return result
 
 
 def evaluate_validation(
-    frame: pd.DataFrame, features: FeatureSummary, predict: Predict, *,
+    frame: pd.DataFrame, features: FeatureSummary, fit: Fit, *,
     validation_starts: tuple[date, ...], test_start: date,
 ) -> ValidationSummary:
     """Train both configurations on identical rows and score matched forecasts."""
@@ -130,11 +151,18 @@ def evaluate_validation(
         for fold in iter_chronological_folds(frame, validation_starts=validation_starts, test_start=test_start):
             training = frame.loc[fold.train]
             validation = frame.loc[fold.validation]
+            local = fit(training, features["local_columns"])
+            network = fit(training, features["network_columns"])
+            training_targets = training["target_pm25"].to_numpy()
             yield ValidationForecast(
                 fold=fold, targets=validation["target_pm25"].to_numpy(),
                 persistence=validation["pm25_lag_0h"].to_numpy(),
-                local=predict(training, validation, features["local_columns"]),
-                network=predict(training, validation, features["network_columns"]),
+                local=local(validation),
+                network=network(validation),
+                training_mae={
+                    "local": score_errors(local(training) - training_targets)["mae"],
+                    "network": score_errors(network(training) - training_targets)["mae"],
+                },
             )
 
     return score_validation(

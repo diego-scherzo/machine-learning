@@ -14,7 +14,7 @@ from markdown_it.token import Token
 
 from pm25.config import CoverConfig
 from pm25.plot_style import INK, MUTED_INK, NAVY, PANEL, PAPER, RULE
-from pm25.report_code import register_code_font, render_code
+from pm25.report_code import CODE_FONT, register_code_font, render_code
 
 
 REPORT_FONT = "Times New Roman"
@@ -24,6 +24,7 @@ BODY_SIZE = 12
 TABLE_SIZE = 10.5
 TABLE_TEXT = FontFace(family=REPORT_FONT, emphasis="", color=INK, size_pt=TABLE_SIZE)
 TABLE_HEADING = TABLE_TEXT.replace(emphasis="B", color=NAVY)
+INLINE_CODE = FontFace(family=CODE_FONT, size_pt=9.6, color=NAVY)
 CAPTION_TEXT = TextStyle(font_size_pt=10.5, color=MUTED_INK, t_margin=1.6, b_margin=1)
 CAPTION_LINE_HEIGHT = 1.2
 FIGURE_GAP = 2
@@ -66,7 +67,7 @@ class ReportHTML(HTML2FPDF):
         if tag in HEADING_ROOM:
             self._end_paragraph()
             room = float(attributes.get("data-heading-room", HEADING_ROOM[tag]))
-            if self.pdf.will_page_break(room / self.pdf.k):
+            if "data-page-start" in attributes or self.pdf.will_page_break(room / self.pdf.k):
                 self.pdf.add_page()
         if tag == "p" and "data-caption" in attributes:
             paragraph_style = self.tag_styles["p"]
@@ -87,7 +88,7 @@ class ReportHTML(HTML2FPDF):
         if tag == "table":
             with self.pdf.use_font_face(TABLE_TEXT):
                 super().handle_endtag(tag)
-            self.font_size_pt = BODY_SIZE
+            self.font_size_pt = self.tag_styles["p"].size_pt or BODY_SIZE
             return
         super().handle_endtag(tag)
 
@@ -255,8 +256,12 @@ def style_tables(tokens: list[Token], pdf: ReportPDF) -> None:
                 case "th_open" | "td_open":
                     alignment = token.attrGet("style") or "text-align:left"
                     token.attrSet("align", alignment.removeprefix("text-align:").strip())
-                    content = tokens[index + 1].content
-                    with pdf.use_font_face(TABLE_HEADING if in_header else TABLE_TEXT):
+                    inline = tokens[index + 1]
+                    children = inline.children or []
+                    code_cell = len(children) == 1 and children[0].type == "code_inline"
+                    content = children[0].content if code_cell else inline.content
+                    face = INLINE_CODE if code_cell else (TABLE_HEADING if in_header else TABLE_TEXT)
+                    with pdf.use_font_face(face):
                         width = pdf.get_string_width(content) + 3.4
                         word_width = max(map(pdf.get_string_width, content.split()), default=0) + 3.4
                     if in_header:
@@ -299,10 +304,12 @@ def style_figure(tokens: list[Token], index: int, pdf: ReportPDF) -> None:
 
 def write_report_pdf(
     markdown: str, destination: Path, *, cover: CoverConfig | None, font_dir: Path | None, extended: bool,
+    separate_chapters: bool = False, prose_size: float = BODY_SIZE, prose_line_height: float = 1.29,
 ) -> None:
     """Render a report edition to the supplied staging path."""
     pdf = ReportPDF(format="A4")
     register_report_font(pdf, font_dir)
+    register_code_font(pdf)
     pdf.set_lang("it-IT")
     pdf.set_auto_page_break(auto=True, margin=22)
     if cover is not None:
@@ -314,16 +321,18 @@ def write_report_pdf(
         add_cover(pdf, cover)
     pdf.set_margins(left=25, top=22, right=25)
     add_contents(pdf)
-    pdf.set_font(REPORT_FONT, size=BODY_SIZE)
+    pdf.set_font(REPORT_FONT, size=prose_size)
     pdf.set_text_color(INK)
     pdf.set_draw_color(RULE)
     pdf.set_line_width(0.18)
 
     parser = MarkdownIt("commonmark").enable("table")
     tokens = parser.parse(markdown)
-    if any(token.type == "fence" for token in tokens):
-        register_code_font(pdf)
     style_tables(tokens, pdf)
+    if separate_chapters:
+        chapters = [token for token in tokens if token.type == "heading_open" and token.tag == "h1"]
+        for chapter in chapters[1:]:
+            chapter.attrSet("data-page-start", "")
     for index, token in enumerate(tokens):
         match token.type:
             case "paragraph_open":
@@ -331,7 +340,7 @@ def write_report_pdf(
                     token.attrSet("data-caption", "")
                     token.attrSet("line-height", str(CAPTION_LINE_HEIGHT))
                 else:
-                    token.attrSet("line-height", "1.29")
+                    token.attrSet("line-height", str(prose_line_height))
             case "html_block" if token.content.startswith("<img "):
                 style_figure(tokens, index, pdf)
             case "fence":
@@ -346,13 +355,13 @@ def write_report_pdf(
         html,
         font_family=REPORT_FONT,
         tag_styles={
-            "p": TextStyle(color=INK, t_margin=2.5),
+            "p": TextStyle(color=INK, font_size_pt=prose_size if prose_size != BODY_SIZE else None, t_margin=2.5),
             "h1": TextStyle(color=NAVY, font_style="B", font_size_pt=19, t_margin=6, b_margin=.2),
             "h2": TextStyle(color=NAVY, font_style="B", font_size_pt=14, t_margin=4.2, b_margin=.18),
             "h3": TextStyle(color=NAVY, font_style="B", font_size_pt=12.5, t_margin=3.4, b_margin=.12),
             "a": FontFace(color=NAVY, emphasis="U"),
-            "code": FontFace(family=REPORT_FONT, emphasis="I"),
-            "pre": TextStyle(font_family="Courier", font_size_pt=8.5, color=INK, t_margin=2.8, b_margin=1.5),
+            "code": INLINE_CODE,
+            "pre": TextStyle(font_family=CODE_FONT, font_size_pt=8.8, color=INK, t_margin=2.8, b_margin=1.5),
         },
     )
     pdf.output(destination)

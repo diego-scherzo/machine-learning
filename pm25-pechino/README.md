@@ -18,7 +18,7 @@ uv run --locked pm25 --help
 
 ## Riprodurre gli esperimenti e il PDF
 
-Da una copia del progetto sono sufficienti il codice, i file di configurazione, il testo della relazione, il logo e `uv`. Il primo comando di analisi recupera da UCI l'archivio dei dati quando manca, quindi verifica l'impronta SHA-256 prima di usarlo. Per la sola generazione del PDF servono anche i quattro stili di Times New Roman.
+Da una copia del progetto sono sufficienti il codice, i file di configurazione, i sorgenti Markdown, il logo e `uv`. Il primo comando di analisi recupera da UCI l'archivio dei dati quando manca, quindi verifica l'impronta SHA-256 prima di usarlo. Per generare i PDF servono anche i quattro stili di Times New Roman.
 
 ```text
 uv sync --locked --managed-python
@@ -27,18 +27,20 @@ uv run --locked pm25 explore-data
 uv run --locked pm25 build-targets
 uv run --locked pm25 evaluate-persistence
 uv run --locked pm25 build-features
+uv run --locked pm25 analyze-data
 uv run --locked pm25 audit-preprocessing
 uv run --locked pm25 evaluate-ridge
 uv run --locked pm25 evaluate-boosting
-uv run --locked pm25 evaluate-test
-uv run --locked pm25 analyze-data
-uv run --locked pm25 diagnose-test
 uv run --locked pm25 analyze-validation
+uv run --locked pm25 evaluate-test
+uv run --locked pm25 diagnose-test
+uv run --locked pm25 estimate-uncertainty
 uv run --locked pm25 build-report
 uv run --locked pm25 build-report --edition extended
+uv run --locked python -m pm25.presentation
 ```
 
-I comandi salvano le tabelle e le metriche in `outputs/` e scrivono i due PDF in `reports/relazione.pdf` e `reports/relazione_estesa.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e il seme del boosting.
+I comandi salvano tabelle, metriche e previsioni in `outputs/`. I tre comandi finali scrivono `reports/relazione.pdf`, `reports/relazione_estesa.pdf` e `reports/discorso.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e il seme del boosting. L'analisi aggiuntiva di variabilità prodotta da `estimate-uncertainty` compare nei PDF esteso e orale quando il riepilogo è disponibile.
 
 ## Prima ispezione dei dati
 
@@ -109,7 +111,7 @@ Il controllo usa solo gli esempi con target osservato. In ogni blocco di validaz
 uv run --locked pm25 evaluate-ridge
 ```
 
-Il comando addestra due modelli Ridge per blocco, con il valore di `evaluation.ridge_alpha` fissato prima del confronto. Usa le stesse righe per entrambe le configurazioni e riporta il MAE con le altre stazioni meno il MAE locale. Salva MAE e RMSE per blocco e sui casi di validazione aggregati. Ripete il confronto tra i due modelli e la persistenza sui casi in cui è osservato anche il PM₂.₅ locale all'emissione. Il test finale resta riservato.
+Il comando addestra due modelli Ridge per blocco, con il valore di `evaluation.ridge_alpha` fissato prima del confronto. Usa le stesse righe per entrambe le configurazioni e riporta il MAE con le altre stazioni meno il MAE locale. Salva MAE e RMSE di validazione per blocco e sui casi aggregati. Ripete il confronto tra i due modelli e la persistenza sui casi in cui è osservato anche il PM₂.₅ locale all'emissione.
 
 Nella dispensa, studia le pp. 184–186 per Ridge e le pp. 142–144 per MAE e RMSE. Le pp. 133–136 introducono la separazione fra addestramento e validazione.
 
@@ -122,6 +124,10 @@ uv run --locked pm25 evaluate-boosting
 Il comando usa le stesse righe, gli stessi blocchi e le stesse metriche di Ridge. La variante a istogrammi gestisce i mancanti numerici e la direzione del vento come categoria. Le categorie sono ricavate dall'addestramento di ciascun blocco. Il numero di iterazioni, il tasso di apprendimento, il limite di foglie e il seme sono fissati in `[evaluation.boosting]`. L'arresto anticipato è disattivato per evitare una partizione interna casuale.
 
 Nella dispensa, parti dalle pp. 93–94 per capire come ogni albero corregge i residui. Usa le pp. 142–143 per interpretare insieme MAE e RMSE.
+
+### Confrontare addestramento e validazione
+
+Entrambi i comandi usano lo stesso modello stimato nel blocco per prevedere le righe di addestramento e quelle di validazione. Il campo `training_mae` salva il MAE sul train per blocco e il suo valore aggregato in `outputs/ridge_validation.json` e `outputs/boosting_validation.json`. L'aggregazione pesa il MAE di ciascun blocco per il numero di righe della sua partizione. Una riga di train che ricorre in più finestre contribuisce una volta per ogni modello che la usa. Il MAE di validazione aggrega target di blocchi distinti. Leggi il divario insieme ai risultati per periodo, perché train e validazione contengono ore diverse.
 
 ## Valutare il test finale
 
@@ -187,6 +193,16 @@ Tutti i grafici usano il tema comune di `plot_style.py`. Nei confronti, il blu c
 | `src/pm25/analysis_figures.py` e `plot_style.py` | Generano le figure con una palette e uno stile comuni. |
 | `src/pm25/report.py` e `report_layout.py` | Preparano il contenuto della relazione e gestiscono separatamente impaginazione, indice e pubblicazione. |
 | `outputs/analysis/` | Diagnostiche, previsioni individuali, sensibilità in validazione e figure. |
-| `reports/` | Sorgenti Markdown, PDF compatto e PDF esteso. |
+| `reports/` | Sorgenti Markdown, due relazioni PDF e copione per la discussione orale. |
 
 Per la prima ispezione dei dati, nella dispensa vedi le pp. 29–31 per l'unità di osservazione, le pp. 32–39 per il rapporto di qualità e le pp. 40–42 per i valori mancanti.
+
+## Preparare la discussione orale
+
+Il [copione](reports/discorso.md) contiene il discorso completo per tre voci, il commento ai grafici e le risposte da provare prima dell'orale. Il PDF inserisce le tabelle e i casi reali a partire dagli output del progetto e legge le figure salvate dalla generazione delle relazioni. Gli esempi consentono di seguire una riga dall'archivio al file degli ingressi e di ricavare gli errori da una previsione salvata. Se modifichi gli esperimenti, rivedi anche i numeri riportati nella prosa.
+
+```powershell
+uv run --locked python -m pm25.presentation
+```
+
+Il comando genera `reports/discorso.pdf`.

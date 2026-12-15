@@ -200,9 +200,15 @@ def print_validation(summary: ValidationSummary) -> None:
             f"({fold['common_rows']} shared with persistence)"
         )
         print(
-            f"  MAE local: {fold['local']['mae']:.2f}; with other stations: {fold['network']['mae']:.2f}; "
+            f"  Validation MAE local: {fold['local']['mae']:.2f}; with other stations: {fold['network']['mae']:.2f}; "
             f"change (with other stations minus local): {fold['mae_change']:+.2f} ug/m3"
         )
+        if training := fold.get("training_mae"):
+            print(f"  Training MAE local: {training['local']:.2f}; with other stations: {training['network']:.2f} ug/m3")
+    if training := summary.get("training_mae"):
+        training_rows = sum(fold["training_rows"] for fold in summary["folds"])
+        print(f"\nPooled training MAE across {training_rows} row uses (overlapping windows, ug/m3)")
+        print(f"  Local: {training['local']:.2f}; with other stations: {training['network']:.2f}")
     validation_rows = sum(fold["validation_rows"] for fold in summary["folds"])
     print(f"\nAll {validation_rows} validation rows (ug/m3)")
     for label in ("local", "network"):

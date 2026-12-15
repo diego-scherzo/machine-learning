@@ -2,10 +2,11 @@
 
 Come cambia l'errore nel prevedere il PM₂.₅ a **${horizon_hours} ore** aggiungendo le misure delle altre stazioni? Questo anticipo dà tempo per verificare un segnale e preparare una comunicazione in caso di picco. La previsione riguarda una concentrazione in µg/m³ sulla stessa stazione. Il protocollo assume che le misure dell'ora di emissione siano già disponibili.
 
-Il dataset [Beijing Multi-Site Air Quality](https://doi.org/10.24432/C5RK5G) comprende **${station_count} stazioni**. Ogni riga rappresenta una stazione e un'ora. Prima dell'analisi abbiamo verificato la copertura del calendario e contato separatamente righe assenti e misure mancanti.
+Nel dataset [Beijing Multi-Site Air Quality](https://doi.org/10.24432/C5RK5G) ogni riga identifica una stazione e un'ora. Per associare in modo univoco la misura futura ci serve una riga per ciascuna coppia. Il controllo `uv run --locked pm25 inspect-data` trova tutte le coppie attese nelle **${station_count} stazioni**, senza duplicati. La presenza di una riga lascia comunque aperta la disponibilità della misura al suo interno, come mostrano i conteggi distinti in `outputs/data_quality.json`.
 
 | Controllo | Esito |
 | :--- | ---: |
+| Righe × colonne lette | ${evidence_dimensions} |
 | Coppie stazione-ora attese | ${expected_station_hours} |
 | Coppie presenti nel calendario | ${observed_station_hours} |
 | Coppie duplicate | ${duplicate_station_hours} |
@@ -16,11 +17,13 @@ Il dataset [Beijing Multi-Site Air Quality](https://doi.org/10.24432/C5RK5G) com
 
 ${figure_station_missingness}
 
-**Figura 1.** Quota di misure di PM₂.₅ mancanti per stazione e mese di sviluppo. Ogni quota usa le righe della propria combinazione di stazione e mese. ${missing_run_findings}
+**Figura 1.** Quota di misure di PM₂.₅ mancanti per stazione e mese di sviluppo. Ogni quota usa le righe della propria combinazione di stazione e mese.
+
+${missing_run_findings} Le assenze consecutive possono rendere indisponibili più ritardi locali nello stesso esempio.
 
 ## 1.1 Esplorazione del PM₂.₅
 
-Nello sviluppo abbiamo **${exploration_observed} misure di PM₂.₅**. La mediana è **${exploration_median} µg/m³** e il 90° percentile è **${exploration_p90} µg/m³**. Il massimo osservato è **${pm25_max} µg/m³**. La regola dell'intervallo interquartile segnala **${pm25_upper_iqr_cases} misure** sopra la soglia descrittiva superiore. Manteniamo queste misure perché i picchi fanno parte del problema di previsione.
+Le **${exploration_observed} misure di sviluppo** hanno mediana **${exploration_median} µg/m³** e P90 **${exploration_p90} µg/m³** (`outputs/pm25_exploration.json`). La coda arriva a **${pm25_max} µg/m³** e `analyze-data` conta **${pm25_upper_iqr_cases} misure** sopra la soglia interquartile (`outputs/analysis/development_diagnostics.json`). Manteniamo i valori validi perché vogliamo valutare anche gli episodi intensi.
 
 ${figure_development_overview}
 
@@ -36,14 +39,14 @@ ${monthly_figure}
 
 ## 2.1 Target e separazione temporale
 
-Per una previsione emessa all'ora <i>t</i>, cerchiamo il PM₂.₅ della stessa stazione esattamente **${horizon_hours} ore dopo**. Se manca la misura futura, l'esempio rimane nel conteggio dei candidati e resta fuori dal calcolo dell'errore.
+Per una previsione emessa all'ora <i>t</i>, `build-targets` cerca il PM₂.₅ della stessa stazione esattamente **${horizon_hours} ore dopo**. Il riepilogo `outputs/development_targets.json` distingue **${target_candidates} candidati nello sviluppo** e **${targets_available} target osservati**. Solo questi ultimi hanno una misura con cui confrontare una previsione.
 
 | Periodo delle osservazioni | Prima ora | Ultima ora | Righe |
 | :--- | :--- | :--- | ---: |
 | Sviluppo | ${development_start} | ${development_end} | ${development_count} |
 | Test finale | ${test_first_hour} | ${test_last_hour} | ${test_count} |
 
-L'ora del target determina il periodo a cui appartiene l'esempio. Nello sviluppo ci sono **${target_candidates} candidati**, di cui **${targets_available}** con target osservato. Usiamo blocchi cronologici con addestramento espansivo. In ciascun blocco entrano nell'addestramento solo i target osservati **prima della prima emissione del blocco**.
+L'ora del target determina il periodo della previsione. Usiamo blocchi cronologici con addestramento espansivo e ammettiamo in ciascun train solo i target osservati **prima della prima emissione del blocco**. Il riepilogo di `audit-preprocessing` registra le numerosità e controlla che, dopo la trasformazione, Ridge conservi le stesse righe con ingressi finiti (`outputs/preprocessing_audit.json`).
 
 | Inizio blocco | Righe addestramento | Righe validazione | Celle mancanti → non finite, locale | Celle mancanti → non finite, altre stazioni |
 | :--- | ---: | ---: | ---: | ---: |
@@ -53,14 +56,14 @@ Nelle ultime due colonne, i conteggi sono calcolati prima e dopo le trasformazio
 
 ## 2.2 Ingressi, riferimento e modelli
 
-Per isolare il contributo delle altre stazioni, ogni modello usa gli stessi target e gli stessi blocchi in entrambe le configurazioni.
+Per isolare il contributo delle altre stazioni, `build-features` costruisce ingressi diversi sulle stesse **${feature_rows} righe di sviluppo**. Le colonne salvate in `outputs/development_features.json` mostrano che la rete aggiunge tre variabili agli stessi ingressi locali.
 
 | Configurazione | Ingressi disponibili all'emissione |
 | :--- | :--- |
 | Locale (${local_feature_count}) | Ritardi di PM₂.₅ di ${feature_lags} ore, calendario ciclico e meteorologia locale |
 | Con altre stazioni (${network_feature_count}) | Ingressi locali, mediana, intervallo interquartile e conteggio delle misure contemporanee delle altre stazioni |
 
-La **persistenza** usa la misura locale all'emissione come previsione per sei ore dopo. È il riferimento con cui confrontiamo i modelli sui casi in cui anche questa misura è disponibile.
+La **persistenza** usa la misura locale all'emissione. `evaluate-persistence` registra la sua copertura in `outputs/persistence_baseline.json`. I casi che hanno anche questa misura formano il confronto comune con i modelli.
 
 **Ridge** usa una regressione lineare con penalità quadratica sui coefficienti. Fissiamo α = ${ridge_alpha}. Per ogni blocco stimiamo mediana, scala e codifica del vento sulle righe di addestramento. Imputiamo i valori numerici mancanti con la mediana e standardizziamo le variabili. La direzione del vento ha una colonna binaria per categoria.
 
@@ -76,15 +79,23 @@ ${figure_validation_mae_changes}
 
 **Figura 4.** Variazione del MAE nei quattro blocchi cronologici, sui medesimi **${ridge_validation_rows} casi** per entrambi i modelli. Il MAE complessivo aggrega le perdite dei singoli casi.
 
+Il Δ MAE è sotto zero per entrambi i modelli in ogni blocco. Per confrontare il guadagno medio e gli scarti grandi affianchiamo i punteggi salvati in `outputs/ridge_validation.json` e `outputs/boosting_validation.json`.
+
 | Modello | MAE locale | MAE altre | Δ MAE | RMSE locale | RMSE altre |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 ${validation_comparison}
 
 Nel boosting la variazione di RMSE è **${boosting_rmse_change} µg/m³**. Nei **${ridge_common_rows} casi comuni**, la persistenza ha MAE **${persistence_mae}**, il boosting locale **${boosting_local_common_mae}** e quello con le altre stazioni **${boosting_network_common_mae} µg/m³**.
 
+Per confrontare adattamento e previsione fuori campione, ogni modello stimato produce anche previsioni sul train del proprio blocco. Ponderiamo il MAE per il numero di casi, contando ogni uso delle righe nelle finestre di train sovrapposte. Il MAE di validazione aggregato è più basso in tutti e quattro i casi, ma per il boosting sale nei primi due blocchi. Il divario risente anche dei periodi osservati.
+
+| Configurazione | MAE addestramento | MAE validazione | Validazione − train |
+| :--- | ---: | ---: | ---: |
+${training_validation_rows}
+
 ## 2.4 Contributo degli ingressi in validazione
 
-Per misurare il contributo della **sola mediana**, confrontiamo tre insiemi di ingressi sulle stesse righe di sviluppo.
+Quanto del guadagno si ottiene già con la mediana? Le prove di `analyze-validation` aggiungono prima la mediana e poi IQR e conteggio, sugli stessi casi. Il primo passaggio riduce il MAE di **${ridge_median_gain} µg/m³ in Ridge** e **${boosting_median_gain} µg/m³ nel boosting**. I due scarti sono documentati in `outputs/analysis/validation_sensitivity.json`.
 
 ${figure_validation_ablation}
 
@@ -104,15 +115,17 @@ Il test copre i target dal **${holdout_first_target}** al **${holdout_last_targe
 
 La prima emissione è del **${holdout_first_forecast}**, mentre l'ultimo target usato per addestrare è del **${holdout_last_training_target}**. Addestriamo una volta ogni configurazione su **${holdout_training_rows} esempi** e teniamo fuori **${holdout_embargoed_targets} target osservati** a ridosso del confine. Durante il test i modelli restano fissi.
 
-Su **${holdout_candidates} candidati**, **${holdout_observed}** hanno target osservato. Mancano ${holdout_missing_values} misure future e ${holdout_missing_rows} righe. La persistenza copre **${holdout_common} casi (${holdout_common_share})** sui quali possiamo confrontare tutti i metodi.
+Su **${holdout_candidates} candidati**, **${holdout_observed}** hanno target osservato. Mancano ${holdout_missing_values} misure future e ${holdout_missing_rows} righe. Il riepilogo `outputs/holdout_evaluation.json` consente di leggere il guadagno della rete su tutti i target osservati (**${holdout_ridge_mae_change} µg/m³ per Ridge** e **${holdout_boosting_mae_change} µg/m³ per il boosting**) e di includere la persistenza sui **${holdout_common} casi comuni (${holdout_common_share})**.
 
 | Metodo | MAE, tutti | RMSE, tutti | MAE, comuni | RMSE, comuni |
 | :--- | ---: | ---: | ---: | ---: |
 ${holdout_comparison}
 
-Il Δ MAE del test è **${holdout_ridge_mae_change} µg/m³** per Ridge e **${holdout_boosting_mae_change} µg/m³** per il boosting. Gli scarti sono calcolati prima di arrotondare i valori. Il Δ RMSE del boosting è **${holdout_boosting_rmse_change} µg/m³**.
+Gli scarti sono calcolati prima dell'arrotondamento. Nel boosting il Δ RMSE è **${holdout_boosting_rmse_change} µg/m³**. Nel test scendono quindi sia il MAE sia la metrica che pesa maggiormente gli errori grandi.
 
 ## 3.2 Dove cambiano gli errori
+
+Per capire che cosa nasconde la media, `diagnose-test` parte dalle previsioni di ogni ora (`outputs/analysis/holdout_predictions.csv.gz`). Affianchiamo il grafico osservato-previsto ai risultati per fascia salvati in `outputs/analysis/holdout_diagnostics.json`.
 
 ${figure_holdout_boosting_predictions}
 
@@ -154,8 +167,8 @@ Gli scarti sono dopo meno prima sullo sviluppo, in µg/m³. Il test usa le previ
 
 Nel test, aggiungendo le misure delle altre stazioni, la variazione relativa di MAE è **${holdout_ridge_relative_change} con Ridge** e **${holdout_boosting_relative_change} con il boosting**. Sui casi comuni il boosting con le altre stazioni ottiene **${holdout_boosting_network_common_mae} µg/m³**, rispetto a **${holdout_persistence_mae} µg/m³** della persistenza.
 
-Il guadagno medio varia per stazione e livello di concentrazione. A **${ridge_worst_station}**, il Δ MAE di Ridge è **${ridge_worst_station_delta} µg/m³**. ${holdout_tail_note} In validazione, la sola mediana delle altre stazioni riduce il MAE di **${ridge_median_gain} µg/m³ con Ridge** e **${boosting_median_gain} µg/m³ con il boosting**.
+Il risultato medio convive con differenze tra stazioni. A **${ridge_worst_station}**, per esempio, il Δ MAE di Ridge sale a **${ridge_worst_station_delta} µg/m³**. Nelle fasce più alte si riduce l'errore rispetto alla versione locale, ma le distanze dalle concentrazioni osservate restano ampie.
 
 I risultati riguardano le stazioni osservate, l'orizzonte di ${horizon_hours} ore e il periodo di test. Le metriche coprono gli esempi con misura futura disponibile. Nel test la misura manca nel **${holdout_missing_value_share}** dei candidati. Se queste assenze si concentrano in condizioni particolari, possono influire sulla stima degli errori.
 
-Per valutare un sistema di allerta, un passo successivo è misurare i ritardi con cui arrivano i dati e valutare separatamente gli episodi sopra soglia. Il README descrive come ricreare l'ambiente con <code>uv</code> e rigenerare tabelle e figure. Il codice verifica l'impronta SHA-256 dell'archivio di origine.
+Per un'allerta vanno valutati i ritardi delle misure e gli errori sopra soglia. Il README riporta i comandi. L'estesa mostra estratti delle righe e il controllo della variabilità prodotto da `estimate-uncertainty`.

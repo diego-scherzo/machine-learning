@@ -1,6 +1,7 @@
 """Prepare report tables, code excerpts and figures for the additional analyses."""
 
 from base64 import b64encode
+from datetime import date
 from html import escape
 from inspect import getsource
 from struct import unpack_from
@@ -10,15 +11,16 @@ from pm25.analysis import MODEL_COLUMNS, checksum, read_analysis
 from pm25.analysis_figures import (
     BAND_LABELS, VARIABLE_NAMES, group_mae_change, render_report_figures,
 )
-from pm25.boosting import predict_boosting
+from pm25.boosting import fit_boosting
 from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_SHA256
 from pm25.exploration import ExplorationSummary
 from pm25.holdout import HoldoutSummary, holdout_digest, score_model
 from pm25.preprocessing import iter_chronological_folds, make_preprocessor
-from pm25.ridge import predict_ridge
+from pm25.ridge import fit_ridge
 from pm25.sensitivity import analyze_reference_predictions, validation_settings
 from pm25.targets import build_targets
+from pm25.validation import ValidationSummary
 
 
 MODEL_NAMES = {
@@ -38,6 +40,42 @@ def number(value: int | float | None, *, signed: bool = False, digits: int = 2) 
 
 def row(*cells) -> str:
     return "| " + " | ".join(str(cell) for cell in cells) + " |"
+
+
+def training_validation_evidence(ridge: ValidationSummary, boosting: ValidationSummary) -> dict[str, str]:
+    """Present comparable train and validation MAE from the saved model fits."""
+    models = (("ridge", ridge), ("boosting", boosting))
+    if any(
+        "training_mae" not in result or any("training_mae" not in fold for fold in result["folds"])
+        for _, result in models
+    ):
+        raise ValueError("Missing training MAE. Rerun 'evaluate-ridge', 'evaluate-boosting' and 'analyze-validation'.")
+
+    overall_rows = []
+    for family, result in models:
+        for scope in ("local", "network"):
+            train = result["training_mae"][scope]
+            validation = result["overall"][scope]["mae"]
+            overall_rows.append(row(
+                MODEL_NAMES[f"{family}_{scope}"], number(train), number(validation),
+                number(validation - train, signed=True),
+            ))
+
+    fold_rows = []
+    for ridge_fold, boosting_fold in zip(ridge["folds"], boosting["folds"], strict=True):
+        support = ("start", "end_exclusive", "training_rows", "validation_rows")
+        if any(ridge_fold[key] != boosting_fold[key] for key in support):
+            raise ValueError("Training and validation tables require matching chronological folds.")
+        values = [
+            f"{number(fold['training_mae'][scope])} → {number(fold[scope]['mae'])}"
+            for fold in (ridge_fold, boosting_fold) for scope in ("local", "network")
+        ]
+        fold_rows.append(row(date.fromisoformat(ridge_fold["start"]).strftime("%d/%m/%Y"), *values))
+    return {
+        "training_row_uses": number(sum(fold["training_rows"] for fold in ridge["folds"])),
+        "training_validation_rows": "\n".join(overall_rows),
+        "training_validation_fold_rows": "\n".join(fold_rows),
+    }
 
 
 def image(figures: dict[str, bytes], key: str, alt: str, width: int = 430) -> str:
@@ -137,8 +175,8 @@ def code_excerpts() -> dict[str, str]:
         "target": ("targets.py", dedent("\n".join(alignment[first:last]))),
         "folds": ("preprocessing.py", getsource(iter_chronological_folds)),
         "preprocessor": ("preprocessing.py", getsource(make_preprocessor)),
-        "ridge": ("ridge.py", getsource(predict_ridge)),
-        "boosting": ("boosting.py", getsource(predict_boosting)),
+        "ridge": ("ridge.py", getsource(fit_ridge)),
+        "boosting": ("boosting.py", getsource(fit_boosting)),
         "test_scores": ("holdout.py", getsource(score_model)),
         "bounds": ("sensitivity.py", dedent("\n".join(bounds[bound_start:bound_start + 5]))),
     }

@@ -13,26 +13,35 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from pm25.config import BoostingConfig
 from pm25.features import FeatureSummary
 from pm25.preprocessing import WIND_DIRECTION
-from pm25.validation import ValidationSummary, evaluate_validation, read_validation
+from pm25.validation import FittedPredict, ValidationSummary, evaluate_validation, read_validation
 
 
 class BoostingSummary(ValidationSummary):
     parameters: dict[str, int | float]
 
 
-def predict_boosting(
-    training: pd.DataFrame, validation: pd.DataFrame, columns: list[str], *, config: BoostingConfig
-) -> np.ndarray:
+def fit_boosting(training: pd.DataFrame, columns: list[str], *, config: BoostingConfig) -> FittedPredict:
     training_inputs = training[columns].copy()
-    validation_inputs = validation[columns].copy()
     wind = training_inputs[WIND_DIRECTION].astype("category")
     training_inputs[WIND_DIRECTION] = wind
-    validation_inputs[WIND_DIRECTION] = validation_inputs[WIND_DIRECTION].astype(wind.dtype)
+    wind_dtype = wind.dtype
     model = HistGradientBoostingRegressor(
         loss="squared_error", categorical_features="from_dtype", early_stopping=False, **asdict(config),
     )
     model.fit(training_inputs, training["target_pm25"])
-    return model.predict(validation_inputs)
+
+    def predict(frame: pd.DataFrame) -> np.ndarray:
+        inputs = frame[columns].copy()
+        inputs[WIND_DIRECTION] = inputs[WIND_DIRECTION].astype(wind_dtype)
+        return model.predict(inputs)
+
+    return predict
+
+
+def predict_boosting(
+    training: pd.DataFrame, validation: pd.DataFrame, columns: list[str], *, config: BoostingConfig
+) -> np.ndarray:
+    return fit_boosting(training, columns, config=config)(validation)
 
 
 def evaluate_boosting(
@@ -40,7 +49,7 @@ def evaluate_boosting(
     validation_starts: tuple[date, ...], test_start: date,
 ) -> BoostingSummary:
     summary = evaluate_validation(
-        frame, features, partial(predict_boosting, config=config),
+        frame, features, partial(fit_boosting, config=config),
         validation_starts=validation_starts, test_start=test_start,
     )
     return {**summary, "parameters": asdict(config)}

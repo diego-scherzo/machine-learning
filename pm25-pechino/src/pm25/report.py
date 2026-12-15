@@ -15,7 +15,8 @@ from pm25.exploration import ExplorationSummary
 from pm25.features import FeatureSummary
 from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
-from pm25.report_details import image, report_analysis
+from pm25.report_details import image, report_analysis, training_validation_evidence
+from pm25.report_evidence import development_evidence, prediction_evidence, quality_evidence, uncertainty_evidence
 from pm25.report_layout import write_report_pdf
 from pm25.ridge import RidgeSummary
 from pm25.targets import TargetSummary
@@ -298,6 +299,13 @@ def build_report(
         _, references = report.source.read_text(encoding="utf-8").rsplit(references_title, 1)
         source_text = f"{source_text.rstrip()}\n{references_title}{references}"
     source = Template(source_text)
+    evidence = {**quality_evidence(summary), **training_validation_evidence(ridge, boosting)}
+    if edition == "extended":
+        evidence.update(
+            evidence_development_record=development_evidence(config, summary),
+            evidence_test_record=prediction_evidence(config.analysis_dir / "holdout_predictions.csv.gz"),
+            evidence_uncertainty=uncertainty_evidence(config, holdout),
+        )
     try:
         markdown = source.substitute(
             horizon_hours=config.horizon_hours,
@@ -402,6 +410,7 @@ def build_report(
             holdout_boosting_network_common_mae=f"{holdout['boosting']['common']['network']['mae']:.2f}".replace(".", ","),
             holdout_persistence_mae=f"{holdout['persistence']['mae']:.2f}".replace(".", ","),
             holdout_missing_value_share=format_share(holdout["missing_target_values"] / holdout["candidates"]),
+            **evidence,
             **additional,
         )
     except KeyError as error:

@@ -27,8 +27,9 @@ TOKEN_COLORS = {
 
 
 def register_code_font(pdf: FPDF) -> None:
-    font = Path(get_data_path()) / "fonts" / "ttf" / "DejaVuSansMono.ttf"
-    pdf.add_font(CODE_FONT, fname=font)
+    directory = Path(get_data_path()) / "fonts" / "ttf"
+    for style, suffix in (("", ""), ("B", "-Bold"), ("I", "-Oblique"), ("BI", "-BoldOblique")):
+        pdf.add_font(CODE_FONT, style=style, fname=directory / f"DejaVuSansMono{suffix}.ttf")
 
 
 def code_rows(source: str, language: str, columns: int) -> list[tuple[str, list[str]]]:
