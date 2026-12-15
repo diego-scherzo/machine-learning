@@ -388,3 +388,21 @@ def read_summary(path: Path, *, test_start: date) -> DataSummary:
     if "development_pm25_runs" not in summary:
         raise ValueError(f"{path} lacks the missing-hour runs. Rerun 'uv run --locked pm25 inspect-data'.")
     return summary
+
+
+def format_first_row(first_row: dict[str, str]) -> list[str]:
+    """List the fields of the first source row, one per line, as printed by inspect-data."""
+    width = max(len(column) for column in first_row)
+    return [f"{column:<{width}}  {value}" for column, value in first_row.items()]
+
+
+def format_station_hours(summary: DataSummary) -> list[str]:
+    """Lay out the station-hour checks, as printed by inspect-data."""
+    lines = [f"{'Station':<16} {'Rows':>7} {'Expected':>9} {'Observed':>9} {'Dupl.keys':>10} {'Missing':>8} {'Outside':>8}"]
+    for station, counts in summary["hours_by_station"].items():
+        lines.append(
+            f"{station:<16} {summary['rows_by_station'][station]:>7} "
+            f"{counts['expected']:>9} {counts['observed']:>9} "
+            f"{counts['duplicate_keys']:>10} {counts['missing']:>8} {counts['outside_calendar']:>8}"
+        )
+    return lines

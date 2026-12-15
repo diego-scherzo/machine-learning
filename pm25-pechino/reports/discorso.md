@@ -17,13 +17,17 @@ Abbiamo scelto un orizzonte di sei ore immaginandoci come parte di un team a sup
 
 ## 2. Dataset e controlli prima delle scelte
 
-### Che cosa rappresentano le righe
+Per svolgere il lavoro abbiamo utilizzato il dataset Beijing Multi-Site Air Quality, pubblicato da UCI. È composto da dodici CSV, uno per stazione, con osservazioni orarie dal primo marzo 2013 al 28 febbraio 2017.
 
-Per svolgere il lavoro abbiamo utilizzato il dataset Beijing Multi-Site Air Quality, pubblicato da UCI. È composto da dodici CSV, uno per stazione, con osservazioni orarie dal primo marzo 2013 al 28 febbraio 2017. Ogni riga è quindi una stazione a una certa ora, e le colonne sono diciotto: ci arriveremo tra poco con i conteggi.
+Ogni riga è una stazione a una certa ora e le variabili si dividono in tre tipi:
 
-Le variabili si dividono in tre tipi. Il primo è il PM₂.₅, che è sia la cosa da prevedere sia, con i suoi valori passati, un ingresso. Il secondo sono le misure meteorologiche, riferite alla stazione meteorologica più vicina a ciascun sito: temperatura, pressione, punto di rugiada, precipitazioni, velocità del vento e direzione del vento. La direzione è una categoria, non un numero: nord non è «più grande» di est. Il terzo è il calendario, cioè anno, mese, giorno e ora, da cui ricaviamo l'ora del giorno e il mese.
+- Il primo è il PM₂.₅, che compare in due ruoli diversi:
+  - Come target da prevedere: è la concentrazione misurata nella stessa stazione sei ore dopo l'emissione.
+  - Come variabile di ingresso, cioè la variabile che il modello usa per fare la previsione: entrano le misure di PM₂.₅ già disponibili all'ora di emissione, quella attuale e quelle di alcune ore prima.
+- Il secondo tipo sono le misure meteorologiche, riferite alla stazione meteorologica più vicina a ciascun sito: temperatura, pressione, punto di rugiada, precipitazioni, velocità del vento e direzione del vento.
+- Il terzo tipo è il calendario, cioè anno, mese, giorno e ora, da cui ricaviamo l'ora del giorno e il mese.
 
-Oltre a queste, il dataset contiene altri inquinanti, cioè PM₁₀, anidride solforosa, biossido di azoto, monossido di carbonio e ozono, e noi non li usiamo. Dobbiamo dirlo chiaramente: è una scelta di perimetro, non un risultato. Nel progetto abbiamo usato solo un insieme di ingressi definito per rispondere alla domanda di ricerca, perché volevamo isolare il contributo del PM₂.₅ delle altre stazioni e tenere i due insiemi di ingressi piccoli e leggibili. Non abbiamo verificato se, aggiungendo gli altri inquinanti a entrambe le configurazioni, il contributo della rete cambierebbe. È un esperimento sensato, ma non l'abbiamo fatto, e se ce lo chiedono è così che rispondiamo. Il contenuto completo dei CSV resta comunque disponibile nell'archivio.
+Il dataset contiene anche altre variabili inquinanti, ma non le usiamo. Se le aggiungessimo, non capiremmo più se a migliorare la previsione sono le altre stazioni o le nuove sostanze. Inoltre il PM₁₀ contiene già in parte il PM₂.₅, quindi sarebbe ridondante.
 
 Prendiamo la prima riga che il codice ha letto. Stazione e calendario ci dicono da dove viene e a quale ora si riferisce. Nella stessa riga vediamo la concentrazione di PM₂.₅ e, accanto, le altre misure del sito. Per ritrovarla nell'output di `uv run --locked pm25 inspect-data` possiamo aprire `outputs/data_quality.json`.
 

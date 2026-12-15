@@ -8,7 +8,7 @@ from statistics import median, quantiles
 from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_NAME
-from pm25.data_checks import DataSummary
+from pm25.data_checks import DataSummary, format_first_row, format_station_hours
 from pm25.holdout import HoldoutSummary
 from pm25.report_details import MODEL_NAMES, number, row
 from pm25.uncertainty import read_uncertainty
@@ -19,14 +19,14 @@ def table(headings: tuple[str, ...], rows: list[tuple], *, right: bool = True) -
     return "\n".join((row(*headings), row(*alignment), *(row(*values) for values in rows)))
 
 
+def console_block(label: str, lines: list[str]) -> str:
+    """Wrap terminal output in a fenced block with a caption naming the command that prints it."""
+    return "\n".join((f"```text {label}", *lines, "```"))
+
+
 def quality_evidence(summary: DataSummary) -> dict[str, str]:
     """Format the inspected source row and station coverage from the quality summary."""
     first = summary["first_row"]
-    groups = (
-        ("Identificazione", ("station", "No", "year", "month", "day", "hour")),
-        ("Inquinanti", ("PM2.5", "PM10", "SO2", "NO2", "CO", "O3")),
-        ("Meteorologia", ("TEMP", "PRES", "DEWP", "RAIN", "wd", "WSPM")),
-    )
     counts = summary["missing_by_column"]["PM2.5"]
     hours = summary["hours_by_station"]
     dimensions = f"{number(summary['row_count'])} × {summary['column_count']}"
@@ -44,17 +44,11 @@ def quality_evidence(summary: DataSummary) -> dict[str, str]:
             ("PM₂.₅ mancante", f"{number(counts['na'])} NA, {number(counts['blank'])} vuoti "
              f"({number(100 * counts['share'])}%)"),
         ]),
-        "evidence_source_row": table(("Campi", "Valori nella prima riga"), [
-            (label, "`" + ", ".join(f"{key} = {first[key]}" for key in keys) + "`") for label, keys in groups
-        ], right=False),
-        "evidence_station_hours": table(
-            ("Stazione", "Righe", "Ore attese", "Presenti", "Duplicate", "Assenti", "Fuori"),
-            [
-                (station, number(summary["rows_by_station"][station]), *(
-                    number(counts[key]) for key in ("expected", "observed", "duplicate_keys", "missing", "outside_calendar")
-                ))
-                for station, counts in sorted(hours.items())
-            ],
+        "evidence_source_row": console_block(
+            "Prima riga letta dal codice (pm25 inspect-data)", format_first_row(first),
+        ),
+        "evidence_station_hours": console_block(
+            "Controllo di stazione e ora (pm25 inspect-data)", format_station_hours(summary),
         ),
         "evidence_archive": STATION_ARCHIVE_NAME,
         "evidence_archive_digest": summary["archive_sha256"],

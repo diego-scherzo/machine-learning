@@ -20,7 +20,9 @@ from pm25.data import (
     iter_station_rows,
     prepare_station_archive,
 )
-from pm25.data_checks import DataSummary, read_summary, summarize_rows, write_summary
+from pm25.data_checks import (
+    DataSummary, format_first_row, format_station_hours, read_summary, summarize_rows, write_summary,
+)
 from pm25.exploration import ExplorationSummary, explore_pm25, read_exploration, write_exploration
 from pm25.features import FeatureSummary, read_features, write_features
 from pm25.holdout import HoldoutSummary, build_holdout_features, evaluate_holdout, read_holdout
@@ -44,18 +46,11 @@ def print_data_summary(archive_path: Path, summary: DataSummary) -> None:
     print(f"Dimensions                {summary['row_count']} rows x {summary['column_count']} columns")
     print(f"Date range                {start:%Y-%m-%d %H:%M} - {end:%Y-%m-%d %H:%M}")
     print("\nColumns and first row from the first station file in alphabetical order")
-    print(" | ".join(first_row))
-    print(" | ".join(first_row.values()))
+    print(*format_first_row(first_row), sep="\n")
 
     print(f"\nStation-hour checks ({summary['station_count']} stations)")
     print(f"Expected calendar: {summary['calendar_start']} to {summary['calendar_end']}")
-    print(f"{'Station':<16} {'Rows':>7} {'Expected':>9} {'Observed':>9} {'Dupl.keys':>10} {'Missing':>8} {'Outside':>8}")
-    for station, counts in summary["hours_by_station"].items():
-        print(
-            f"{station:<16} {summary['rows_by_station'][station]:>7} "
-            f"{counts['expected']:>9} {counts['observed']:>9} "
-            f"{counts['duplicate_keys']:>10} {counts['missing']:>8} {counts['outside_calendar']:>8}"
-        )
+    print(*format_station_hours(summary), sep="\n")
     for station, counts in summary["hours_by_station"].items():
         for timestamp, count in counts["duplicate_examples"].items():
             print(f"Duplicate: {station}, {timestamp} ({count} rows)")
