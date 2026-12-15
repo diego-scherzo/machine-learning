@@ -29,17 +29,29 @@ Ogni riga è una stazione a una certa ora e le variabili si dividono in tre tipi
 
 Il dataset contiene anche altre variabili inquinanti, ma non le usiamo. Se le aggiungessimo, non capiremmo più se a migliorare la previsione sono le altre stazioni o le nuove sostanze. Inoltre il PM₁₀ contiene già in parte il PM₂.₅, quindi sarebbe ridondante.
 
-Prendiamo la prima riga che il codice ha letto. Stazione e calendario ci dicono da dove viene e a quale ora si riferisce. Nella stessa riga vediamo la concentrazione di PM₂.₅ e, accanto, le altre misure del sito. Per ritrovarla nell'output di `uv run --locked pm25 inspect-data` possiamo aprire `outputs/data_quality.json`.
+Osserviamo la prima riga printata dal codice.
 
 ${evidence_source_row}
 
-La stessa verifica identifica la copia del dataset. Lo ZIP è `${evidence_archive}` e il riepilogo ne conserva l'impronta SHA-256 `${evidence_archive_digest}`. Possiamo così ricondurre anche le verifiche di calendario a un archivio preciso.
+La riga si riferisce alla stazione Aotizhongxin, all'ora 0 del primo marzo 2013, ed è la prima del primo file. Il PM₂.₅ vale 4, e nella stessa riga ci sono gli altri inquinanti e le misure meteorologiche: temperatura di meno 0,7, pressione 1023, vento da nord-nordovest con velocità 4,4. Ogni riga è quindi una fotografia di una stazione in un'ora, con tutte le variabili che abbiamo descritto.
 
-La stazione e l'ora servono insieme perché alle otto può esserci una riga per ciascun sito. Due righe della stessa stazione alle otto renderebbero ambigua la scelta del target. Nel riepilogo troviamo **420.768 righe e 18 colonne**. Abbiamo controllato anche ciascuna combinazione di stazione e ora, perché una riga duplicata potrebbe compensarne una assente nel totale. Le ultime tre colonne della tabella permettono di verificare che questo problema non si presenta nei dati.
+I dodici file hanno la stessa struttura e il codice li legge uno dopo l'altro come un unico insieme di righe, senza modificare i file originali. Vediamo prima le dimensioni complessive e il periodo coperto.
+
+${evidence_overview}
+
+Il riepilogo conta **420.768 righe e 18 colonne**, cioè dodici stazioni per le ore di quattro anni.
+
+Il periodo dei dati è noto, dal primo marzo 2013 alle 00:00 al 28 febbraio 2017 alle 23:00. Per questo motivo viene costruito l'elenco di tutte le ore di quel periodo, che sono 35.064, e lo confronta con le ore che trova nel file di ciascuna stazione. Il numero di ore attese è quindi calcolato dal calendario e non letto dai dati.
+
+Le colonne si leggono così: `Rows` è il numero di righe del file, `Expected` le ore che dovrebbero esserci, `Observed` quelle effettivamente presenti. `Dupl.keys` conta le ore che compaiono più di una volta, `Missing` quelle attese che non si trovano e `Outside` quelle presenti ma fuori dal calendario.
 
 ${evidence_station_hours}
 
-Le coppie attese e quelle presenti coincidono in tutti i siti. Possiamo quindi andare a cercare la misura di sei ore dopo nella riga della stessa stazione. Dentro quella riga, però, la concentrazione può mancare. Il riepilogo registra **8.739 misure di PM₂.₅ mancanti**, circa il 2,08%, tutte segnate come `NA`. Questa è la differenza tra un calendario completo e una colonna completa.
+Le coppie attese e quelle presenti coincidono in tutti i siti, e non ci sono né duplicati né ore assenti né righe fuori calendario. Il calendario è quindi completo: per ogni stazione e per ogni ora esiste una riga. Questo ci serve perché il valore da prevedere si trova proprio nella riga della stessa stazione sei ore dopo. Ma una riga può esserci e avere la concentrazione mancante. Per questo contiamo, colonna per colonna, i valori mancanti, che nei file sono segnati come `NA`.
+
+${evidence_missing_columns}
+
+Per il PM₂.₅ il riepilogo registra **8.739 misure mancanti**, circa il 2,08% delle righe.
 
 ${evidence_quality}
 

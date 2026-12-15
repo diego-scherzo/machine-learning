@@ -8,7 +8,7 @@ from statistics import median, quantiles
 from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_NAME
-from pm25.data_checks import DataSummary, format_first_row, format_station_hours
+from pm25.data_checks import DataSummary, format_first_row, format_missing_columns, format_overview, format_station_hours
 from pm25.holdout import HoldoutSummary
 from pm25.report_details import MODEL_NAMES, number, row
 from pm25.uncertainty import read_uncertainty
@@ -44,6 +44,10 @@ def quality_evidence(summary: DataSummary) -> dict[str, str]:
             ("PM₂.₅ mancante", f"{number(counts['na'])} NA, {number(counts['blank'])} vuoti "
              f"({number(100 * counts['share'])}%)"),
         ]),
+        "evidence_overview": console_block("Dimensioni e periodo (pm25 inspect-data)", format_overview(summary)),
+        "evidence_missing_columns": console_block(
+            "Valori mancanti per colonna (pm25 inspect-data)", format_missing_columns(summary),
+        ),
         "evidence_source_row": console_block(
             "Prima riga letta dal codice (pm25 inspect-data)", format_first_row(first),
         ),

@@ -406,3 +406,21 @@ def format_station_hours(summary: DataSummary) -> list[str]:
             f"{counts['duplicate_keys']:>10} {counts['missing']:>8} {counts['outside_calendar']:>8}"
         )
     return lines
+
+
+def format_overview(summary: DataSummary) -> list[str]:
+    """State the size and the date range of the dataset, as printed by inspect-data."""
+    start = datetime.fromisoformat(summary["start"])
+    end = datetime.fromisoformat(summary["end"])
+    return [
+        f"{'Dimensions':<25} {summary['row_count']} rows x {summary['column_count']} columns",
+        f"{'Date range':<25} {start:%Y-%m-%d %H:%M} - {end:%Y-%m-%d %H:%M}",
+    ]
+
+
+def format_missing_columns(summary: DataSummary) -> list[str]:
+    """Count the missing values of every column, as printed by inspect-data."""
+    lines = [f"{'Column':<16} {'NA':>7} {'Blank':>7} {'Total':>7}"]
+    for column, counts in summary["missing_by_column"].items():
+        lines.append(f"{column:<16} {counts['na']:>7} {counts['blank']:>7} {counts['total']:>7}")
+    return lines

@@ -21,7 +21,7 @@ from pm25.data import (
     prepare_station_archive,
 )
 from pm25.data_checks import (
-    DataSummary, format_first_row, format_station_hours, read_summary, summarize_rows, write_summary,
+    DataSummary, format_first_row, format_missing_columns, format_overview, format_station_hours, read_summary, summarize_rows, write_summary,
 )
 from pm25.exploration import ExplorationSummary, explore_pm25, read_exploration, write_exploration
 from pm25.features import FeatureSummary, read_features, write_features
@@ -39,12 +39,9 @@ from pm25.validation import ValidationSummary, write_evaluation
 
 
 def print_data_summary(archive_path: Path, summary: DataSummary) -> None:
-    start = datetime.fromisoformat(summary["start"])
-    end = datetime.fromisoformat(summary["end"])
     first_row = summary["first_row"]
-    print(f"Verified station archive  {archive_path}")
-    print(f"Dimensions                {summary['row_count']} rows x {summary['column_count']} columns")
-    print(f"Date range                {start:%Y-%m-%d %H:%M} - {end:%Y-%m-%d %H:%M}")
+    print(f"{'Verified station archive':<25} {archive_path}")
+    print(*format_overview(summary), sep="\n")
     print("\nColumns and first row from the first station file in alphabetical order")
     print(*format_first_row(first_row), sep="\n")
 
@@ -58,9 +55,7 @@ def print_data_summary(archive_path: Path, summary: DataSummary) -> None:
             print(f"Missing hour: {station}, {timestamp}")
 
     print("\nMissing values by column (UCI marker NA or empty field)")
-    print(f"{'Column':<16} {'NA':>7} {'Blank':>7} {'Total':>7}")
-    for column, counts in summary["missing_by_column"].items():
-        print(f"{column:<16} {counts['na']:>7} {counts['blank']:>7} {counts['total']:>7}")
+    print(*format_missing_columns(summary), sep="\n")
 
     split = summary["observation_split"]
     print(f"\nChronological split of observations (test starts at midnight on {split['test_start']})")
