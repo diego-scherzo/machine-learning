@@ -3,7 +3,9 @@
 from csv import DictReader
 from gzip import open as open_gzip
 from pathlib import Path
+from statistics import median, quantiles
 
+from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_NAME
 from pm25.data_checks import DataSummary
@@ -115,6 +117,57 @@ def prediction_evidence(path: Path) -> str:
         f"PM₂.₅ osservato **{number(truth)} µg/m³**.\n\n"
         + table(("Metodo", "Previsto", "Residuo", "Errore assoluto"), rows)
     )
+
+
+def observed_targets(path: Path, start: str) -> list[float]:
+    """Read the measured targets of a saved table from the given target time onwards."""
+    with open_gzip(path, "rt", encoding="utf-8", newline="") as stream:
+        return [
+            float(entry["target_pm25"]) for entry in DictReader(stream)
+            if entry["target_pm25"] and entry["target_time"] >= start
+        ]
+
+
+def period_shift_rows(
+    config: ProjectConfig, baseline: BaselineSummary, holdout: HoldoutSummary, threshold: float,
+) -> str:
+    """Describe the measured PM2.5 of the pooled validation blocks and of the final test."""
+    periods = (
+        (
+            "Validazione", config.target_summary.with_suffix(".csv.gz"),
+            config.validation_starts[0].isoformat(), baseline["overall"]["mae"],
+        ),
+        (
+            "Test", config.analysis_dir / "holdout_predictions.csv.gz",
+            config.test_start.isoformat(), holdout["persistence"]["mae"],
+        ),
+    )
+    rows = []
+    for label, path, start, persistence_mae in periods:
+        values = observed_targets(path, start)
+        rows.append(row(
+            label, number(len(values)), number(float(median(values)), digits=0),
+            number(quantiles(values, n=10, method="inclusive")[-1], digits=0),
+            f"{number(100 * sum(value >= threshold for value in values) / len(values), digits=1)}%",
+            number(persistence_mae),
+        ))
+    return "\n".join(rows)
+
+
+def interval_rows(config: ProjectConfig, holdout: HoldoutSummary) -> str:
+    """Format the saved bootstrap intervals for every block length."""
+    result = read_uncertainty(config, holdout)
+    intervals = sorted(result["intervals"], key=lambda item: item["block_days"])
+    rows = [row(
+        "Modello", "Δ MAE", *(f"Blocchi di {item['block_days']} giorni" for item in intervals),
+    ), row(":---", "---:", *("---:" for _ in intervals))]
+    for name, key in (("Ridge", "ridge"), ("Boosting", "boosting")):
+        rows.append(row(
+            name, number(result["mae_changes"][key], signed=True),
+            *(f"{number(item[key]['lower'], signed=True)} ; {number(item[key]['upper'], signed=True)}"
+              for item in intervals),
+        ))
+    return "\n".join(rows)
 
 
 def uncertainty_evidence(config: ProjectConfig, holdout: HoldoutSummary) -> str:

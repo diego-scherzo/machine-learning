@@ -178,7 +178,14 @@ def add_cover(pdf: ReportPDF, cover: CoverConfig) -> None:
     """Lay out the university mark, title, course, and academic year."""
     pdf.set_margins(left=25, top=25, right=25)
     pdf.add_page(label_prefix="Frontespizio")
-    pdf.image(cover.logo, x="C", y=30, w=108, alt_text=cover.university)
+    # The logo is not versioned: without the file the cover names the university in text.
+    if cover.logo.is_file():
+        pdf.image(cover.logo, x="C", y=30, w=108, alt_text=cover.university)
+    else:
+        pdf.set_y(40)
+        pdf.set_text_color(NAVY)
+        pdf.set_font(REPORT_FONT, style="B", size=16)
+        pdf.multi_cell(w=0, h=8, text=cover.university, align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_y(83)
     pdf.set_text_color(NAVY)

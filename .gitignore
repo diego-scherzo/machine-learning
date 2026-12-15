@@ -37,7 +37,6 @@ Thumbs.db
 /pm25-pechino/outputs/**/*.csv.gz
 /pm25-pechino/outputs/archive/
 
-# Frontespizio nominativo e logo da verificare prima di condividerli
-/pm25-pechino/config.toml
+# Logo dell'Ateneo e PDF generati: restano locali
 /pm25-pechino/reports/assets/
 /pm25-pechino/reports/*.pdf

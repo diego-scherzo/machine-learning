@@ -231,7 +231,18 @@ def report_analysis(
         for model, reference in (("ridge", ridge), ("boosting", boosting))
     }
     bounds = sensitivity["nonnegative_predictions"]
+    improved = {
+        model: sum(group_mae_change(group, model) < 0 for group in diagnostics["groups"]["station"])
+        for model in ("ridge", "boosting")
+    }
     result = {
+        "intensity_p90_value": diagnostics["thresholds"]["p90"],
+        "ridge_improved_stations": number(improved["ridge"]),
+        "boosting_improved_stations": number(improved["boosting"]),
+        **{
+            f"peak_bias_{model}": number(tail["metrics"][f"{model}_network"]["bias"]) if tail else "—"
+            for model in ("ridge", "boosting")
+        },
         **{f"figure_{key}": image(figures, key, key.replace("_", " "),
                                   355 if key in ("development_histograms", "station_correlations") else 430)
            for key in figures if key != "monthly_pm25"},

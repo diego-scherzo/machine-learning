@@ -1,0 +1,50 @@
+[data]
+raw_dir = "data/raw"
+quality_summary = "outputs/data_quality.json"
+exploration_summary = "outputs/pm25_exploration.json"
+
+[forecast]
+horizon_hours = 6
+target_summary = "outputs/development_targets.json"
+pm25_lags = [0, 1, 6, 24]
+feature_summary = "outputs/development_features.json"
+
+[evaluation]
+test_start = 2016-09-01
+primary_metric = "MAE"
+validation_starts = [2016-01-01, 2016-03-01, 2016-05-01, 2016-07-01]
+persistence_summary = "outputs/persistence_baseline.json"
+preprocessing_summary = "outputs/preprocessing_audit.json"
+ridge_alpha = 1.0
+ridge_summary = "outputs/ridge_validation.json"
+holdout_summary = "outputs/holdout_evaluation.json"
+
+[evaluation.boosting]
+summary = "outputs/boosting_validation.json"
+max_iter = 100
+learning_rate = 0.1
+max_leaf_nodes = 31
+random_state = 42
+
+[evaluation.bootstrap]
+summary = "outputs/holdout_uncertainty.json"
+block_days = 7
+sensitivity_days = [3, 14]
+replicates = 10000
+confidence_level = 0.95
+random_state = 42
+
+[report]
+source = "reports/report.md"
+compact_source = "reports/report_compact.md"
+output = "reports/relazione.pdf"
+
+[report.cover]
+logo = "reports/assets/unina-logo.png"
+university = "Università degli Studi di Napoli Federico II"
+document_type = "Relazione di progetto"
+title = "Prevedere il PM₂.₅\na Pechino"
+course = "Machine Learning"
+subtitle = "Confronto tra previsioni con e senza le misure delle altre stazioni"
+academic_year = "Anno accademico 2026/2027"
+authors = ["Chiara Matarazzo", "Liliana Maiello", "Diego Scherzo"]

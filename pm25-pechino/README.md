@@ -18,7 +18,7 @@ uv run --locked pm25 --help
 
 ## Riprodurre gli esperimenti e il PDF
 
-Da una copia del progetto sono sufficienti il codice, i file di configurazione, i sorgenti Markdown, il logo e `uv`. Il primo comando di analisi recupera da UCI l'archivio dei dati quando manca, quindi verifica l'impronta SHA-256 prima di usarlo. Per generare i PDF servono anche i quattro stili di Times New Roman.
+Da una copia del progetto sono sufficienti il codice, i file di configurazione, i sorgenti Markdown e `uv`. Il logo dell'Ateneo non è versionato: se manca, il frontespizio riporta il nome dell'università come testo. Il primo comando di analisi recupera da UCI l'archivio dei dati quando manca, quindi verifica l'impronta SHA-256 prima di usarlo. Per generare i PDF servono anche i quattro stili di Times New Roman.
 
 ```text
 uv sync --locked --managed-python
@@ -40,7 +40,7 @@ uv run --locked pm25 build-report --edition extended
 uv run --locked python -m pm25.presentation
 ```
 
-I comandi salvano tabelle, metriche e previsioni in `outputs/`. I tre comandi finali scrivono `reports/relazione.pdf`, `reports/relazione_estesa.pdf` e `reports/discorso.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e il seme del boosting. L'analisi aggiuntiva di variabilità prodotta da `estimate-uncertainty` compare nei PDF esteso e orale quando il riepilogo è disponibile.
+I comandi salvano tabelle, metriche e previsioni in `outputs/`. I tre comandi finali scrivono `reports/relazione.pdf`, `reports/relazione_estesa.pdf` e `reports/discorso.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e il seme del boosting. Gli intervalli prodotti da `estimate-uncertainty` sono necessari alla relazione compatta e compaiono nei PDF esteso e orale quando il riepilogo è disponibile.
 
 ## Prima ispezione dei dati
 
@@ -156,7 +156,7 @@ uv run --locked pm25 build-report --edition extended
 
 L'edizione compatta usa `reports/report_compact.md` e le fonti condivise. L'estesa usa `reports/report.md` e integra nelle sezioni su dati, validazione e test sia le analisi di dettaglio sia gli estratti Python presi dai moduli del progetto. Entrambe leggono gli stessi risultati. Per cambiare il testo o l'impaginazione puoi riusare gli output salvati. Per una modifica al confine del test riparti dall'ispezione dei dati. Per modifiche all'orizzonte o alle variabili riparti dalla costruzione dei target o degli ingressi, poi rigenera i risultati e le analisi che ne dipendono. L'indice e i segnalibri seguono i titoli del testo.
 
-I dati del frontespizio, compresi i nomi degli autori quando saranno disponibili, si modificano in `[report.cover]` in `config.toml`. Il logo viene dal [Manuale di gestione documentale dell'Ateneo](https://www.old.unina.it/documents/11958/103716466/MDG_Unina_2026_07_06.pdf#page=3).
+I dati del frontespizio, compresi i nomi degli autori quando saranno disponibili, si modificano in `[report.cover]` in `config.toml`. Per inserire il logo, salvalo nel percorso indicato da `logo`; quello usato dal gruppo viene dal [Manuale di gestione documentale dell'Ateneo](https://www.old.unina.it/documents/11958/103716466/MDG_Unina_2026_07_06.pdf#page=3).
 
 Il generatore incorpora Times New Roman dal sistema. Se i quattro stili (regolare, grassetto, corsivo e grassetto corsivo) si trovano in una cartella diversa da quelle standard, indica il percorso in `font_dir` sotto `[report]`. Il PDF risultante si può leggere anche su un computer privo del font.
 
