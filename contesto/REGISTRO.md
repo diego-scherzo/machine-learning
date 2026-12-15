@@ -1,5 +1,35 @@
 # Registro delle modifiche significative
 
+## 15 dicembre 2026 · Valutazione per la consegna
+
+Valutazione richiesta dall'utente rispetto al [vademecum](../project/istructions/Vademecum_Machine_Learning_2026-2027.pdf), §§ 3-7. L'intera pipeline, rieseguita su una copia temporanea con l'ambiente esistente, riproduce identici i JSON dei risultati, le tre tabelle compresse e il testo dei tre PDF. Non sono emersi errori numerici o fughe di informazione nel codice esaminato. Esito: consegnabile dopo le correzioni proposte in [ML-008](RICHIESTE.md#richieste-di-modifica).
+
+- Nell'edizione compatta mancano la distinzione fra capacità predittiva e causalità, gli intervalli di variabilità, la motivazione di modelli, iperparametri, ritardi, metrica principale e inquinanti esclusi, e una discussione di overfitting e limiti.
+- Nessun documento discute perché l'errore del test è molto più alto di quello di validazione. I blocchi di validazione coprono gennaio-agosto 2016, il test settembre 2016-febbraio 2017, e anche la persistenza passa da 26,60 a 38,29.
+- Nella fascia da P99 il boosting ha MAE superiore a Ridge (154,27 contro 148,63) e le conclusioni non lo commentano.
+- `config.toml` e il logo sono esclusi da Git: un clone non esegue la pipeline né genera i PDF.
+- Il copione ha circa 10.500 parole, mentre la presentazione prevista dura circa 15 minuti.
+
+## 15 dicembre 2026 · ML-007
+
+Per ogni modello e insieme di ingressi, la valutazione predice sul train e sulla validazione con un solo addestramento per blocco. Aggiunto `training_mae` ai riepiloghi per blocco e aggregati. Il train conta 1.270.703 usi di righe nelle finestre sovrapposte, la validazione 68.816 target in periodi distinti. Verificata la corrispondenza con i punteggi di validazione precedenti e con le medie ponderate. Rigenerati i tre PDF. L'estesa mostra il cambio di segno del divario del boosting fra i primi due e gli ultimi due blocchi. [Risultati](METODOLOGIA_PM25.md#risultati-registrati)
+
+## 14 dicembre 2026 · ML-006
+
+Rivista la narrazione dei tre documenti a partire dalla sezione sul controllo di qualità. I riscontri accompagnano l'interpretazione e le decisioni. Nel copione gli estratti sono introdotti dalle frasi da esporre. Comandi, percorsi, campi tecnici e valori testuali della prima riga usano DejaVu Sans Mono, come i blocchi di codice. Rigenerati i tre PDF e verificati carattere incorporato, margini, figure con didascalia e collegamenti interni.
+
+## 14 dicembre 2026 · ML-005
+
+Collegati nei tre PDF i controlli, gli esiti e i file che li producono. Nell'estesa e nel copione compaiono anche l'estratto della prima riga letta, il calendario verificato per tutte le stazioni, un esempio che collega archivio, target e ingressi e un caso del test con previsioni ed errori. Il [README del progetto](../pm25-pechino/README.md#riprodurre-gli-esperimenti-e-il-pdf) riporta i comandi nell'ordine di riproduzione. Rieseguito `inspect-data` con riepilogo identico byte per byte. Ricalcolati dal CSV del test copertura, MAE e RMSE sugli stessi insiemi, con risultati coincidenti. Rigenerati e controllati relazione compatta (10 pagine), estesa (36) e copione (38).
+
+## 14 dicembre 2026 · ML-004
+
+Creato il [copione orale](../pm25-pechino/reports/discorso.md) per preparare l'intera esposizione del progetto. La ripartizione proposta indica chi presenta dati, modelli e risultati. Il testo comprende i passaggi di parola, la lettura delle figure e le domande per la prova. Il comando `uv run --locked python -m pm25.presentation` genera il [PDF locale](../pm25-pechino/reports/discorso.pdf) dagli asset salvati. Verificati 35 pagine, 18 figure con didascalia sulla stessa pagina, indice cliccabile e leggibilità delle formule. [Richieste](RICHIESTE.md#richieste-di-modifica)
+
+## 13 dicembre 2026 · ML-003
+
+Riscritta l'apertura della relazione estesa con una sezione «Introduzione» autonoma e non numerata, che presenta il problema, l'obiettivo del confronto e il percorso del progetto in modo accessibile. Aggiunti brevi orientamenti dopo i titoli dei quattro capitoli; semplificata la formulazione iniziale della domanda di ricerca e rimossa una ripetizione sulla scelta dell'orizzonte. Rigenerato `relazione_estesa.pdf`: il sommario include l'introduzione e i controlli sul testo estratto confermano la presenza delle quattro aperture. [Relazione sorgente](../pm25-pechino/reports/report.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
+
 ## 12 dicembre 2026 · ML-002
 
 Integrata la memoria del progetto **MACHINE LEARNING** nei Markdown esistenti per dare continuità a più conversazioni. Le decisioni passano a Codex tramite una scheda breve, con evidenze e approvazione esplicita se serve implementare. Il ritorno verso ChatGPT avviene leggendo i documenti pertinenti dal repository privato dopo un push autorizzato. Registrate le preferenze dichiarate e i precedenti verificabili. [Richieste](RICHIESTE.md) · [Protocollo](README.md#aggiornare-la-memoria-nei-due-sensi)
