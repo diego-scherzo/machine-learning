@@ -34,6 +34,7 @@ HEADING_ROOM = {"h1": 72, "h2": 57, "h3": 52}
 
 class ReportHTML(HTML2FPDF):
     TABLE_LINE_HEIGHT = 1.16
+    keep_tables = False
 
     def _ln(self, h: float | None = None) -> None:
         # HTML2FPDF uses this hook for the spaces around tables.
@@ -87,10 +88,19 @@ class ReportHTML(HTML2FPDF):
     def handle_endtag(self, tag: str) -> None:
         if tag == "table":
             with self.pdf.use_font_face(TABLE_TEXT):
+                if self.keep_tables:
+                    self._start_table_on_one_page()
                 super().handle_endtag(tag)
             self.font_size_pt = self.tag_styles["p"].size_pt or BODY_SIZE
             return
         super().handle_endtag(tag)
+
+    def _start_table_on_one_page(self) -> None:
+        """Move a table to the next page when a trial rendering shows that it would be split."""
+        with self.pdf.offset_rendering() as trial:
+            self.table.render()
+        if trial.page_break_triggered:
+            self.pdf.add_page()
 
 
 class ReportPDF(FPDF):
@@ -290,6 +300,19 @@ def style_tables(tokens: list[Token], pdf: ReportPDF) -> None:
                         cell.attrSet("width", f"{width * 100 / total:.3f}%")
 
 
+def keep_headings_with_tables(tokens: list[Token]) -> None:
+    """Reserve room under a heading that opens directly on a table, so both start on the same page."""
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open" or index + 3 >= len(tokens) or tokens[index + 3].type != "table_open":
+            continue
+        rows = 0
+        for following in tokens[index + 3:]:
+            if following.type == "table_close":
+                break
+            rows += following.type == "tr_open"
+        token.attrSet("data-heading-room", str(40 + 20 * rows))
+
+
 def style_figure(tokens: list[Token], index: int, pdf: ReportPDF) -> None:
     """Reserve room for the figure and the caption that follows it."""
     figure = tokens[index]
@@ -312,9 +335,11 @@ def style_figure(tokens: list[Token], index: int, pdf: ReportPDF) -> None:
 def write_report_pdf(
     markdown: str, destination: Path, *, cover: CoverConfig | None, font_dir: Path | None, extended: bool,
     separate_chapters: bool = False, prose_size: float = BODY_SIZE, prose_line_height: float = 1.29,
+    keep_tables: bool = False,
 ) -> None:
     """Render a report edition to the supplied staging path."""
     pdf = ReportPDF(format="A4")
+    pdf.HTML2FPDF_CLASS = type("ConfiguredReportHTML", (ReportHTML,), {"keep_tables": keep_tables})
     register_report_font(pdf, font_dir)
     register_code_font(pdf)
     pdf.set_lang("it-IT")
@@ -336,6 +361,8 @@ def write_report_pdf(
     parser = MarkdownIt("commonmark").enable("table")
     tokens = parser.parse(markdown)
     style_tables(tokens, pdf)
+    if keep_tables:
+        keep_headings_with_tables(tokens)
     if separate_chapters:
         chapters = [token for token in tokens if token.type == "heading_open" and token.tag == "h1"]
         for chapter in chapters[1:]:

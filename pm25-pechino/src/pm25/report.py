@@ -430,6 +430,7 @@ def build_report(
         staged_pdf = Path(temp_dir) / output.name
         write_report_pdf(
             markdown, staged_pdf, cover=report.cover, font_dir=report.font_dir, extended=edition == "extended",
+            keep_tables=edition == "compact",
         )
         figure_path = config.exploration_summary.with_suffix(".png")
         with TemporaryDirectory(dir=figure_path.parent) as figure_temp_dir:

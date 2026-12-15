@@ -36,6 +36,8 @@ Applicate le correzioni approvate alla relazione compatta: tipo di problema, var
 
 Versionato `config.toml`, con i nomi degli autori, per indicazione dell'utente. Il logo resta escluso e il frontespizio usa il nome dell'Ateneo quando il file manca. Il copione orale non è stato modificato. La relazione ha 10 pagine di testo oltre a frontespizio e indice. [Relazione](../pm25-pechino/reports/report_compact.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
 
+Su richiesta dell'utente, nell'edizione compatta le tabelle non si spezzano più tra due pagine e il titolo resta con la tabella che apre. Verificato sulle 12 pagine del PDF. L'utente ha autorizzato il push su GitHub e l'unione in `main`.
+
 ## 12 dicembre 2026 · ML-002
 
 Integrata la memoria del progetto **MACHINE LEARNING** nei Markdown esistenti per dare continuità a più conversazioni. Le decisioni passano a Codex tramite una scheda breve, con evidenze e approvazione esplicita se serve implementare. Il ritorno verso ChatGPT avviene leggendo i documenti pertinenti dal repository privato dopo un push autorizzato. Registrate le preferenze dichiarate e i precedenti verificabili. [Richieste](RICHIESTE.md) · [Protocollo](README.md#aggiornare-la-memoria-nei-due-sensi)
