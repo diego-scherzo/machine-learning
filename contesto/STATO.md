@@ -7,7 +7,7 @@ Aggiornato il 15 dicembre 2026.
 | Progetto | Pipeline con persistenza, Ridge e boosting. I tre PDF includono il confronto tra MAE di addestramento e validazione per le quattro configurazioni. L'estesa mostra anche i valori per blocco. | [Metodologia e risultati](METODOLOGIA_PM25.md) · [Copione orale](../pm25-pechino/reports/discorso.pdf) · [Registro ML-007](REGISTRO.md#15-dicembre-2026--ml-007) |
 | Dispensa | Volume locale di 301 pagine, 15 capitoli e 76 sezioni, con le lezioni 16–18 nello stesso capitolo. Sorgenti e manifest disponibili per interventi puntuali. | [Mappa](MAPPA_DISPENSA.md) |
 | Studio | Progressi e dubbi personali ancora da comunicare. | Aggiornare qui dopo indicazione dell'utente. |
-| Sviluppo | Flusso locale e memoria condivisa predisposti. Valutazione per la consegna completata. Le correzioni di ML-008 sono proposte e attendono approvazione. | [Richieste](RICHIESTE.md) · [Registro](REGISTRO.md) |
+| Sviluppo | Flusso locale e memoria condivisa predisposti. Valutazione per la consegna completata. Correzioni di ML-008 applicate alla relazione compatta. | [Richieste](RICHIESTE.md) · [Registro](REGISTRO.md) |
 | ChatGPT e GitHub | L'utente ha creato il progetto **MACHINE LEARNING**. Il remoto `origin` è collegato. Resta da confermare la prova di lettura da una chat del progetto. | [Configurazione](README.md#collegare-github-e-chatgpt) |
 
 ## Preferenze confermate
@@ -25,7 +25,7 @@ Preferenze espresse nelle richieste Codex del 12 dicembre 2026. La [scheda di pa
 
 - Verificare i permessi di condivisione della dispensa e dei componenti di frontespizio, e indicare il repository privato da autorizzare. Per ora ChatGPT avrà la mappa dopo il primo push. Il testo completo e le fonti della dispensa restano locali.
 - L'ambiente `pm25-pechino/.venv` funziona: il 15 dicembre ha eseguito l'intera pipeline.
-- `config.toml` e il logo sono esclusi da Git, quindi la copia versionata non basta per riprodurre il progetto (ML-008).
+- `config.toml` è versionato, il logo resta locale. Restano da confermare le motivazioni aggiunte con ML-008 e l'approvazione del docente per dataset e proposta.
 - Alcuni manifest iniziali usano `Slides/` e `Trascrizioni/`, mentre sul disco i nomi sono minuscoli. Windows risolve i riferimenti. Una compilazione da verificare su filesystem case-sensitive potrebbe richiedere un allineamento dei percorsi.
 - Il singolo file `lecture-notes/ML_L15/slide/07.tex` è una variante quasi identica all'unità in `lecture-notes/lezioni/ML_L15/slide/07.tex`, percorso usato dal volume. Estratti, anteprime e PDF archiviati sono derivati da consultare per recuperi o verifiche.
 - Domande metodologiche da discutere durante lo studio. Quali ingressi sono disponibili in tempo reale? Come cambia l'errore con una scelta diversa dei lag? Come interpretare MAE e RMSE quando variano in direzioni opposte? La [guida al progetto](METODOLOGIA_PM25.md#limiti-e-domande-da-discutere) distingue evidenza e approfondimenti.

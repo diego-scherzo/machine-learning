@@ -30,6 +30,12 @@ Creato il [copione orale](../pm25-pechino/reports/discorso.md) per preparare l'i
 
 Riscritta l'apertura della relazione estesa con una sezione «Introduzione» autonoma e non numerata, che presenta il problema, l'obiettivo del confronto e il percorso del progetto in modo accessibile. Aggiunti brevi orientamenti dopo i titoli dei quattro capitoli; semplificata la formulazione iniziale della domanda di ricerca e rimossa una ripetizione sulla scelta dell'orizzonte. Rigenerato `relazione_estesa.pdf`: il sommario include l'introduzione e i controlli sul testo estratto confermano la presenza delle quattro aperture. [Relazione sorgente](../pm25-pechino/reports/report.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
 
+## 15 dicembre 2026 · ML-008
+
+Applicate le correzioni approvate alla relazione compatta: tipo di problema, variabili ed esclusioni, motivazione di ritardi, modelli, metrica e iperparametri, sovradattamento, confronto tra i periodi di validazione e test, errori sui picchi, intervalli di variabilità, distinzione tra associazione, previsione e causalità, limiti. Rimossi dal testo comandi e percorsi. Il confronto tra periodi è descrittivo e successivo al test: nel test le misure da 179 µg/m³ in su sono il 16,4%, in validazione il 5,2%. Le motivazioni di esclusioni, ritardi e famiglie di modelli sono formulate in revisione: vanno confermate dal gruppo prima dell'orale.
+
+Versionato `config.toml`, con i nomi degli autori, per indicazione dell'utente. Il logo resta escluso e il frontespizio usa il nome dell'Ateneo quando il file manca. Il copione orale non è stato modificato. La relazione ha 10 pagine di testo oltre a frontespizio e indice. [Relazione](../pm25-pechino/reports/report_compact.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
+
 ## 12 dicembre 2026 · ML-002
 
 Integrata la memoria del progetto **MACHINE LEARNING** nei Markdown esistenti per dare continuità a più conversazioni. Le decisioni passano a Codex tramite una scheda breve, con evidenze e approvazione esplicita se serve implementare. Il ritorno verso ChatGPT avviene leggendo i documenti pertinenti dal repository privato dopo un push autorizzato. Registrate le preferenze dichiarate e i precedenti verificabili. [Richieste](RICHIESTE.md) · [Protocollo](README.md#aggiornare-la-memoria-nei-due-sensi)
