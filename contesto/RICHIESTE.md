@@ -12,6 +12,9 @@
 | ML-008 | Preparare la relazione per la consegna | La valutazione rispetto al vademecum rileva parti richieste assenti o deboli nell'edizione compatta. [Esito](REGISTRO.md#15-dicembre-2026--valutazione-per-la-consegna) | `report_compact.md`, codice del report, README, `config.toml`, `.gitignore` | Relazione di circa 10 pagine autosufficiente e progetto eseguibile da un clone | completata |
 | ML-009 | Ricerca degli iperparametri, controllo delle iterazioni e residui | Il confronto con la dispensa (cap. 8 e 11) rileva che mancano una ricerca sistematica, la curva sulle iterazioni e la diagnostica dei residui. [Esito](REGISTRO.md#15-dicembre-2026--ml-009) | `tuning.py`, `residuals.py`, due comandi, relazione compatta, README | Ricerca solo su validazione, senza cambiare le impostazioni né usare il test per sceglierle | completata |
 | ML-010 | Relazione estesa e copione orale completi | L'utente chiede di aggiornare relazione estesa e discorso, senza limiti di lunghezza, con l'intera pipeline spiegata e i grafici commentati. [Esito](REGISTRO.md#15-dicembre-2026--ml-010) | `report.md`, `discorso.md`, `report.py`, `presentation.py` | Nessun contenuto rimosso; numeri solo da output salvati | completata |
+| ML-011 | Giustificare la scelta di due soli modelli | L'utente chiede quali altri modelli della dispensa erano applicabili e una giustificazione teorica dei due usati. [Esito](REGISTRO.md#15-dicembre-2026--ml-011) | `report.md`, `discorso.md` | Solo testo, nessun nuovo esperimento | completata |
+
+ML-011, 15 dicembre 2026: l'utente approva l'aggiunta della spiegazione sui modelli alternativi e sulla scelta di Ridge e boosting, in relazione estesa e copione.
 
 ML-010, 15 dicembre 2026: l'utente toglie il vincolo di non modificare il copione orale e chiede relazione estesa e discorso completi, senza limiti di lunghezza e senza rimuovere contenuto.
 

@@ -350,6 +350,29 @@ La tabella consente due letture. In ciascuna riga, il Δ MAE misura l'effetto de
 
 **Iperparametri.** Gli iperparametri (α per Ridge, tasso di apprendimento, foglie e iterazioni per il boosting) non si stimano dai dati di addestramento. Siamo partiti dai valori predefiniti di scikit-learn, uguali per le due configurazioni e per tutti i blocchi, perché la domanda riguarda gli ingressi a parità di modello. La sezione 2.7 confronta questa scelta con una ricerca sui blocchi di validazione.
 
+### Quali altri modelli erano possibili e perché ne usiamo due
+
+La dispensa presenta più famiglie di modelli. Il nostro problema è una regressione tabellare su centinaia di migliaia di righe, e per questo si potevano usare: la regressione lineare e la sua versione regolarizzata (sezioni 7.1 e 10.3), l'albero di regressione (5.3–5.4), la foresta casuale e il bagging (5.5, 10.2), i k vicini per regressione (6.2–6.3), la macchina a vettori di supporto per regressione, SVR (7.5, 10.2), la regressione con funzioni di base e interazioni (7.3, 10.3) e le reti neurali, anche ricorrenti (capitoli 12–14). Non erano applicabili alla regressione la regressione logistica (7.4), le SVM di classificazione e ID3 (5.1), che servono per classi, e neppure PCA, kernel PCA e le mappe dei dati (3.4, 3.5, 4.1), che sono tecniche non supervisionate e non producono una previsione. Per usarli in un disegno a classi dovremmo definire un evento, per esempio il superamento di una soglia.
+
+**Il criterio di scelta.** La domanda dello studio riguarda gli ingressi: cambia qualcosa se aggiungiamo le altre stazioni, a parità di modello? Per rispondere servono pochi modelli ben motivati e con ipotesi diverse, perché se il vantaggio compare con entrambi non dipende da una sola famiglia. Per questo non cerchiamo il modello migliore in assoluto e non facciamo una gara tra tutti i candidati.
+
+**Ridge.** È la linea di base lineare. I coefficienti si possono leggere e la penalità quadratica è pensata per ingressi molto correlati, come i ritardi e le stazioni tra loro. Con ingressi standardizzati è stabile e veloce, e ha un solo iperparametro, che la ricerca della sezione 2.7 mostra poco influente. Ci dice quanto si ottiene con una relazione lineare tra ingressi e target.
+
+**Gradient boosting a istogrammi.** Rappresenta soglie e interazioni, per esempio fra vento e concentrazione, senza che dobbiamo specificarle. Gestisce nativamente i valori mancanti e il vento come categoria, non richiede di scalare gli ingressi ed è veloce su dati di questa dimensione. Su dati tabellari è in genere tra le famiglie più forti. Questa è un'attesa teorica e non un risultato che abbiamo misurato qui.
+
+**Perché non gli altri.**
+
+| Modello | Motivo dell'esclusione | Controllo possibile |
+| :--- | :--- | :--- |
+| Albero singolo | Varianza alta e prestazioni in genere inferiori a quelle di foreste e boosting (5.4–5.5) | Poco informativo |
+| Foresta casuale | È un modello ad alberi come il boosting: darebbe una conferma più che un'ipotesi nuova | Il più naturale da aggiungere |
+| k vicini | Dipende da distanza e scala. Con vento categorico, ritardi e meteo correlati e centinaia di migliaia di righe è costoso e poco robusto (6.1, 6.6) | Sì, ma costoso |
+| SVR con kernel | Il costo cresce più che linearmente con le righe e a questa scala è poco pratico. Con kernel lineare sarebbe vicino a Ridge | Solo su un campione |
+| Reti neurali | Su dati tabellari di questa dimensione richiedono molta messa a punto e sono meno leggibili. La dispensa le usa su immagini e sequenze (cap. 15) | Una rete ricorrente cambierebbe il disegno |
+| Regressione logistica, SVM | Servono per la classificazione | Entrano solo con il disegno a eventi |
+
+**Limite da dichiarare.** Non abbiamo confrontato empiricamente altri modelli. La scelta di Ridge e boosting è una giustificazione teorica e pratica, non un risultato. Il capitolo 10 della dispensa confronta foreste, boosting e SVR sullo stesso problema. Una foresta casuale sarebbe un controllo di robustezza semplice da aggiungere. Una rete ricorrente sarebbe coerente con la natura temporale dei dati, ma cambierebbe il disegno, perché i ritardi costruiti a mano diventerebbero sequenze apprese.
+
 ### MAE di addestramento e di validazione
 
 Per distinguere quanto bene il modello si adatta ai dati che ha visto da come prevede nei periodi successivi, calcoliamo il MAE su entrambi gli insiemi. In ciascun blocco e per ogni configurazione, `evaluate-ridge` ed `evaluate-boosting` stimano il modello una volta sulle righe di addestramento e lo usano per prevedere su entrambe le partizioni. I riepiloghi di validazione salvano i punteggi per blocco e complessivi, con il MAE di addestramento nel campo `training_mae`.

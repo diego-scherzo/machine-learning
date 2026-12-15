@@ -256,6 +256,18 @@ Il MAE è la nostra metrica principale perché risponde alla domanda più dirett
 
 Quanto agli iperparametri, siamo partiti dai valori predefiniti di scikit-learn, uguali per le due configurazioni e per tutti i blocchi. La domanda riguarda gli ingressi a parità di modello, quindi non volevamo che una configurazione fosse ottimizzata più dell'altra. Ma «predefinito» non significa «giusto», e per questo nella sezione successiva li abbiamo messi alla prova.
 
+### Perché solo due modelli, e quali altri avremmo potuto usare
+
+Questa è una domanda da aspettarsi, e conviene rispondere con ordine. Prima: quali altri modelli esistevano nella dispensa e si potevano applicare a una regressione. C'era la regressione lineare e la sua versione regolarizzata, Ridge. C'erano l'albero di regressione, la foresta casuale e il bagging. C'erano i k vicini, la macchina a vettori di supporto per la regressione, che si chiama SVR, e le reti neurali, comprese quelle ricorrenti, pensate per le sequenze. Non si potevano usare direttamente la regressione logistica, le SVM di classificazione e ID3, perché servono per prevedere classi. E PCA e le mappe dei dati non sono modelli di previsione: sono tecniche non supervisionate.
+
+Seconda cosa: perché ne abbiamo scelti due. La nostra domanda riguarda gli ingressi, non il modello. Vogliamo sapere se aggiungere le altre stazioni cambia l'errore a parità di modello. Per rispondere non serve una gara fra tutti i modelli, servono pochi modelli ben motivati e con ipotesi diverse. Se il vantaggio compare in entrambi, non dipende da una sola famiglia.
+
+Ridge è la linea di base lineare. I coefficienti si leggono, e la penalità è fatta per ingressi molto correlati, come i ritardi e le stazioni tra loro. Ha un solo iperparametro e, come abbiamo visto, quasi non influisce. Il boosting rappresenta soglie e interazioni, per esempio fra vento e concentrazione, senza che le scriviamo noi, gestisce da solo i valori mancanti e il vento come categoria, e su dati tabellari di questa dimensione è in genere fra le famiglie più forti. Attenzione al tono: questa è un'attesa teorica, non qualcosa che abbiamo misurato noi.
+
+Terza cosa: perché non gli altri. L'albero singolo ha varianza alta e di solito è battuto da foreste e boosting. La foresta casuale è un modello ad alberi come il boosting, quindi darebbe una conferma più che un'ipotesi nuova. I k vicini dipendono dalla distanza e dalla scala, e con il vento categorico, ritardi e meteo correlati e centinaia di migliaia di righe sono costosi e poco robusti. La SVR con kernel ha un costo che cresce più che linearmente con le righe, ed è poco pratica a questa scala. Le reti neurali su dati tabellari richiedono molta messa a punto e sono meno leggibili, e la dispensa le usa su immagini e sequenze. Una rete ricorrente sarebbe coerente con la natura temporale dei dati, ma cambierebbe il disegno, perché i nostri ritardi costruiti a mano diventerebbero sequenze apprese.
+
+Infine il limite, che va dichiarato per primo se ce lo chiedono: non abbiamo confrontato empiricamente altri modelli. È una giustificazione teorica e pratica, non un risultato. Il capitolo 10 della dispensa confronta foreste, boosting e SVR sullo stesso tipo di problema, e noi ne abbiamo due. La risposta onesta è che la domanda riguarda gli ingressi, e che una foresta casuale sarebbe un controllo di robustezza facile da aggiungere.
+
 ## 9. Risultati e controlli in validazione
 
 ### Che cosa migliora sui blocchi di sviluppo
@@ -609,6 +621,10 @@ Un albero con più foglie può descrivere più regioni degli ingressi a ogni cor
 ### Perché il boosting può essere addestrato con perdita quadratica e valutato con il MAE?
 
 La perdita di addestramento definisce il problema che il modello ottimizza quando impara. La metrica di valutazione definisce come misuriamo l'errore sui dati successivi. La perdita quadratica è quella usata dai due modelli nel fit. Il MAE mette in primo piano la distanza media in unità di concentrazione, utile per rispondere alla domanda che ci siamo posti. L'RMSE mostra in parallelo l'effetto degli scarti quadrati. Valutare con entrambe ci permette di vedere, come in validazione per il boosting, quando i due indicatori si muovono in direzioni diverse.
+
+### Perché solo Ridge e boosting? Non potevate usare anche foresta casuale, k vicini o reti neurali?
+
+Potevamo, e lo diciamo apertamente. La nostra domanda riguarda l'effetto degli ingressi a parità di modello, quindi abbiamo scelto due famiglie con ipotesi diverse: Ridge, lineare e leggibile, adatto a ingressi correlati, e il boosting, che rappresenta soglie e interazioni e gestisce i valori mancanti. Se il vantaggio compare in entrambe, non dipende da una sola famiglia. La foresta casuale è fatta di alberi come il boosting e darebbe una conferma più che un'ipotesi nuova. I k vicini dipendono dalla scala e sono costosi con centinaia di migliaia di righe. La SVR con kernel ha un costo che cresce con le righe. Le reti neurali su dati tabellari richiedono più messa a punto e sono meno leggibili. Non abbiamo però confrontato empiricamente questi modelli: è un limite, e una foresta casuale sarebbe un controllo di robustezza semplice da aggiungere.
 
 ### A che serve una baseline con un punteggio accanto a ogni modello?
 
