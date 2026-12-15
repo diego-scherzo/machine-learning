@@ -21,8 +21,10 @@ from pm25.data import (
     prepare_station_archive,
 )
 from pm25.data_checks import (
-    DataSummary, format_first_row, format_missing_columns, format_overview, format_station_hours, read_summary, summarize_rows, write_summary,
+    DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs, format_overview,
+    format_split, format_station_hours, read_summary, summarize_rows, write_summary,
 )
+from pm25.console_output import exploration_headline, feature_headline, profile_sections, target_lines
 from pm25.exploration import ExplorationSummary, explore_pm25, read_exploration, write_exploration
 from pm25.features import FeatureSummary, read_features, write_features
 from pm25.holdout import HoldoutSummary, build_holdout_features, evaluate_holdout, read_holdout
@@ -57,50 +59,32 @@ def print_data_summary(archive_path: Path, summary: DataSummary) -> None:
     print("\nMissing values by column (UCI marker NA or empty field)")
     print(*format_missing_columns(summary), sep="\n")
 
-    split = summary["observation_split"]
-    print(f"\nChronological split of observations (test starts at midnight on {split['test_start']})")
-    print(f"{'Period':<16} {'Rows':>7}  {'First hour':<16}  Last hour")
-    for label, period in (("Development", split["development"]), ("Final test", split["test"])):
-        first_hour = datetime.fromisoformat(period["start"])
-        last_hour = datetime.fromisoformat(period["end"])
-        print(
-            f"{label:<16} {period['row_count']:>7}  "
-            f"{first_hour:%Y-%m-%d %H:%M}  {last_hour:%Y-%m-%d %H:%M}"
-        )
+    print()
+    print(*format_split(summary), sep="\n")
     print("Both periods contain observations, have no overlap, and account for all rows.")
 
     missing = summary["development_pm25_missing"]
-    overall = missing["overall"]
-    print(
-        f"\nPM2.5 missing in development: {overall['missing_count']} of "
-        f"{overall['row_count']} rows ({overall['share']:.2%})"
-    )
+    print()
+    print(*format_development_missing(summary), sep="\n")
     for label, groups in (("Station", missing["by_station"]), ("Month", missing["by_month"])):
         print(f"\n{label:<16} {'Rows':>7} {'Missing':>8} {'Share':>8}")
         for group, counts in groups.items():
             print(f"{group:<16} {counts['row_count']:>7} {counts['missing_count']:>8} {counts['share']:>8.2%}")
 
     runs = summary["development_pm25_runs"]
-    print(f"\nPM2.5 missing-hour runs in development: {runs['runs']} runs, {runs['hours']} hours")
-    print(f"{'Duration (h)':<16} {'Runs':>7} {'Hours':>8}")
-    for duration, counts in runs["by_duration"].items():
-        print(f"{duration:<16} {counts['runs']:>7} {counts['hours']:>8}")
+    print()
+    print(*format_missing_runs(summary)[:2 + len(runs["by_duration"])], sep="\n")
     print(f"\n{'Station':<16} {'Runs':>7} {'Hours':>8} {'Max (h)':>8}")
     for station, counts in runs["by_station"].items():
         longest = counts["longest"]
         max_hours = longest["hours"] if longest else 0
         print(f"{station:<16} {counts['runs']:>7} {counts['hours']:>8} {max_hours:>8}")
-    if longest := runs["longest"]:
-        print(
-            f"Longest run: {longest['station']}, {longest['hours']} hours, "
-            f"{longest['start']} through {longest['end']} (inclusive)"
-        )
+    if runs["longest"]:
+        print(format_missing_runs(summary)[-1])
 
 
 def print_exploration(summary: ExplorationSummary) -> None:
-    overall = summary["overall"]
-    print(f"Development PM2.5: {overall['observed']} measured values in {summary['development_rows']} rows")
-    print(f"Median: {overall['median']:.1f} ug/m3, P90: {overall['p90']:.1f} ug/m3")
+    print(*exploration_headline(summary), sep="\n")
     print(f"\n{'Month':<10} {'Observed':>8} {'Median':>8} {'P90':>8}")
     for month, counts in summary["monthly"].items():
         if counts["observed"]:
@@ -119,18 +103,7 @@ def print_exploration(summary: ExplorationSummary) -> None:
 
 
 def print_target_summary(summary: TargetSummary) -> None:
-    development = summary["development"]
-    print(f"Forecast horizon: {summary['horizon_hours']} hours")
-    print(f"Development candidates: {development['candidates']}")
-    print(f"  Observed targets: {development['available']}")
-    print(f"  Missing measurement at target time: {development['missing_value']}")
-    print(f"  No row at target time: {development['missing_row']}")
-    print(f"Final test candidates by timestamp: {summary['test_candidates']}")
-    print(f"  No row at target time: {summary['test_missing_rows']}")
-    print(f"  Forecast origin before test cutoff: {summary['origins_crossing_cutoff']}")
-    print(f"Forecast origins with target beyond the calendar: {summary['outside_calendar']}")
-    if example := summary["boundary_example"]:
-        print(f"Cutoff example: {example['station']}, forecast {example['forecast_time']}, target {example['target_time']} (test)")
+    print(*target_lines(summary), sep="\n")
 
 
 def print_baseline(summary: BaselineSummary) -> None:
@@ -153,8 +126,7 @@ def print_baseline(summary: BaselineSummary) -> None:
 
 
 def print_feature_summary(summary: FeatureSummary) -> None:
-    print(f"Shared development rows: {summary['rows']} ({summary['observed_targets']} with a measured target)")
-    print(f"Features: {len(summary['local_columns'])} local, {len(summary['network_columns'])} with other stations")
+    print(*feature_headline(summary), sep="\n")
     print(f"\n{'Feature':<24} {'Missing':>8} {'Share':>9}")
     for column, count in summary["missing_by_column"].items():
         print(f"{column:<24} {count:>8} {count / summary['rows']:>9.2%}")
@@ -260,35 +232,9 @@ def read_development(config: ProjectConfig) -> tuple[FeatureSummary, DataFrame]:
 
 def print_development_profile(result: dict) -> None:
     """Print the data-profile checks added to the development analysis."""
-    print("Distinct values (missing excluded)")
-    for name, summary in result["numeric"].items():
-        print(f"  {name:<12} {summary['distinct']:>7}")
-    for name, count in result["categorical_distinct"].items():
-        print(f"  {name:<12} {count:>7}")
-    acf = result["autocorrelation"]
-    print(f"PM2.5 autocorrelation, mean of {len(acf['by_station'])} stations (min-max)")
-    for lag in (1, 6, 12, 24, 48):
-        values = [series[lag] for series in acf["by_station"].values()]
-        print(f"  lag {lag:>2} h   {acf['mean'][lag]:.3f}  ({min(values):.3f}-{max(values):.3f})")
-    correlation = result["feature_correlation"]
-    columns, matrix = correlation["columns"], correlation["matrix"]
-    pairs = sorted(
-        ((abs(matrix[i][j]), columns[i], columns[j], matrix[i][j]) for i in range(len(columns)) for j in range(i)),
-        reverse=True,
-    )
-    strong = [pair for pair in pairs if pair[0] >= 0.7]
-    print(f"Feature correlations on {correlation['rows']} examples: {len(strong)} of {len(pairs)} pairs with |r| >= 0.7")
-    for _, first, second, value in strong:
-        print(f"  {first} ~ {second}  r = {value:+.3f}")
-    extremes = result["extremes"]
-    for key, label in (("above_fence", f"above the IQR fence ({extremes['fence']:g})"),
-                       ("above_limit", f"at least {extremes['limit']:g}")):
-        counts = extremes[key]
-        print(f"PM2.5 {label}: {counts['cases']} values, {counts['supported']} with the previous hour or the other stations also above the fence")
-    top = extremes["maximum"]
-    print(f"Maximum PM2.5: {top['value']:g} at {top['station']} on {top['time']}; "
-          f"previous hour {top['previous_hour']}, other stations median {top['other_stations_median']}")
-    print("Impossible values: " + ", ".join(f"{name} {count}" for name, count in extremes["impossible"].items()))
+    for lines in profile_sections(result).values():
+        print(*lines, sep="\n")
+        print()
 
 
 def print_uncertainty(summary: UncertaintySummary) -> None:

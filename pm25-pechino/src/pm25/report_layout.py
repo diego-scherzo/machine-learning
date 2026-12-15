@@ -118,13 +118,20 @@ class ReportPDF(FPDF):
         self.cell(w=0, h=8, text=page_label, align="R")
 
 
-def render_contents(pdf: FPDF, outline: list[OutlineSection]) -> None:
-    """Draw chapter and section titles with links to their recorded positions."""
+def render_contents(pdf: FPDF, outline: list[OutlineSection], *, numbered_subsections: bool = False) -> None:
+    """Draw chapter and section titles with links to their recorded positions.
+
+    With numbered_subsections, third-level headings that start with a number (such as "2.1") are listed too.
+    """
     pdf.set_x(pdf.l_margin)
-    items = [item for item in outline if item.level <= 1]
+    items = [
+        item for item in outline
+        if item.level <= 1 or (numbered_subsections and item.level == 2 and item.name[:1].isdigit())
+    ]
     dense = len(items) > 16
-    font_size = 11 if dense else 12
-    padding = 1 if dense else 1.9
+    compact = len(items) > 40
+    font_size = 7.5 if compact else 11 if dense else 12
+    padding = .2 if compact else 1 if dense else 1.9
     pdf.set_font(REPORT_FONT, size=font_size)
     chapter_style = FontFace(emphasis="B", size_pt=font_size + 1, color=NAVY, fill_color=HEADER_BAND)
     section_style = FontFace(size_pt=font_size, color=INK)
@@ -133,8 +140,8 @@ def render_contents(pdf: FPDF, outline: list[OutlineSection]) -> None:
         borders_layout="NONE",
         col_widths=(9, 1),
         first_row_as_headings=False,
-        gutter_height=.65 if dense else 1,
-        line_height=4.8 if dense else 5.3,
+        gutter_height=0 if compact else .65 if dense else 1,
+        line_height=3.05 if compact else 4.8 if dense else 5.3,
         padding=(padding, 5),
     ) as table:
         for item in items:
@@ -143,7 +150,7 @@ def render_contents(pdf: FPDF, outline: list[OutlineSection]) -> None:
             y = (page.dimensions()[1] - top) / pdf.k if top is not None else 0
             link = pdf.add_link(page=item.page_number, y=y)
             style = chapter_style if item.level == 0 else section_style
-            left_padding = 5 if item.level == 0 else 12
+            left_padding = {0: 5, 1: 10 if compact else 12}.get(item.level, 16 if compact else 20)
             row = table.row()
             row.cell(item.name, align="L", style=style, padding=(padding, 5, padding, left_padding), link=link)
             row.cell(page.get_label(), align="R", style=style, link=link)
@@ -228,7 +235,7 @@ def add_cover(pdf: ReportPDF, cover: CoverConfig) -> None:
     pdf.cell(w=0, h=7, text=cover.academic_year, align="C")
 
 
-def add_contents(pdf: ReportPDF) -> None:
+def add_contents(pdf: ReportPDF, *, numbered_subsections: bool = False) -> None:
     """Reserve space for a linked contents page filled after layout."""
     pdf.add_page(label_prefix=CONTENTS_TITLE)
     pdf.set_font(REPORT_FONT, style="B", size=26)
@@ -241,7 +248,10 @@ def add_contents(pdf: ReportPDF) -> None:
     pdf.set_text_color(MUTED_INK)
     pdf.cell(w=pdf.epw - 4, h=6, text="Pagina", align="R", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(1.5)
-    pdf.insert_toc_placeholder(render_contents, allow_extra_pages=True)
+    pdf.insert_toc_placeholder(
+        lambda document, outline: render_contents(document, outline, numbered_subsections=numbered_subsections),
+        allow_extra_pages=True,
+    )
     pdf.set_page_label(label_style="D", label_prefix="", label_start=1)
 
 
@@ -332,10 +342,25 @@ def style_figure(tokens: list[Token], index: int, pdf: ReportPDF) -> None:
         tokens[index - 3].attrSet("data-heading-room", f"{room + 40:.2f}")
 
 
+def upright_emphasis(children: list[Token]) -> None:
+    """Keep italics only for symbols such as t or k, and set longer emphasized text upright."""
+    opened: Token | None = None
+    text = ""
+    for child in children:
+        if child.type == "em_open":
+            opened, text = child, ""
+        elif child.type == "em_close" and opened is not None:
+            if len(text.strip()) > 2:
+                opened.hidden = child.hidden = True
+            opened = None
+        elif opened is not None:
+            text += child.content
+
+
 def write_report_pdf(
     markdown: str, destination: Path, *, cover: CoverConfig | None, font_dir: Path | None, extended: bool,
     separate_chapters: bool = False, prose_size: float = BODY_SIZE, prose_line_height: float = 1.29,
-    keep_tables: bool = False,
+    keep_tables: bool = False, numbered_subsections: bool = False,
 ) -> None:
     """Render a report edition to the supplied staging path."""
     pdf = ReportPDF(format="A4")
@@ -352,7 +377,7 @@ def write_report_pdf(
         cover = replace(cover, document_type="Relazione estesa di progetto") if extended else cover
         add_cover(pdf, cover)
     pdf.set_margins(left=25, top=22, right=25)
-    add_contents(pdf)
+    add_contents(pdf, numbered_subsections=numbered_subsections)
     pdf.set_font(REPORT_FONT, size=prose_size)
     pdf.set_text_color(INK)
     pdf.set_draw_color(RULE)
@@ -367,6 +392,9 @@ def write_report_pdf(
         chapters = [token for token in tokens if token.type == "heading_open" and token.tag == "h1"]
         for chapter in chapters[1:]:
             chapter.attrSet("data-page-start", "")
+    for token in tokens:
+        if token.type == "inline":
+            upright_emphasis(token.children or [])
     for index, token in enumerate(tokens):
         match token.type:
             case "paragraph_open":

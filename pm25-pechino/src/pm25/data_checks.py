@@ -420,7 +420,54 @@ def format_overview(summary: DataSummary) -> list[str]:
 
 def format_missing_columns(summary: DataSummary) -> list[str]:
     """Count the missing values of every column, as printed by inspect-data."""
-    lines = [f"{'Column':<16} {'NA':>7} {'Blank':>7} {'Total':>7}"]
+    lines = [f"{'Column':<16} {'NA':>7} {'Blank':>7} {'Total':>7} {'Share':>7}"]
     for column, counts in summary["missing_by_column"].items():
-        lines.append(f"{column:<16} {counts['na']:>7} {counts['blank']:>7} {counts['total']:>7}")
+        lines.append(f"{column:<16} {counts['na']:>7} {counts['blank']:>7} {counts['total']:>7} {counts['share']:>7.2%}")
+    return lines
+
+
+def format_split(summary: DataSummary) -> list[str]:
+    """Show the chronological split of the observations, as printed by inspect-data."""
+    split = summary["observation_split"]
+    lines = [
+        f"Chronological split of observations (test starts at midnight on {split['test_start']})",
+        f"{'Period':<16} {'Rows':>7}  {'First hour':<16}  Last hour",
+    ]
+    for label, period in (("Development", split["development"]), ("Final test", split["test"])):
+        first_hour = datetime.fromisoformat(period["start"])
+        last_hour = datetime.fromisoformat(period["end"])
+        lines.append(
+            f"{label:<16} {period['row_count']:>7}  {first_hour:%Y-%m-%d %H:%M}  {last_hour:%Y-%m-%d %H:%M}"
+        )
+    return lines
+
+
+def format_development_missing(summary: DataSummary) -> list[str]:
+    """Give the PM2.5 gaps of the development period and the station-month with the largest share."""
+    overall = summary["development_pm25_missing"]["overall"]
+    cells = [
+        (station, month, rate)
+        for station, months in summary["development_pm25_missing"]["by_station_month"].items()
+        for month, rate in months.items()
+    ]
+    station, month, peak = max(cells, key=lambda cell: cell[2]["share"])
+    return [
+        f"PM2.5 missing in development: {overall['missing_count']} of {overall['row_count']} rows ({overall['share']:.2%})",
+        f"Largest station-month share: {station}, {month}, {peak['missing_count']} of {peak['row_count']} rows ({peak['share']:.2%})",
+    ]
+
+
+def format_missing_runs(summary: DataSummary) -> list[str]:
+    """Summarize runs of consecutive missing PM2.5 hours, by duration and the longest one."""
+    runs = summary["development_pm25_runs"]
+    lines = [
+        f"PM2.5 missing-hour runs in development: {runs['runs']} runs, {runs['hours']} hours",
+        f"{'Duration (h)':<16} {'Runs':>7} {'Hours':>8}",
+    ]
+    lines += [f"{duration:<16} {counts['runs']:>7} {counts['hours']:>8}" for duration, counts in runs["by_duration"].items()]
+    if longest := runs["longest"]:
+        lines.append(
+            f"Longest run: {longest['station']}, {longest['hours']} hours, "
+            f"{longest['start']} through {longest['end']} (inclusive)"
+        )
     return lines
