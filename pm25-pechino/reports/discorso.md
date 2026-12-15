@@ -2,29 +2,28 @@
 
 ## 1. Apertura e domanda di ricerca
 
-Il nostro progetto riguarda la previsione del PM₂.₅ a Pechino, ovvero il particolato fine costituito da particelle sospese nell'aria con diametro aerodinamico non superiore a 2,5 micrometri.
+Il nostro progetto riguarda la previsione del PM₂.₅ a Pechino, ovvero il particolato fine con diametro aerodinamico non superiore a 2,5 micrometri.
 
-Tra i dataset proposti, abbiamo scelto questo perché ci permette di affrontare un problema reale, di rilevanza ambientale e sanitaria, caratterizzato da una dinamica sia temporale sia spaziale. La presenza di misurazioni orarie provenienti da dodici stazioni differenti ci offre infatti la possibilità di studiare non soltanto l'evoluzione dell'inquinamento nel tempo, ma anche il contributo delle informazioni provenienti da altre centraline alla qualità della previsione.
+Abbiamo scelto questo tra i dataset proposti, perché ci permette di affrontare un problema reale, sia di rilevanza ambientale che sanitaria, caratterizzato da una dinamica temporale e spaziale.
 
-L'obiettivo è prevedere la concentrazione di PM₂.₅ a sei ore, verificando se le informazioni delle altre centraline riducono l'errore rispetto all'utilizzo delle sole informazioni locali.
+L'obiettivo è prevedere la concentrazione di PM₂.₅ sei ore nel futuro, verificando se le informazioni delle altre stazioni di monitoraggio riducono l'errore rispetto all'utilizzo delle sole informazioni locali.
 
-Si tratta di un problema di regressione e non di classificazione, perché prevediamo un valore numerico continuo anziché una categoria, e di apprendimento supervisionato, perché durante l'addestramento conosciamo sia gli input sia i corrispondenti valori reali da prevedere.
+Si tratta di:
+
+- un problema di regressione e non di classificazione, perché prevediamo un valore numerico continuo anziché una categoria;
+- e di apprendimento supervisionato, perché durante l'addestramento conosciamo sia gli input sia i corrispondenti valori reali da prevedere.
 
 Abbiamo scelto un orizzonte di sei ore immaginandoci come parte di un team a supporto delle autorità ambientali di Pechino, per consentire loro di anticipare situazioni critiche e informare tempestivamente la popolazione.
-
-### Che cosa significa «regressione» e quali variabili usiamo
-
-Vale la pena fermarsi sul termine. In una regressione l'uscita è un numero: qui i microgrammi per metro cubo di PM₂.₅ che troveremo nella stessa stazione sei ore dopo. Se invece chiedessimo «sopra o sotto una soglia?», avremmo una classificazione, con un'etichetta binaria e con metriche diverse, come quante allerte giuste e quante mancate. Noi non classifichiamo: la soglia comparirà soltanto più avanti, per descrivere gli episodi elevati.
-
-Le variabili del dataset sono di tre tipi. C'è il PM₂.₅, che è sia la cosa da prevedere sia, con i suoi valori passati, un ingresso. Ci sono sei variabili meteorologiche: temperatura, pressione, punto di rugiada, precipitazioni, velocità del vento e direzione del vento. La direzione è una categoria, non un numero: nord non è «più grande» di est. E c'è il calendario, cioè ora e mese, ricavati dalla data.
-
-Il dataset contiene anche altri inquinanti, cioè PM₁₀, anidride solforosa, biossido di azoto, monossido di carbonio e ozono, e noi non li usiamo. Dobbiamo dirlo chiaramente: è una scelta di perimetro, non un risultato. Volevamo isolare il contributo del PM₂.₅ delle altre stazioni e tenere i due insiemi di ingressi piccoli e leggibili. Non abbiamo verificato se, aggiungendo gli altri inquinanti a entrambe le configurazioni, il contributo della rete cambierebbe. È un esperimento sensato, ma non l'abbiamo fatto, e se ce lo chiedono è così che rispondiamo.
 
 ## 2. Dataset e controlli prima delle scelte
 
 ### Che cosa rappresentano le righe
 
-Abbiamo usato il dataset Beijing Multi-Site Air Quality, pubblicato da UCI. L'archivio selezionato contiene dodici CSV, uno per stazione, con osservazioni orarie dal primo marzo 2013 al 28 febbraio 2017. Oltre al PM₂.₅ contiene altri inquinanti, informazioni di calendario e misure riferite alla stazione meteorologica più vicina a ciascun sito. Nel progetto abbiamo usato un insieme di ingressi definito per rispondere alla domanda di ricerca. Il contenuto completo dei CSV resta disponibile nell'archivio.
+Per svolgere il lavoro abbiamo utilizzato il dataset Beijing Multi-Site Air Quality, pubblicato da UCI. È composto da dodici CSV, uno per stazione, con osservazioni orarie dal primo marzo 2013 al 28 febbraio 2017. Ogni riga è quindi una stazione a una certa ora, e le colonne sono diciotto: ci arriveremo tra poco con i conteggi.
+
+Le variabili si dividono in tre tipi. Il primo è il PM₂.₅, che è sia la cosa da prevedere sia, con i suoi valori passati, un ingresso. Il secondo sono le misure meteorologiche, riferite alla stazione meteorologica più vicina a ciascun sito: temperatura, pressione, punto di rugiada, precipitazioni, velocità del vento e direzione del vento. La direzione è una categoria, non un numero: nord non è «più grande» di est. Il terzo è il calendario, cioè anno, mese, giorno e ora, da cui ricaviamo l'ora del giorno e il mese.
+
+Oltre a queste, il dataset contiene altri inquinanti, cioè PM₁₀, anidride solforosa, biossido di azoto, monossido di carbonio e ozono, e noi non li usiamo. Dobbiamo dirlo chiaramente: è una scelta di perimetro, non un risultato. Nel progetto abbiamo usato solo un insieme di ingressi definito per rispondere alla domanda di ricerca, perché volevamo isolare il contributo del PM₂.₅ delle altre stazioni e tenere i due insiemi di ingressi piccoli e leggibili. Non abbiamo verificato se, aggiungendo gli altri inquinanti a entrambe le configurazioni, il contributo della rete cambierebbe. È un esperimento sensato, ma non l'abbiamo fatto, e se ce lo chiedono è così che rispondiamo. Il contenuto completo dei CSV resta comunque disponibile nell'archivio.
 
 Prendiamo la prima riga che il codice ha letto. Stazione e calendario ci dicono da dove viene e a quale ora si riferisce. Nella stessa riga vediamo la concentrazione di PM₂.₅ e, accanto, le altre misure del sito. Per ritrovarla nell'output di `uv run --locked pm25 inspect-data` possiamo aprire `outputs/data_quality.json`.
 
