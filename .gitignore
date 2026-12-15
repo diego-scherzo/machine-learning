@@ -37,6 +37,5 @@ Thumbs.db
 /pm25-pechino/outputs/**/*.csv.gz
 /pm25-pechino/outputs/archive/
 
-# Logo dell'Ateneo e PDF generati: restano locali
+# Il logo dell'Ateneo resta locale; i PDF si versionano senza logo
 /pm25-pechino/reports/assets/
-/pm25-pechino/reports/*.pdf
