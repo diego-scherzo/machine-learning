@@ -12,8 +12,8 @@ from matplotlib.ticker import MaxNLocator
 
 from pm25.exploration import ExplorationSummary
 from pm25.plot_style import (
-    AMBER, AMBER_SCALE, BLUE, BLUE_SCALE, CHART_STYLE, INK, MODEL_STYLE, PANEL, PAPER, REFERENCE_LINE,
-    SCOPE_STYLE, new_figure, save_figure,
+    AMBER, AMBER_SCALE, BLUE, BLUE_SCALE, CHART_STYLE, DIVERGING_SCALE, INK, MODEL_STYLE, MUTED_INK, PANEL, PAPER,
+    REFERENCE_LINE, SCOPE_STYLE, new_figure, save_figure,
 )
 
 UNIT = "µg/m³"
@@ -21,6 +21,13 @@ VARIABLE_NAMES = {
     "pm25": f"PM₂.₅ ({UNIT})", "target_pm25": f"PM₂.₅ futuro ({UNIT})", "temp": "Temperatura (°C)",
     "pres": "Pressione (hPa)", "dewp": "Punto di rugiada (°C)", "rain": "Precipitazioni (mm)",
     "wspm": "Velocità del vento (m/s)",
+}
+FEATURE_LABELS = {
+    "hour_sin": "Ora (seno)", "hour_cos": "Ora (coseno)", "month_sin": "Mese (seno)", "month_cos": "Mese (coseno)",
+    "pm25_lag_0h": "PM₂.₅ a t", "pm25_lag_1h": "PM₂.₅ a t−1", "pm25_lag_6h": "PM₂.₅ a t−6",
+    "pm25_lag_24h": "PM₂.₅ a t−24", "temp": "Temperatura", "pres": "Pressione", "dewp": "Punto di rugiada",
+    "rain": "Precipitazioni", "wspm": "Velocità vento", "other_pm25_median": "Rete · mediana",
+    "other_pm25_iqr": "Rete · IQR", "other_pm25_count": "Rete · conteggio",
 }
 BAND_LABELS = {"below_p90": "Sotto P90", "p90_to_p99": "Da P90 a P99", "at_least_p99": "Da P99 in su"}
 
@@ -86,6 +93,44 @@ def station_heatmap(figure: Figure, axis, development: dict, *, compact: bool) -
     axis.set_title("Correlazioni alla stessa ora")
 
 
+def autocorrelation_figure(acf: dict) -> bytes:
+    """Draw each station's PM2.5 autocorrelation with their mean, marking the lags used as inputs."""
+    figure = new_figure(3.3)
+    axis = figure.subplots()
+    lags = np.arange(acf["max_lag"] + 1)
+    for index, series in enumerate(acf["by_station"].values()):
+        axis.plot(lags, series, color=BLUE, alpha=.28, linewidth=.9, label="Singole stazioni" if index == 0 else None)
+    axis.plot(lags, acf["mean"], color=AMBER, linewidth=2.1, label="Media delle stazioni")
+    for lag in acf["model_lags"]:
+        axis.axvline(lag, **REFERENCE_LINE)
+        axis.text(lag + .6, .98, f"{lag} h", color=MUTED_INK, fontsize=8, va="top", ha="left")
+    axis.set(xlabel="Ritardo (ore)", ylabel="Autocorrelazione del PM₂.₅", xlim=(0, acf["max_lag"]), ylim=(0, 1.02))
+    axis.set_xticks(range(0, acf["max_lag"] + 1, 6))
+    axis.grid(axis="y")
+    axis.legend(loc="upper right", bbox_to_anchor=(1, .9))
+    return save_figure(figure)
+
+
+def feature_correlation_figure(correlation: dict) -> bytes:
+    """Draw the lower triangle of the feature correlation matrix with the coefficients written in the cells."""
+    columns = correlation["columns"]
+    matrix = np.asarray(correlation["matrix"])
+    figure = new_figure(6.4, width=7.2)
+    axis = figure.subplots()
+    lower = np.tril(np.ones(matrix.shape))
+    heatmap = axis.imshow(matrix, vmin=-1, vmax=1, cmap=DIVERGING_SCALE, interpolation="nearest", alpha=lower)
+    labels = [FEATURE_LABELS[column] for column in columns]
+    axis.set_xticks(range(len(columns)), labels, rotation=55, ha="right", rotation_mode="anchor", fontsize=7.5)
+    axis.set_yticks(range(len(columns)), labels, fontsize=7.5)
+    for i, j in zip(*np.tril_indices(len(columns)), strict=True):
+        if i != j:
+            text = f"{round(matrix[i, j], 2) + 0.:.2f}".replace(".", ",").replace("-", "−")
+            axis.text(j, i, text, ha="center", va="center", fontsize=5.8,
+                      color=PAPER if abs(matrix[i, j]) > .78 else INK)
+    label_colorbar(figure, heatmap, axis, "r di Pearson", shrink=.8)
+    return save_figure(figure)
+
+
 def development_figures(development: dict) -> dict[str, bytes]:
     figures = {}
     figure = new_figure(3.2, width=8)
@@ -146,6 +191,8 @@ def development_figures(development: dict) -> dict[str, bytes]:
         "Misura all’emissione", "PM₂.₅ futuro", identity=False,
     )
     figures["development_associations"] = save_figure(figure)
+    figures["pm25_autocorrelation"] = autocorrelation_figure(development["autocorrelation"])
+    figures["feature_correlations"] = feature_correlation_figure(development["feature_correlation"])
     return figures
 
 

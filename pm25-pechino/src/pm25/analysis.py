@@ -27,12 +27,20 @@ OBSERVED_COLUMN = "target_pm25"
 BANDS = ("below_p90", "p90_to_p99", "at_least_p99")
 HISTOGRAM_BINS = 48
 DENSITY_BINS = 55
+ACF_MAX_LAG = 48
+EXTREME_PM25_LIMIT = 500.
+CORRELATION_COLUMNS = (
+    *("hour_sin", "hour_cos", "month_sin", "month_cos"),
+    "pm25_lag_0h", "pm25_lag_1h", "pm25_lag_6h", "pm25_lag_24h",
+    "temp", "pres", "dewp", "rain", "wspm",
+    "other_pm25_median", "other_pm25_iqr", "other_pm25_count",
+)
 
 
 def describe_numeric(values: pd.Series) -> dict:
     present = values.dropna()
     if present.empty:
-        return {"observed": 0, "missing": len(values), "histogram": None}
+        return {"observed": 0, "missing": len(values), "distinct": 0, "histogram": None}
     p01, q1, median, q3, p90, p99 = present.quantile([.01, .25, .5, .75, .9, .99])
     iqr = q3 - q1
     counts, edges = np.histogram(present, bins=HISTOGRAM_BINS)
@@ -42,6 +50,7 @@ def describe_numeric(values: pd.Series) -> dict:
     sd, skewness, kurtosis = [float(value) if np.isfinite(value) else None for value in moments]
     return {
         "observed": len(present), "missing": len(values) - len(present),
+        "distinct": int(present.nunique()),
         "min": float(present.min()), "p01": float(p01), "q1": float(q1), "median": float(median),
         "q3": float(q3), "p90": float(p90), "p99": float(p99), "max": float(present.max()),
         "mean": float(present.mean()), "sd": sd, "skewness": skewness, "excess_kurtosis": kurtosis,
@@ -72,17 +81,74 @@ def density(x: pd.Series, y: pd.Series, limits: tuple[float, float]) -> dict:
     }
 
 
+def hourly_wide(raw: pd.DataFrame) -> pd.DataFrame:
+    """Arrange PM2.5 as one column per station on the complete hourly calendar."""
+    wide = raw.pivot(index="time", columns="station", values="pm25").sort_index()
+    return wide.reindex(pd.date_range(wide.index.min(), wide.index.max(), freq="h"))
+
+
+def pm25_autocorrelation(wide: pd.DataFrame, model_lags: tuple[int, ...]) -> dict:
+    """Pearson autocorrelation of each station on the hours where both values are measured."""
+    by_station = {
+        station: [float(wide[station].autocorr(lag)) for lag in range(ACF_MAX_LAG + 1)]
+        for station in wide.columns
+    }
+    mean = np.mean(list(by_station.values()), axis=0)
+    return {
+        "max_lag": ACF_MAX_LAG, "model_lags": [lag for lag in model_lags if lag > 0],
+        "by_station": by_station, "mean": mean.tolist(),
+    }
+
+
+def feature_correlations(frame: pd.DataFrame) -> dict:
+    """Pearson correlations between the numeric inputs of the network configuration."""
+    scored = frame.dropna(subset=[OBSERVED_COLUMN])
+    matrix = scored[list(CORRELATION_COLUMNS)].corr()
+    if matrix.isna().to_numpy().any():
+        raise ValueError("A feature correlation could not be computed.")
+    return {"rows": len(scored), "columns": list(CORRELATION_COLUMNS), "matrix": matrix.to_numpy().tolist()}
+
+
+def extreme_values(raw: pd.DataFrame, wide: pd.DataFrame, fence: float) -> dict:
+    """Check whether the highest PM2.5 values are supported by neighbouring measurements."""
+    previous = wide.shift(1)
+    others = pd.DataFrame({station: wide.drop(columns=station).median(axis=1) for station in wide.columns})
+    supported = previous.ge(fence) | others.ge(fence)
+
+    def count(mask: pd.DataFrame) -> dict:
+        return {"cases": int(mask.to_numpy().sum()), "supported": int((mask & supported).to_numpy().sum())}
+
+    stacked = wide.stack()
+    time, station = stacked.idxmax()
+    weather = raw.dropna(subset=["dewp", "temp"])
+    return {
+        "fence": fence, "limit": EXTREME_PM25_LIMIT,
+        "above_fence": count(wide.gt(fence)), "above_limit": count(wide.ge(EXTREME_PM25_LIMIT)),
+        "maximum": {
+            "value": float(stacked.max()), "station": station, "time": time.isoformat(timespec="minutes"),
+            "previous_hour": None if pd.isna(previous.at[time, station]) else float(previous.at[time, station]),
+            "other_stations_median": None if pd.isna(others.at[time, station]) else float(others.at[time, station]),
+        },
+        "impossible": {
+            "pm25_non_positive": int(raw["pm25"].le(0).sum()),
+            "rain_negative": int(raw["rain"].lt(0).sum()),
+            "wind_speed_negative": int(raw["wspm"].lt(0).sum()),
+            "dew_point_above_temperature": int(weather["dewp"].gt(weather["temp"]).sum()),
+        },
+    }
+
+
 def analyze_development(
     rows: Iterable[dict[str, str]], frame: pd.DataFrame,
     quality: DataSummary, exploration: ExplorationSummary, config: ProjectConfig,
 ) -> dict:
     cutoff = datetime.combine(config.test_start, time.min)
     records = [
-        (row["station"], pm25_value(row["PM2.5"]), *read_weather(row))
+        (row["station"], timestamp, pm25_value(row["PM2.5"]), *read_weather(row))
         for row in rows
-        if observation_time(row) < cutoff
+        if (timestamp := observation_time(row)) < cutoff
     ]
-    raw = pd.DataFrame.from_records(records, columns=("station", "pm25", *WEATHER_COLUMNS))
+    raw = pd.DataFrame.from_records(records, columns=("station", "time", "pm25", *WEATHER_COLUMNS))
     observed_pm25 = raw.dropna(subset=["pm25"])
     if len(raw) != exploration["development_rows"] or len(observed_pm25) != exploration["overall"]["observed"]:
         raise ValueError("The additional exploration disagrees with the development audit.")
@@ -102,15 +168,25 @@ def analyze_development(
         raise ValueError("No complete development pairs are available for the bivariate plots.")
     limits = (0., max(1., float(pairs[[OBSERVED_COLUMN, *predictors]].max().max())))
     wind_counts = raw["wind_direction"].fillna("(missing)").value_counts(sort=False).sort_index()
+    numeric = {
+        **{name: describe_numeric(raw[name]) for name in ("pm25", *WEATHER_COLUMNS[:-1])},
+        OBSERVED_COLUMN: describe_numeric(frame[OBSERVED_COLUMN]),
+    }
+    wide = hourly_wide(raw)
+    pm25_summary = numeric["pm25"]
+    upper_fence = pm25_summary["q3"] + 1.5 * (pm25_summary["q3"] - pm25_summary["q1"])
     return {
         "archive_sha256": STATION_ARCHIVE_SHA256,
         "test_start": config.test_start.isoformat(),
         "horizon_hours": config.horizon_hours,
         "development_rows": len(raw), "development_candidates": len(frame),
-        "numeric": {
-            **{name: describe_numeric(raw[name]) for name in ("pm25", *WEATHER_COLUMNS[:-1])},
-            OBSERVED_COLUMN: describe_numeric(frame[OBSERVED_COLUMN]),
+        "numeric": numeric,
+        "categorical_distinct": {
+            "wind_direction": int(raw["wind_direction"].nunique()), "station": int(raw["station"].nunique()),
         },
+        "autocorrelation": pm25_autocorrelation(wide, config.pm25_lags),
+        "feature_correlation": feature_correlations(frame),
+        "extremes": extreme_values(raw, wide, upper_fence),
         "station_boxes": [pm25_box(name, group["pm25"]) for name, group in observed_pm25.groupby("station")],
         "wind_counts": {name: int(count) for name, count in wind_counts.items()},
         "stations": stations, "months": months, "missing_cells": missing_cells,

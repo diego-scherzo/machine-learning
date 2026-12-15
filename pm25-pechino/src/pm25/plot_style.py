@@ -35,6 +35,10 @@ AMBER_SCALE = LinearSegmentedColormap.from_list(
     "pm25_amber", ("#FCF2EB", "#E9B597", AMBER, "#6E2F20"),
 ).with_extremes(bad=MISSING)
 
+DIVERGING_SCALE = LinearSegmentedColormap.from_list(
+    "pm25_diverging", (AMBER, "#F6E4DA", PAPER, "#C9DDF0", BLUE),
+).with_extremes(bad=MISSING)
+
 CHART_STYLE = {
     "figure.facecolor": PAPER,
     "axes.facecolor": PANEL,

@@ -54,6 +54,28 @@ ${missing_table_rows}
 
 La quota di ogni colonna usa come denominatore le righe presenti nel dataset. Una misura mancante e una riga assente hanno conseguenze diverse. Nel primo caso conosciamo l'ora e la stazione e possiamo ancora disporre di altre variabili della riga. Nel secondo manca l'intera osservazione che dovrebbe fornire il valore all'ora cercata.
 
+### Dalle righe del dataset alla tabella di analisi
+
+Le righe dei CSV descrivono che cosa è stato misurato, ma i modelli non lavorano su quelle righe. Hanno bisogno di una tabella in cui ogni riga è un esempio, con da una parte gli ingressi e dall'altra la risposta da prevedere. Questa tabella si chiama **Analytics Base Table (ABT)**. Non ci viene data: la costruiamo noi a partire dai dodici CSV, e su di essa addestriamo e valutiamo i modelli.
+
+La nostra ABT ha questa struttura:
+
+- **una riga per esempio**, cioè per una stazione e un'ora di emissione <i>t</i>;
+- **colonne di identificazione**: stazione, ora di emissione e ora del target, che permettono di risalire alla riga del dataset;
+- **il target**, `target_pm25`: il PM<sub>2.5</sub> della stessa stazione all'ora <i>t</i> + ${horizon_hours};
+- **le feature**, cioè gli ingressi, calcolate con le informazioni disponibili fino a <i>t</i>: ${local_feature_count} per la configurazione locale e ${network_feature_count} per quella con le altre stazioni.
+
+| Gruppo di colonne | Colonne | Numero |
+| :--- | :--- | ---: |
+| Identificazione | station, forecast_time, target_time | 3 |
+| Target | `target_pm25` | 1 |
+| Calendario | hour_sin, hour_cos, month_sin, month_cos | 4 |
+| PM₂.₅ locale | pm25_lag_0h, pm25_lag_1h, pm25_lag_6h, pm25_lag_24h | 4 |
+| Meteorologia | temp, pres, dewp, rain, wspm, wind_direction | 6 |
+| Altre stazioni | other_pm25_median, other_pm25_iqr, other_pm25_count | 3 |
+
+Il target viene aggiunto da `build-targets` (sezione 1.5) e le feature da `build-features` (sezione 2.2). Il risultato è `outputs/development_features.csv.gz`, con **${feature_rows} righe**, di cui ${targets_available} con il target disponibile. I CSV originali non vengono modificati e non salviamo un unico CSV unito: la ABT è un file derivato. Per il test la stessa struttura è costruita con le stesse definizioni al momento della valutazione finale (capitolo 3). Una riga può avere feature mancanti. Un target mancante, invece, esclude l'esempio dall'addestramento e dal calcolo dell'errore.
+
 ## 1.3 Disegno sperimentale
 
 Usiamo il periodo di sviluppo per le scelte sui dati e sui modelli. Riserviamo le misure dal **${test_start}** come target del test finale. Il campo `observation_split` del riepilogo di qualità registra quante righe del CSV cadono nei due periodi. Questo conteggio parte dall'ora della riga, mentre l'assegnazione di una previsione richiede l'ora della misura futura.
@@ -93,6 +115,16 @@ ${missing_run_findings} La presenza di sequenze prolungate va considerata quando
 
 Una quota mensile può derivare da assenze isolate o da molte ore consecutive. Nel secondo caso una misura abbastanza recente da rappresentare l'ora di emissione può mancare per più previsioni di seguito. Il conteggio per durata documenta questa differenza e aiuta a leggere la copertura della persistenza nella sezione 2.1.
 
+### Che cosa sappiamo delle cause delle assenze
+
+Il dataset non spiega perché una misura manca. Non c'è una colonna che distingua un guasto dello strumento da una manutenzione o da un problema di trasmissione, e non abbiamo altre fonti. **Non conosciamo quindi le cause delle assenze.**
+
+Non possiamo nemmeno assumere che le assenze siano completamente casuali (in inglese *missing completely at random*), cioè che ogni misura abbia la stessa probabilità di mancare, qualunque siano la stazione, il periodo e il livello di inquinamento. I dati vanno nella direzione opposta: la quota di PM<sub>2.5</sub> mancante cambia molto da stazione a stazione e da mese a mese (Figura 1) e una parte delle assenze forma sequenze di ore consecutive (tabella precedente). Se le assenze fossero sparse a caso, ci aspetteremmo quote simili ovunque e sequenze quasi sempre brevi.
+
+Resta ignoto se l'assenza dipenda dal valore stesso, per esempio se uno strumento si ferma più spesso quando la concentrazione è molto alta. Con questi dati non si può verificare, perché la misura mancante non la vediamo.
+
+Per questo non inventiamo il PM<sub>2.5</sub> mancante del target: gli esempi senza target non entrano nell'addestramento né nel calcolo dell'errore (sezione 1.5). Per gli ingressi mancanti Ridge usa la mediana dell'addestramento (sezione 2.3), mentre il boosting a istogrammi di scikit-learn accetta direttamente i valori mancanti. Sono scelte pratiche e non assunzioni sulle cause. Il limite è che misuriamo l'errore soltanto sulle ore con il target disponibile: se le assenze fossero più frequenti durante gli episodi intensi, l'errore reale potrebbe essere diverso da quello misurato (capitolo 4).
+
 ## 1.5 Costruzione del target
 
 Per una previsione emessa all'ora <i>t</i>, `build-targets` cerca il PM<sub>2.5</sub> della stessa stazione esattamente **${horizon_hours} ore dopo**. Per ciascun esempio di sviluppo scrive la misura e il suo stato in `outputs/development_targets.csv.gz`. Il riepilogo `outputs/development_targets.json` distingue **${targets_available} misure disponibili** da **${target_missing_measurement} assenze di misura in righe presenti**. Questi ultimi esempi contano fra i candidati, ma non hanno una risposta da usare per addestrare o misurare l'errore.
@@ -131,9 +163,11 @@ Il grafico verifica quanto cambiano le concentrazioni da un periodo all'altro. A
 
 Per capire che cosa nasconde la mediana, `analyze-data` conta i valori disponibili per ciascuna variabile e ne descrive centro e coda in `outputs/analysis/development_diagnostics.json`. Leggiamo i quartili assieme al P99 per riconoscere una coda di concentrazioni elevate. Temperatura e punto di rugiada sono in °C, pressione in hPa, precipitazioni in mm e velocità del vento in m/s.
 
-| Dato | Osservate | Mancanti | Media | DS | Q1 | Mediana | Q3 | P99 |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dato | Osservate | Mancanti | Distinti | Media | DS | Q1 | Mediana | Q3 | P99 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 ${numeric_rows}
+
+La colonna *Distinti* è la **cardinalità** di ogni variabile: quanti valori diversi compaiono tra quelli osservati, senza contare i mancanti. Serve a capire che tipo di variabile abbiamo davanti. Il PM<sub>2.5</sub> ha ${distinct_pm25} valori distinti su ${exploration_observed} misure: molti valori si ripetono, il che indica una risoluzione di misura limitata. Precipitazioni (${distinct_rain}) e velocità del vento (${distinct_wspm}) ne hanno meno delle altre variabili meteorologiche, temperatura (${distinct_temp}), pressione (${distinct_pres}) e punto di rugiada (${distinct_dewp}). Le categorie sono ${wind_categories} per la direzione del vento, mancanti esclusi, e ${station_count} per la stazione. Nessuna variabile è costante, quindi ognuna può portare informazione.
 
 ${figure_development_histograms}
 
@@ -141,7 +175,7 @@ ${figure_development_histograms}
 
 Gli istogrammi mostrano la forma delle distribuzioni dietro le statistiche della tabella. Ogni gradino conta le misure comprese in un intervallo dell'asse orizzontale, espresso nell'unità della variabile del pannello. Sull'asse verticale, passare da 10 a 100 ha la stessa altezza che passare da 100 a 1.000. Nel PM₂.₅ si vede una coda verso le concentrazioni elevate, coerente con una media superiore alla mediana. Nelle precipitazioni prevalgono invece le misure vicine a zero. La figura motiva il controllo separato delle code e aiuta a interpretare le differenze di scala tra gli ingressi.
 
-L'asimmetria descrive lo sbilanciamento della distribuzione e la curtosi in eccesso aiuta a leggere il peso delle code. La regola IQR segnala i valori sotto Q1 − 1,5 × IQR o sopra Q3 + 1,5 × IQR. Per il PM₂.₅ la tabella rileva **${pm25_upper_iqr_cases} misure** sopra il limite superiore. Includiamo le misure valide perché i picchi fanno parte del problema di previsione.
+L'asimmetria descrive lo sbilanciamento della distribuzione e la curtosi in eccesso aiuta a leggere il peso delle code. La regola IQR segnala i valori sotto Q1 − 1,5 × IQR o sopra Q3 + 1,5 × IQR. Per il PM₂.₅ la tabella rileva **${pm25_upper_iqr_cases} misure** sopra il limite superiore. Prima di decidere se conservarle, verifichiamo in fondo alla sezione se sono valori validi o errori (paragrafo «Valori anomali validi e non validi»).
 
 | Dato | Min | P01 | P90 | Max | Asimmetria | Curtosi eccesso | Sotto IQR | Sopra IQR |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -203,6 +237,65 @@ Il grafico passa dall'accordo tra stazioni alla relazione con il target a ${hori
 
 Seguendo una colonna attorno a 200 µg/m³, si osservano target distribuiti sia sopra sia sotto quel livello. Questa dispersione mostra quanto può variare il PM₂.₅ futuro anche quando si parte dalla stessa fascia di concentrazione. Nella sezione 2.2 combiniamo la misura all'emissione con altre informazioni disponibili, tra cui i ritardi e la meteorologia. Il contributo della mediana di rete viene poi misurato in validazione insieme a questi ingressi.
 
+### Autocorrelazione del PM₂.₅
+
+I ritardi usati come ingressi (0, 1, 6 e 24 ore) sono stati fissati in partenza. Per vedere che cosa dicono i dati, calcoliamo l'**autocorrelazione**: la correlazione di Pearson tra il PM<sub>2.5</sub> all'ora <i>t</i> e quello della stessa stazione all'ora <i>t</i> − <i>k</i>, dove <i>k</i> è il ritardo. Un valore vicino a 1 significa che l'ora passata somiglia molto a quella attuale, un valore vicino a 0 che non c'è più una relazione lineare. La calcoliamo per ciascuna delle dodici stazioni, da 0 a 48 ore, solo sui dati di sviluppo e solo sulle ore in cui entrambe le misure sono disponibili (`analyze-data`, campo `autocorrelation`).
+
+${figure_pm25_autocorrelation}
+
+**Figura 9.** Autocorrelazione del PM₂.₅ nello sviluppo, da 0 a 48 ore. Ogni linea blu è una stazione, la linea arancione è la media delle stazioni e le linee tratteggiate segnano i ritardi usati come ingressi (1, 6 e 24 ore).
+
+**Come leggere il grafico.** L'asse orizzontale è il ritardo in ore e quello verticale l'autocorrelazione. Le dodici linee blu quasi si sovrappongono: stazioni diverse hanno lo stesso andamento. La curva parte da 1 al ritardo 0 e scende in modo regolare. Più la curva è alta a un certo ritardo, più la misura di quell'ora passata somiglia a quella attuale.
+
+| Ritardo (ore) | Media delle stazioni | Minimo | Massimo | Usato come ingresso |
+| ---: | ---: | ---: | ---: | :--- |
+${acf_rows}
+
+- **1 ora (${acf_lag1}).** L'ora precedente è quasi uguale a quella attuale. Il ritardo 1 aggiunge al ritardo 0 soprattutto l'informazione sulla direzione della variazione, cioè se la concentrazione sale o scende.
+- **6 ore (${acf_lag6}).** È l'orizzonte di previsione. Il livello attuale è un buon riferimento ma non basta: il quadrato di questo coefficiente indica che la relazione lineare con il valore di sei ore dopo spiega circa il ${acf_lag6_variance_share} della variabilità, quindi resta spazio per gli altri ingressi.
+- **12 ore (${acf_lag12}).** La relazione si indebolisce in fretta.
+- **24 ore (${acf_lag24}).** La relazione è moderata e non c'è un picco: la curva passa da ${acf_lag23} a 23 ore a ${acf_lag24} a 24 ore e ${acf_lag25} a 25 ore, quindi continua a scendere senza risalire. Con un ciclo giornaliero marcato ci aspetteremmo una piccola risalita intorno alle 24 ore. Qui non si vede, forse perché la serie è dominata da episodi di inquinamento che durano più giorni, ma è un'interpretazione che non abbiamo verificato. Il ritardo 24 è quindi motivato dall'idea di un ciclo giornaliero e non da questo grafico, e non abbiamo provato a toglierlo per misurarne il contributo.
+- **48 ore (${acf_lag48}).** Dopo due giorni la relazione è debole. È coerente con la scelta di fermarsi a 24 ore, ma non abbiamo provato ritardi più lunghi.
+
+I ritardi erano stati scelti prima di calcolare questa curva: l'autocorrelazione li sostiene, chiaramente per 1 e 6 ore e solo in parte per 24, ma non li ha determinati. Misura inoltre soltanto relazioni lineari, sul PM<sub>2.5</sub> grezzo che include stagioni ed episodi. Per scegliere i ritardi servirebbe confrontare le combinazioni in validazione, cosa che non abbiamo fatto.
+
+### Correlazione tra gli ingressi
+
+Per capire quanta informazione si ripete tra gli ingressi, calcoliamo la correlazione di Pearson tra le **${correlation_feature_count} feature numeriche** della configurazione con le altre stazioni: le quattro di calendario, i quattro ritardi del PM<sub>2.5</sub>, le cinque misure meteorologiche numeriche e le tre variabili di rete. La direzione del vento è una categoria e non entra. Usiamo i ${correlation_rows} esempi di sviluppo con il target disponibile e ogni coefficiente usa le righe in cui entrambe le variabili sono presenti. Non entra nessun dato del test.
+
+${figure_feature_correlations}
+
+**Figura 10.** Correlazioni di Pearson tra le feature numeriche dello sviluppo (triangolo inferiore). Il blu indica una correlazione positiva e l'arancione una negativa. I coefficienti sono scritti nelle celle. «Rete» indica le variabili calcolate sulle altre stazioni.
+
+**Come leggere il grafico.** Incrociando una riga e una colonna si legge il coefficiente della coppia. Le celle più scure, blu o arancioni, sono le coppie con una relazione lineare forte: due variabili con |r| vicino a 1 portano quasi la stessa informazione. Le celle chiare indicano una relazione lineare debole. Le coppie con |r| almeno 0,7 sono ${correlation_strong_count} su ${correlation_pair_count}.
+
+| Prima variabile | Seconda variabile | r |
+| :--- | :--- | ---: |
+${correlation_pair_rows}
+
+Le coppie forti formano due gruppi. Il primo riguarda il PM<sub>2.5</sub>: i ritardi sono correlati tra loro (r = ${correlation_lag0_lag1} tra ritardo 0 e ritardo 1) e con la mediana delle altre stazioni (r = ${correlation_lag0_median} con il ritardo 0). Il secondo riguarda la stagione: temperatura, punto di rugiada, pressione e coseno del mese si muovono insieme durante l'anno.
+
+**Che cosa significa per i modelli.** Quando più ingressi portano informazione simile si parla di **multicollinearità**. In un modello lineare i coefficienti di variabili molto correlate diventano instabili: piccole variazioni nei dati possono cambiarli molto, e il valore del singolo coefficiente è difficile da interpretare, anche se le previsioni possono restare stabili. Ridge limita il problema perché penalizza i coefficienti grandi (sezione 2.4): è uno dei motivi per cui partiamo da un modello lineare regolarizzato. La ricerca della sezione 2.7 mostra però che l'errore di Ridge cambia pochissimo al variare di α. La ridondanza non sembra quindi danneggiare le previsioni. Non abbiamo però esaminato i coefficienti, che sono la parte che la multicollinearità rende instabile. Nel boosting gli alberi scelgono una variabile alla volta e la ridondanza non destabilizza la previsione, ma divide il merito tra ingressi simili: per questo non interpretiamo il peso di una singola variabile e misuriamo il contributo della rete come differenza tra due configurazioni.
+
+La correlazione elevata tra la mediana delle altre stazioni e il ritardo 0 dice che la rete porta in gran parte la stessa informazione della misura locale. È coerente con un miglioramento dell'errore contenuto, ma non abbiamo testato questa spiegazione separatamente. Il coefficiente di Pearson misura soltanto relazioni lineari e non dice nulla sulla causalità.
+
+### Valori anomali validi e non validi
+
+Un valore anomalo (*outlier*) è lontano dagli altri, ma non per questo è sbagliato. Distinguiamo due casi. Un **anomalo valido** è un valore insolito ma reale, per esempio la concentrazione durante un forte episodio di inquinamento: contiene informazione e va conservato. Un **anomalo non valido** nasce da un errore, come un guasto dello strumento, una trascrizione sbagliata o un codice speciale, e andrebbe corretto o escluso. La regola IQR segnala i valori insoliti ma non decide in quale dei due casi siamo. Facciamo due controlli.
+
+**1. Valori fisicamente impossibili.** Contiamo le concentrazioni nulle o negative, le precipitazioni o velocità del vento negative e i punti di rugiada superiori alla temperatura. Il totale è **${impossible_total}** casi.
+
+**2. Valori sostenuti dalle misure vicine.** Un picco reale lascia traccia: il PM<sub>2.5</sub> cambia gradualmente da un'ora all'altra (autocorrelazione ${acf_lag1} a un'ora) e le stazioni sono correlate tra loro. Un errore isolato, invece, comparirebbe in una sola stazione e in una sola ora. Per ogni misura sopra una soglia controlliamo quindi se, nell'ora precedente della stessa stazione o nella mediana delle altre stazioni alla stessa ora, compare un valore almeno pari al limite IQR (${extreme_fence} µg/m<sup>3</sup>).
+
+| Misure controllate | Casi | Con ora precedente o altre stazioni sopra il limite |
+| :--- | ---: | ---: |
+| Sopra il limite IQR (${extreme_fence} µg/m³) | ${extreme_above} | ${extreme_above_supported} (${extreme_above_supported_share}) |
+| Almeno ${extreme_limit} µg/m³ | ${extreme_limit_cases} | ${extreme_limit_supported} |
+
+Il massimo, **${extreme_max_value} µg/m<sup>3</sup>** a ${extreme_max_station} il ${extreme_max_time}, ha ${extreme_max_previous} µg/m<sup>3</sup> nell'ora precedente e ${extreme_max_others} µg/m<sup>3</sup> come mediana delle altre stazioni: non è un valore isolato. È però un numero tondo e potrebbe essere anche un limite di registrazione. Non abbiamo una fonte per verificarlo.
+
+**Decisione.** Conserviamo i picchi per tre ragioni. Non troviamo valori impossibili. Quasi tutte le misure più alte sono sostenute dall'ora precedente o dalle altre stazioni. Infine il compito comprende gli episodi intensi: toglierli renderebbe la valutazione più facile e meno rappresentativa. Restano ${extreme_limit_unsupported} misure di almeno ${extreme_limit} µg/m<sup>3</sup> e ${extreme_above_unsupported} sopra il limite IQR senza questo sostegno. Non possiamo dire se siano errori. Le conserviamo perché non abbiamo una prova contraria e sono poche rispetto alle ${exploration_observed} misure, ma non abbiamo misurato il loro effetto sui risultati. Il controllo ha un limite: un errore che colpisse più stazioni o più ore consecutive passerebbe inosservato, e una verifica indipendente richiederebbe una fonte esterna. Come sbagliano i modelli sui picchi è discusso nella sezione 3.4.
+
 # 2. Valutazione sperimentale
 
 Qui prepariamo il confronto: descriviamo ingressi e preprocessing, presentiamo Ridge e boosting e li valutiamo in ordine temporale per scegliere le configurazioni da portare al test.
@@ -240,7 +333,7 @@ I ritardi hanno come riferimento l'ora di emissione. Il ritardo di sei ore legge
 
 Nel riepilogo delle altre stazioni la mediana descrive il livello centrale e l'IQR quanto sono disperse le concentrazioni. Il conteggio distingue, per esempio, una mediana ottenuta da una sola centralina da una calcolata su molte misure. La stazione per cui emettiamo la previsione contribuisce già agli ingressi locali ed è esclusa da questo riepilogo.
 
-**Perché proprio questi ritardi.** I ritardi sono 0, 1, 6 e 24 ore e ciascuno ha un ruolo. Il ritardo 0 è il livello attuale, lo stesso numero usato dalla persistenza. Il ritardo 1 descrive la variazione recente, cioè se la concentrazione sta salendo o scendendo. Il ritardo 6 copre una durata pari all'orizzonte e dice che cosa è successo nell'intervallo di tempo che dobbiamo prevedere. Il ritardo 24 riprende la stessa ora del giorno precedente e cattura in parte il ciclo giornaliero. È una storia locale compatta: tenerla piccola rende più semplice attribuire alle tre variabili di rete le differenze di errore. Non abbiamo provato altre combinazioni di ritardi, quindi non possiamo dire che questa sia la migliore.
+**Perché proprio questi ritardi.** I ritardi sono 0, 1, 6 e 24 ore e ciascuno ha un ruolo. Il ritardo 0 è il livello attuale, lo stesso numero usato dalla persistenza. Il ritardo 1 descrive la variazione recente, cioè se la concentrazione sta salendo o scendendo. Il ritardo 6 copre una durata pari all'orizzonte e dice che cosa è successo nell'intervallo di tempo che dobbiamo prevedere. Il ritardo 24 riprende la stessa ora del giorno precedente, nell'ipotesi che esista un ciclo giornaliero. L'autocorrelazione della sezione 1.6 sostiene i ritardi 1 e 6, ma non mostra un picco a 24 ore: il contributo del ritardo 24 resta da verificare. È una storia locale compatta: tenerla piccola rende più semplice attribuire alle tre variabili di rete le differenze di errore. Non abbiamo provato altre combinazioni di ritardi, quindi non possiamo dire che questa sia la migliore.
 
 L'allineamento per ora esatta lascia vuoto un ritardo quando manca la misura corrispondente. `outputs/development_features.json` quantifica queste celle e mostra anche le assenze nel riepilogo di rete. La tabella indica a quali ingressi dovrà essere applicato un trattamento.
 
@@ -288,7 +381,7 @@ Per misurare il contributo delle altre stazioni partiamo da un modello lineare. 
 
 Σ<sub>i</sub> (y<sub>i</sub> − ŷ<sub>i</sub>)² + α Σ<sub>j</sub> w<sub>j</sub>²
 
-Il primo termine misura quanto le previsioni si discostano dai target di addestramento. Il secondo cresce con la grandezza dei coefficienti. Aumentare α rende più costoso ottenere una piccola riduzione dell'errore attraverso coefficienti molto grandi. Questo è rilevante quando ritardi locali e misure di altre stazioni contengono parte dello stesso segnale.
+Il primo termine misura quanto le previsioni si discostano dai target di addestramento. Il secondo cresce con la grandezza dei coefficienti. Aumentare α rende più costoso ottenere una piccola riduzione dell'errore attraverso coefficienti molto grandi. Questo è rilevante quando ritardi locali e misure di altre stazioni contengono parte dello stesso segnale. La matrice di correlazione della sezione 1.6 mostra che accade: la mediana delle altre stazioni e il ritardo 0 hanno r = ${correlation_lag0_median}.
 
 Fissiamo **α = ${ridge_alpha}** per entrambe le configurazioni prima del confronto. In ogni blocco stimiamo di nuovo trasformazioni e coefficienti sulle stesse righe di addestramento. La differenza Δ MAE è il MAE con le altre stazioni meno quello locale, in µg/m<sup>3</sup>. Calcoliamo gli scarti prima di arrotondare.
 
@@ -397,13 +490,13 @@ Il calo medio di MAE solleva due domande. Quanto del beneficio compare nei singo
 
 ${figure_validation_mae_changes}
 
-**Figura 9.** Δ MAE per blocco, con le impostazioni di riferimento.
+**Figura 11.** Δ MAE per blocco, con le impostazioni di riferimento.
 
 Il grafico serve a verificare se il risultato medio di validazione si ritrova nei singoli blocchi. Sull'asse orizzontale compare la data di inizio del blocco. Ogni punto sotto la linea tratteggiata dello zero indica che l'errore è diminuito con le altre stazioni. Tutti i punti sono sotto zero. In Ridge la riduzione è più ampia nel primo blocco e si attenua nei successivi. Nel boosting il contributo maggiore si osserva nel blocco che inizia a marzo 2016.
 
 ${figure_validation_ablation}
 
-**Figura 10.** MAE all'aggiunta della mediana e poi dell'intervallo interquartile e del conteggio. Le configurazioni sono addestrate sulle stesse righe di ciascun blocco. I due scarti misurano il contributo predittivo delle aggiunte in questa sequenza.
+**Figura 12.** MAE all'aggiunta della mediana e poi dell'intervallo interquartile e del conteggio. Le configurazioni sono addestrate sulle stesse righe di ciascun blocco. I due scarti misurano il contributo predittivo delle aggiunte in questa sequenza.
 
 Il primo tratto scende più del secondo per entrambi i modelli. In termini di MAE, la sola mediana riduce l'errore di **${ridge_median_gain} µg/m³** in Ridge e **${boosting_median_gain} µg/m³** nel boosting. Il confronto a tre passi permette di distinguere questa riduzione dal contributo congiunto di IQR e conteggio, che aggiungiamo quando la mediana è già disponibile.
 
@@ -415,7 +508,7 @@ Il secondo scarto della tabella misura il contributo congiunto di IQR e conteggi
 
 ${figure_validation_sensitivity}
 
-**Figura 11.** Sensibilità del MAE di validazione alla penalità di Ridge e al limite di foglie per albero nel boosting. Ogni prova varia un parametro e riusa gli stessi blocchi per entrambe le configurazioni.
+**Figura 13.** Sensibilità del MAE di validazione alla penalità di Ridge e al limite di foglie per albero nel boosting. Ogni prova varia un parametro e riusa gli stessi blocchi per entrambe le configurazioni.
 
 Il grafico verifica se il vantaggio degli ingressi di rete resta visibile al variare della complessità del modello. In ciascun pannello si leggono le due tracce alla stessa impostazione. La distanza verticale fra la linea tratteggiata locale e quella continua con le altre stazioni misura lo scarto di MAE. Le ordinate dei due pannelli hanno scale diverse. Conviene quindi leggere i valori sull'asse prima di confrontare l'ampiezza delle variazioni fra Ridge e boosting.
 
@@ -455,7 +548,7 @@ Per le iterazioni non addestriamo un modello per ciascun valore. Un boosting con
 
 ${figure_hyperparameter_search}
 
-**Figura 12.** MAE di validazione al variare di α in Ridge (pannello sinistro, scala logaritmica) e delle iterazioni nel boosting con le altre stazioni (pannello destro). La linea verticale segna le iterazioni scelte in partenza. La linea punteggiata è l'errore di addestramento con η = 0,1.
+**Figura 14.** MAE di validazione al variare di α in Ridge (pannello sinistro, scala logaritmica) e delle iterazioni nel boosting con le altre stazioni (pannello destro). La linea verticale segna le iterazioni scelte in partenza. La linea punteggiata è l'errore di addestramento con η = 0,1.
 
 **Come leggere il grafico.** Nel pannello di Ridge l'asse orizzontale è α in scala logaritmica e quello verticale il MAE di validazione. La curva è piatta per quasi tutta la scala: il MAE cambia meno di **${search_ridge_plateau} µg/m³** tra α = ${search_ridge_alpha_min} e α = ${search_ridge_alpha_flat} e peggiora solo con una penalità molto forte (**${search_ridge_worst} µg/m³** a α = ${search_ridge_alpha_max}). Con ingressi standardizzati e una numerosità di decine di migliaia di righe la penalità incide poco sulla stima, e quindi α = ${ridge_alpha} non è una scelta critica. Nel pannello del boosting ogni linea continua è l'errore di validazione per un tasso di apprendimento (0,05, 0,1 e 0,2, con 31 foglie) e la punteggiata l'errore di addestramento con η = 0,1. Le curve con tassi diversi hanno il minimo a numeri di iterazioni diversi: più basso è il tasso, più alberi servono. Per Ridge, le due linee sono le configurazioni locale e con le altre stazioni. Con η = 0,1 l'errore di addestramento scende da **${search_curve_train_first}** a **${search_curve_train_last} µg/m³** passando da ${search_iterations_min} a ${search_curve_last_iterations} iterazioni: più alberi permettono di adattarsi meglio ai dati visti. L'errore di validazione tocca invece il minimo (**${search_curve_validation_minimum} µg/m³**) a **${search_curve_minimum} iterazioni** e poi risale fino a **${search_curve_validation_last} µg/m³**. Le due curve che si divaricano sono il segno classico di sovradattamento: oltre il minimo il modello impara particolarità dei periodi passati che non si ripetono. Le ${boosting_rounds} iterazioni scelte in partenza coincidono con questo minimo, quindi il modello di partenza non è né troppo semplice né troppo complesso per questi ingressi.
 
@@ -517,19 +610,19 @@ I grafici osservato-previsto mostrano in quali intervalli di concentrazione si c
 
 ${figure_holdout_ridge_predictions}
 
-**Figura 13.** Osservato contro previsto per Ridge. La bisettrice indica una previsione uguale alla misura.
+**Figura 15.** Osservato contro previsto per Ridge. La bisettrice indica una previsione uguale alla misura.
 
 Per Ridge, la cella più popolata si trova appena sopra la diagonale in entrambi i pannelli. Corrisponde a misure osservate di circa 3–20 µg/m³ e a previsioni di circa 20–37 µg/m³. A destra, dove l'osservato è più alto, si vedono anche celle sotto la diagonale. Il grafico permette quindi di localizzare sovrastime e sottostime che la media dei residui riassume insieme.
 
 ${figure_holdout_boosting_predictions}
 
-**Figura 14.** Osservato contro previsto per il boosting. Le figure di Ridge e boosting condividono assi, scala logaritmica dei conteggi e gli stessi ${holdout_observed} target.
+**Figura 16.** Osservato contro previsto per il boosting. Le figure di Ridge e boosting condividono assi, scala logaritmica dei conteggi e gli stessi ${holdout_observed} target.
 
 Per il boosting, la cella più popolata è quella attraversata dalla diagonale in cui misure e previsioni ricadono entrambe fra circa 3 e 20 µg/m³. Le celle più chiare e più lontane dalla diagonale mostrano errori meno frequenti. Questa lettura aiuta a capire perché va affiancato il confronto per fasce della sezione 3.4. Una fitta concentrazione di casi a basso PM₂.₅ rende infatti meno visibili gli scarti durante i picchi.
 
 ${figure_holdout_residuals}
 
-**Figura 15.** Distribuzione dei residui nel test. Ridge è in blu e il boosting in terracotta. La traccia tratteggiata indica la configurazione locale. La frequenza è in scala logaritmica.
+**Figura 17.** Distribuzione dei residui nel test. Ridge è in blu e il boosting in terracotta. La traccia tratteggiata indica la configurazione locale. La frequenza è in scala logaritmica.
 
 L'istogramma passa dall'incrocio tra misura e previsione alla distribuzione dello scarto con segno. Lo zero separa le sottostime a sinistra dalle sovrastime a destra. In entrambi i modelli la frequenza è massima vicino a zero, mentre la coda delle sottostime si estende più di quella delle sovrastime. La scala logaritmica rende visibili questi eventi rari. I residui medi in tabella restano piccoli in confronto agli scarti estremi, perché aggregano errori di entrambi i segni.
 
@@ -539,7 +632,7 @@ I grafici osservato-previsto mostrano dove stanno gli scarti, ma non dicono se i
 
 ${figure_residual_diagnostics}
 
-**Figura 16.** Residui del test. Nei primi due pannelli (Ridge e boosting), residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel terzo, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
+**Figura 18.** Residui del test. Nei primi due pannelli (Ridge e boosting), residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel terzo, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
 
 **Come leggere i primi due pannelli (Ridge e boosting).** In orizzontale c'è la previsione, in verticale il residuo. Se gli errori fossero della stessa grandezza a ogni livello, vedremmo una banda di larghezza costante attorno allo zero. La nuvola si allarga invece verso destra: quando il modello prevede concentrazioni alte, sbaglia di più. Questa dispersione crescente si chiama **eteroschedasticità**. Con il boosting la deviazione standard dei residui è **${residual_sd_low} µg/m³** nel quinto più basso delle previsioni e **${residual_sd_high} µg/m³** nel più alto, circa ${residual_sd_ratio} volte. Le conseguenze sono pratiche: un unico numero di errore tipico non vale a ogni livello di concentrazione, e un intervallo di previsione di larghezza fissa sarebbe sbagliato.
 
@@ -567,7 +660,7 @@ Per verificare se la riduzione del MAE è diffusa tra i siti, confrontiamo le du
 
 ${figure_holdout_by_station}
 
-**Figura 17.** Variazione del MAE per stazione. La numerosità è la stessa per i modelli confrontati all'interno di ogni gruppo.
+**Figura 19.** Variazione del MAE per stazione. La numerosità è la stessa per i modelli confrontati all'interno di ogni gruppo.
 
 Il grafico verifica quanto è diffuso tra i siti il beneficio osservato nel test complessivo. Ogni riga contiene il cerchio blu di Ridge e il rombo terracotta del boosting. L'etichetta <i>n</i> indica quanti target osservati contribuiscono al confronto. A sinistra della linea verticale il MAE diminuisce con le altre stazioni. Nel test qui riportato, tutti i rombi sono a sinistra dello zero e il punto di Ridge a Dingling è a destra.
 
@@ -583,13 +676,13 @@ Per ogni target osservato calcoliamo la differenza tra l'errore assoluto con le 
 
 ${figure_period_variability}
 
-**Figura 18.** Δ MAE su una scala comune per i blocchi di validazione e i mesi del test. La fascia azzurra sotto lo zero indica una riduzione del MAE con le altre stazioni.
+**Figura 20.** Δ MAE su una scala comune per i blocchi di validazione e i mesi del test. La fascia azzurra sotto lo zero indica una riduzione del MAE con le altre stazioni.
 
 Il confronto affiancato mostra se l'andamento osservato in validazione si ritrova nel periodo successivo. Nel pannello di sinistra ogni punto riguarda un blocco e un modello stimato prima di quel blocco. Nel pannello di destra ogni punto riguarda un mese del target e i modelli rimangono fissi. La scala verticale comune rende confrontabile la distanza dallo zero, mentre i due assi orizzontali usano unità temporali diverse. Entrambe le linee restano nella fascia del miglioramento anche nel test, con un'ampiezza che varia da un mese all'altro.
 
 ${figure_holdout_by_month}
 
-**Figura 19.** Variazione del MAE per mese del target nel test.
+**Figura 21.** Variazione del MAE per mese del target nel test.
 
 La disposizione per righe isola i singoli mesi e affianca i due modelli per ciascuno, insieme alla numerosità dei target. Più un punto è a sinistra, maggiore è la riduzione del MAE in quel mese. La graduatoria cambia nel tempo. A dicembre 2016 il rombo del boosting è più a sinistra del cerchio di Ridge, mentre a febbraio 2017 il punto più a sinistra è quello di Ridge.
 
@@ -605,7 +698,7 @@ Separiamo i casi per concentrazione osservata per capire come si comportano i mo
 
 ${figure_holdout_by_band}
 
-**Figura 20.** Variazione del MAE per fascia di PM₂.₅ osservato. P90 = ${intensity_p90} e P99 = ${intensity_p99} µg/m³ sono stimati sui ${intensity_training} target di addestramento. Ogni punto mostra un confronto appaiato all'interno della fascia.
+**Figura 22.** Variazione del MAE per fascia di PM₂.₅ osservato. P90 = ${intensity_p90} e P99 = ${intensity_p99} µg/m³ sono stimati sui ${intensity_training} target di addestramento. Ogni punto mostra un confronto appaiato all'interno della fascia.
 
 Il grafico risponde alla domanda se le altre stazioni aiutino anche quando le concentrazioni sono elevate. L'asse verticale divide i casi nelle tre fasce di concentrazione osservata, mentre quello orizzontale misura il Δ MAE. Per entrambi i modelli, il punto della fascia da P99 in su è più lontano dallo zero, sul lato della riduzione dell'errore. La numerosità accanto alla fascia mostra che questo risultato riguarda una porzione molto più piccola del test rispetto alla fascia sotto P90.
 
@@ -675,9 +768,11 @@ Distinguiamo tre affermazioni. **Associazione**: le stazioni hanno concentrazion
 
 - **Un solo periodo di test**, di un autunno e un inverno. Il guadagno può cambiare in altri anni o stagioni.
 - **Validazione incompleta sulle stagioni**: non contiene i mesi autunnali né dicembre (sezione 3.5).
-- **Valori mancanti**: nel test manca la misura futura nel **${holdout_missing_value_share}** dei candidati. Se le assenze si concentrano in condizioni particolari, per esempio durante gli episodi intensi, gli errori calcolati possono essere distorti.
+- **Valori mancanti**: nel test manca la misura futura nel **${holdout_missing_value_share}** dei candidati. Non conosciamo le cause delle assenze e non possiamo assumere che siano casuali (sezione 1.4). Se si concentrano in condizioni particolari, per esempio durante gli episodi intensi, gli errori calcolati possono essere distorti.
+- **Valori anomali**: conserviamo i picchi perché non risultano impossibili e quasi tutti sono sostenuti dalle misure vicine (sezione 1.6). Alcune misure molto alte restano senza sostegno e non sono state verificate con una fonte indipendente.
 - **Stesse stazioni** in addestramento e test: non valutiamo una stazione nuova.
 - **Disponibilità** delle misure all'ora di emissione assunta, senza ritardi di trasmissione.
+- **Ritardi e ridondanza**: i ritardi 0, 1, 6 e 24 sono stati fissati prima dell'analisi. L'autocorrelazione sostiene 1 e 6 ma non mostra un picco a 24 ore, e non abbiamo confrontato altre combinazioni di ritardi. Gli ingressi sono molto correlati tra loro (sezione 1.6).
 - **Modelli e ricerca**: ricerca degli iperparametri limitata a α e a tre parametri del boosting, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test, altri inquinanti non usati.
 - **Ambito**: dati di Pechino dal 2013 al 2017, non trasferibili ad altre città o anni senza una nuova verifica.
 

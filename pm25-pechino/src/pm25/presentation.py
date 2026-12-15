@@ -19,7 +19,7 @@ from pm25.report import (
 )
 from pm25.report_details import (
     bounds_table, format_ablation, format_group_rows, image, load_report_analysis, number, residual_evidence,
-    search_evidence, training_validation_evidence,
+    profile_evidence, search_evidence, training_validation_evidence,
 )
 from pm25.report_evidence import table
 from pm25.report_evidence import (
@@ -39,13 +39,14 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
     features = read_features(config.feature_summary, **forecast, pm25_lags=config.pm25_lags)
     preprocessing = read_preprocessing(config.preprocessing_summary, **folds, pm25_lags=config.pm25_lags)
     holdout = read_holdout(config)
-    _, diagnostics, sensitivity, search, residuals = load_report_analysis(config, holdout)
+    profile, diagnostics, sensitivity, search, residuals = load_report_analysis(config, holdout)
     ridge = sensitivity["ridge"][str(config.ridge_alpha)]
     boosting = sensitivity["boosting"][str(config.boosting.max_leaf_nodes)]
     development = targets["development"]
     return {
         **quality_evidence(quality),
         **training_validation_evidence(ridge, boosting),
+        **profile_evidence(profile),
         **search_evidence(search),
         **residual_evidence(residuals, diagnostics),
         "period_shift_rows": period_shift_rows(config, baseline, holdout, diagnostics["thresholds"]["p90"]),
@@ -86,6 +87,7 @@ def build_presentation(config_path: Path) -> Path:
         alt, relative_path = match.groups()
         path = source.parent / relative_path
         width = 365 if path.stem in {"development_histograms", "station_correlations"} else 430
+        width = 390 if path.stem == "feature_correlations" else width
         return image({path.stem: path.read_bytes()}, path.stem, alt, width=width)
 
     source_text = Template(source.read_text(encoding="utf-8")).substitute(presentation_evidence(config))

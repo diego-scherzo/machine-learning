@@ -258,6 +258,39 @@ def read_development(config: ProjectConfig) -> tuple[FeatureSummary, DataFrame]:
     return features, load_development_features(config.feature_summary, features)
 
 
+def print_development_profile(result: dict) -> None:
+    """Print the data-profile checks added to the development analysis."""
+    print("Distinct values (missing excluded)")
+    for name, summary in result["numeric"].items():
+        print(f"  {name:<12} {summary['distinct']:>7}")
+    for name, count in result["categorical_distinct"].items():
+        print(f"  {name:<12} {count:>7}")
+    acf = result["autocorrelation"]
+    print(f"PM2.5 autocorrelation, mean of {len(acf['by_station'])} stations (min-max)")
+    for lag in (1, 6, 12, 24, 48):
+        values = [series[lag] for series in acf["by_station"].values()]
+        print(f"  lag {lag:>2} h   {acf['mean'][lag]:.3f}  ({min(values):.3f}-{max(values):.3f})")
+    correlation = result["feature_correlation"]
+    columns, matrix = correlation["columns"], correlation["matrix"]
+    pairs = sorted(
+        ((abs(matrix[i][j]), columns[i], columns[j], matrix[i][j]) for i in range(len(columns)) for j in range(i)),
+        reverse=True,
+    )
+    strong = [pair for pair in pairs if pair[0] >= 0.7]
+    print(f"Feature correlations on {correlation['rows']} examples: {len(strong)} of {len(pairs)} pairs with |r| >= 0.7")
+    for _, first, second, value in strong:
+        print(f"  {first} ~ {second}  r = {value:+.3f}")
+    extremes = result["extremes"]
+    for key, label in (("above_fence", f"above the IQR fence ({extremes['fence']:g})"),
+                       ("above_limit", f"at least {extremes['limit']:g}")):
+        counts = extremes[key]
+        print(f"PM2.5 {label}: {counts['cases']} values, {counts['supported']} with the previous hour or the other stations also above the fence")
+    top = extremes["maximum"]
+    print(f"Maximum PM2.5: {top['value']:g} at {top['station']} on {top['time']}; "
+          f"previous hour {top['previous_hour']}, other stations median {top['other_stations_median']}")
+    print("Impossible values: " + ", ".join(f"{name} {count}" for name, count in extremes["impossible"].items()))
+
+
 def print_uncertainty(summary: UncertaintySummary) -> None:
     protocol = summary["bootstrap"]
     print(
@@ -359,6 +392,7 @@ def main() -> None:
                     result = analyze_development(rows, frame, quality, exploration, config)
                 output = config.analysis_dir / "development_diagnostics.json"
                 print(f"Development: {result['development_rows']} source rows, {len(result['station_pairs'])} station pairs.")
+                print_development_profile(result)
             else:
                 ridge, boosting = read_model_validation(config)
                 result = analyze_validation(frame, features, config, ridge, boosting)

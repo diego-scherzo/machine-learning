@@ -1,7 +1,7 @@
 """Prepare report tables, code excerpts and figures for the additional analyses."""
 
 from base64 import b64encode
-from datetime import date
+from datetime import date, datetime
 from html import escape
 from inspect import getsource
 from struct import unpack_from
@@ -9,7 +9,7 @@ from textwrap import dedent
 
 from pm25.analysis import MODEL_COLUMNS, checksum, read_analysis
 from pm25.analysis_figures import (
-    BAND_LABELS, VARIABLE_NAMES, group_mae_change, render_report_figures,
+    BAND_LABELS, FEATURE_LABELS, VARIABLE_NAMES, group_mae_change, render_report_figures,
 )
 from pm25.boosting import fit_boosting
 from pm25.config import ProjectConfig
@@ -164,6 +164,66 @@ def bounds_compact_table(bounds: dict, diagnostics: dict) -> str:
             *(number(result["after"][key] - result["before"][key], signed=True, digits=4) for key in ("mae", "rmse")))
         for model, result in bounds.items()
     )
+
+
+ACF_REPORT_LAGS = (1, 6, 12, 24, 48)
+ACF_TEXT_LAGS = (1, 6, 12, 23, 24, 25, 48)
+STRONG_CORRELATION = 0.7
+
+
+def profile_evidence(development: dict) -> dict[str, str]:
+    """Prepare the cardinality, autocorrelation, correlation and extreme-value results for the report."""
+    acf = development["autocorrelation"]
+    acf_values = {f"acf_lag{lag}": number(acf["mean"][lag], digits=2) for lag in ACF_TEXT_LAGS}
+    acf_rows = []
+    for lag in ACF_REPORT_LAGS:
+        values = [series[lag] for series in acf["by_station"].values()]
+        acf_rows.append(row(
+            lag, number(acf["mean"][lag], digits=2), number(min(values), digits=2), number(max(values), digits=2),
+            "Sì" if lag in acf["model_lags"] else "No",
+        ))
+    correlation = development["feature_correlation"]
+    columns, matrix = correlation["columns"], correlation["matrix"]
+    pairs = sorted(
+        ((abs(matrix[i][j]), columns[i], columns[j], matrix[i][j]) for i in range(len(columns)) for j in range(i)),
+        reverse=True,
+    )
+    strong = [pair for pair in pairs if pair[0] >= STRONG_CORRELATION]
+    coefficient = {(first, second): value for _, first, second, value in pairs}
+    extremes = development["extremes"]
+    above, limit, top = extremes["above_fence"], extremes["above_limit"], extremes["maximum"]
+    categories = development["categorical_distinct"]
+    return {
+        **acf_values,
+        **{f"distinct_{key}": number(summary["distinct"]) for key, summary in development["numeric"].items()},
+        "acf_rows": "\n".join(acf_rows),
+        "correlation_feature_count": number(len(columns)),
+        "correlation_pair_count": number(len(pairs)),
+        "correlation_strong_count": number(len(strong)),
+        "correlation_rows": number(correlation["rows"]),
+        "correlation_lag0_lag1": number(coefficient["pm25_lag_1h", "pm25_lag_0h"]),
+        "correlation_lag0_median": number(coefficient["other_pm25_median", "pm25_lag_0h"]),
+        "acf_lag6_variance_share": f"{100 * acf['mean'][6] ** 2:.0f}%",
+        "correlation_pair_rows": "\n".join(
+            row(FEATURE_LABELS[first], FEATURE_LABELS[second], number(value, signed=True)) for _, first, second, value in strong
+        ),
+        "wind_categories": number(categories["wind_direction"]),
+        "extreme_fence": number(extremes["fence"], digits=1),
+        "extreme_above": number(above["cases"]),
+        "extreme_above_supported": number(above["supported"]),
+        "extreme_above_unsupported": number(above["cases"] - above["supported"]),
+        "extreme_above_supported_share": f"{100 * above['supported'] / above['cases']:.1f}".replace(".", ",") + "%",
+        "extreme_limit": number(int(extremes["limit"])),
+        "extreme_limit_cases": number(limit["cases"]),
+        "extreme_limit_supported": number(limit["supported"]),
+        "extreme_limit_unsupported": number(limit["cases"] - limit["supported"]),
+        "extreme_max_value": number(int(top["value"])),
+        "extreme_max_station": top["station"],
+        "extreme_max_time": datetime.fromisoformat(top["time"]).strftime("%d/%m/%Y, %H:%M"),
+        "extreme_max_previous": number(top["previous_hour"], digits=0),
+        "extreme_max_others": number(top["other_stations_median"], digits=0),
+        "impossible_total": number(sum(extremes["impossible"].values())),
+    }
 
 
 def search_evidence(search: dict) -> dict[str, str]:
@@ -327,7 +387,7 @@ def report_analysis(
             for model in ("ridge", "boosting")
         },
         **{f"figure_{key}": image(figures, key, key.replace("_", " "),
-                                  355 if key in ("development_histograms", "station_correlations") else 430)
+                                  {"development_histograms": 355, "station_correlations": 355, "feature_correlations": 390}.get(key, 430))
            for key in figures if key != "monthly_pm25"},
         "pm25_max": number(pm25["max"]),
         "pm25_p99": number(pm25["p99"]),
@@ -362,6 +422,7 @@ def report_analysis(
                 *(number(group_mae_change(group, model), signed=True) for model in ("ridge", "boosting")))
             for group in monthly
         ),
+        **profile_evidence(development),
         **search_evidence(search),
         **residual_evidence(residuals, diagnostics),
         **code_excerpts(),
@@ -378,6 +439,10 @@ def report_analysis(
             for name, count in development["wind_counts"].items()
         ),
         "numeric_rows": "\n".join(
+            row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
+                ("observed", "missing", "distinct", "mean", "sd", "q1", "median", "q3", "p99"))) for key, summary in stats.items()
+        ),
+        "numeric_compact_rows": "\n".join(
             row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
                 ("observed", "missing", "mean", "sd", "q1", "median", "q3", "p99"))) for key, summary in stats.items()
         ),
