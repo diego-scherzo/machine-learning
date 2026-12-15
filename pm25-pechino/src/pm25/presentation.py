@@ -18,10 +18,13 @@ from pm25.report import (
     format_validation_blocks, format_validation_comparison,
 )
 from pm25.report_details import (
-    bounds_table, format_ablation, format_group_rows, image, load_report_analysis, number, training_validation_evidence,
+    bounds_table, format_ablation, format_group_rows, image, load_report_analysis, number, residual_evidence,
+    search_evidence, training_validation_evidence,
 )
 from pm25.report_evidence import table
-from pm25.report_evidence import development_evidence, prediction_evidence, quality_evidence, uncertainty_evidence
+from pm25.report_evidence import (
+    development_evidence, interval_rows, period_shift_rows, prediction_evidence, quality_evidence, uncertainty_evidence,
+)
 from pm25.report_layout import write_report_pdf
 from pm25.targets import read_targets
 
@@ -36,13 +39,17 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
     features = read_features(config.feature_summary, **forecast, pm25_lags=config.pm25_lags)
     preprocessing = read_preprocessing(config.preprocessing_summary, **folds, pm25_lags=config.pm25_lags)
     holdout = read_holdout(config)
-    _, diagnostics, sensitivity, *_ = load_report_analysis(config, holdout)
+    _, diagnostics, sensitivity, search, residuals = load_report_analysis(config, holdout)
     ridge = sensitivity["ridge"][str(config.ridge_alpha)]
     boosting = sensitivity["boosting"][str(config.boosting.max_leaf_nodes)]
     development = targets["development"]
     return {
         **quality_evidence(quality),
         **training_validation_evidence(ridge, boosting),
+        **search_evidence(search),
+        **residual_evidence(residuals, diagnostics),
+        "period_shift_rows": period_shift_rows(config, baseline, holdout, diagnostics["thresholds"]["p90"]),
+        "interval_rows": interval_rows(config, holdout),
         "evidence_target_counts": table(("Esito dell'allineamento", "Casi"), [
             ("Candidati nello sviluppo", number(development["candidates"])),
             ("Misura futura disponibile", number(development["available"])),

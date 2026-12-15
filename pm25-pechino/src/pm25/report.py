@@ -303,11 +303,10 @@ def build_report(
         source_text = f"{source_text.rstrip()}\n{references_title}{references}"
     source = Template(source_text)
     evidence = {**quality_evidence(summary), **training_validation_evidence(ridge, boosting)}
-    if edition == "compact":
-        evidence.update(
-            period_shift_rows=period_shift_rows(config, baseline, holdout, additional["intensity_p90_value"]),
-            interval_rows=interval_rows(config, holdout),
-        )
+    evidence.update(
+        period_shift_rows=period_shift_rows(config, baseline, holdout, additional["intensity_p90_value"]),
+        interval_rows=interval_rows(config, holdout),
+    )
     if edition == "extended":
         evidence.update(
             evidence_development_record=development_evidence(config, summary),

@@ -24,6 +24,12 @@ La concentrazione di PM₂.₅ è caratterizzata da una dinamica spazio-temporal
 
 Queste considerazioni motivano l'utilizzo delle misure storiche locali, delle variabili meteorologiche e delle informazioni provenienti dalle altre stazioni. L'obiettivo è verificare sperimentalmente il contributo predittivo di queste ultime, senza attribuire alle associazioni osservate un significato causale.
 
+### Che cosa prevediamo e con quali variabili
+
+Formalmente il problema è una **regressione**: l'uscita da prevedere è un numero continuo, la concentrazione di PM<sub>2.5</sub> in µg/m<sup>3</sup>, e non una classe. Ogni esempio è identificato da una stazione e da un'ora di emissione <i>t</i>. Gli ingressi sono le informazioni disponibili fino a <i>t</i>, il target è il PM<sub>2.5</sub> della stessa stazione all'ora <i>t</i> + ${horizon_hours}. Se volessimo prevedere l'evento «concentrazione sopra una soglia» dovremmo definire un'etichetta binaria o applicare una soglia alla previsione di regressione, e cambierebbero anche le metriche. In questo studio la soglia non entra nel compito: serve soltanto, più avanti, per descrivere gli episodi elevati.
+
+Le variabili del dataset sono di tre tipi. Il **PM<sub>2.5</sub>** è sia la variabile da prevedere sia, con ritardi, un ingresso. Le **variabili meteorologiche** sono temperatura, pressione, punto di rugiada, precipitazioni, velocità del vento e direzione del vento. La direzione è una categoria senza ordine numerico, perché «nord» non è maggiore di «est». Il calendario (ora e mese) è ricavato dalla data. Il dataset contiene anche altri inquinanti (PM<sub>10</sub>, SO<sub>2</sub>, NO<sub>2</sub>, CO e O<sub>3</sub>) che **non usiamo**. È una scelta di perimetro: vogliamo isolare il contributo del PM<sub>2.5</sub> delle altre stazioni e mantenere i due insiemi di ingressi confrontabili e leggibili. Non abbiamo verificato se, aggiungendo gli altri inquinanti a entrambe le configurazioni, il contributo della rete cambierebbe: è un confronto possibile, ma non è stato eseguito.
+
 ## 1.2 Dati e controllo di qualità
 
 Nel dataset [Beijing Multi-Site Air Quality](https://doi.org/10.24432/C5RK5G) ogni riga rappresenta un'ora di osservazione presso una stazione. Per costruire il target dobbiamo quindi poter individuare la riga della stessa stazione esattamente ${horizon_hours} ore dopo. La prima riga letta chiarisce la struttura. I campi di stazione e calendario identificano il record, `PM2.5` contiene la concentrazione e le ultime colonne includono le misure meteorologiche associate al sito.
@@ -234,6 +240,8 @@ I ritardi hanno come riferimento l'ora di emissione. Il ritardo di sei ore legge
 
 Nel riepilogo delle altre stazioni la mediana descrive il livello centrale e l'IQR quanto sono disperse le concentrazioni. Il conteggio distingue, per esempio, una mediana ottenuta da una sola centralina da una calcolata su molte misure. La stazione per cui emettiamo la previsione contribuisce già agli ingressi locali ed è esclusa da questo riepilogo.
 
+**Perché proprio questi ritardi.** I ritardi sono 0, 1, 6 e 24 ore e ciascuno ha un ruolo. Il ritardo 0 è il livello attuale, lo stesso numero usato dalla persistenza. Il ritardo 1 descrive la variazione recente, cioè se la concentrazione sta salendo o scendendo. Il ritardo 6 copre una durata pari all'orizzonte e dice che cosa è successo nell'intervallo di tempo che dobbiamo prevedere. Il ritardo 24 riprende la stessa ora del giorno precedente e cattura in parte il ciclo giornaliero. È una storia locale compatta: tenerla piccola rende più semplice attribuire alle tre variabili di rete le differenze di errore. Non abbiamo provato altre combinazioni di ritardi, quindi non possiamo dire che questa sia la migliore.
+
 L'allineamento per ora esatta lascia vuoto un ritardo quando manca la misura corrispondente. `outputs/development_features.json` quantifica queste celle e mostra anche le assenze nel riepilogo di rete. La tabella indica a quali ingressi dovrà essere applicato un trattamento.
 
 | Variabile | Mancanti | Quota |
@@ -334,6 +342,14 @@ Sui **${ridge_common_rows} casi comuni**, il MAE è **${boosting_local_common_ma
 
 La tabella consente due letture. In ciascuna riga, il Δ MAE misura l'effetto dell'aggiunta degli ingressi per quel modello. Tra righe, i MAE delle configurazioni con gli stessi ingressi confrontano Ridge e boosting. In validazione il MAE del boosting scende aggiungendo le altre stazioni, mentre l'RMSE sale leggermente. Le due metriche sintetizzano gli stessi scarti con un peso diverso per gli errori grandi.
 
+### Perché questi modelli, questa metrica e questi iperparametri
+
+**Due modelli con ipotesi diverse.** Ridge è lineare e i suoi coefficienti si possono leggere. La penalità è adatta a ingressi molto correlati, come i ritardi e le stazioni tra loro. Il gradient boosting rappresenta invece soglie e interazioni, per esempio tra vento e concentrazione, senza che dobbiamo specificarle. Se la rete aiuta con entrambi, il risultato non dipende da un'unica famiglia di modelli. Le differenze di livello tra i due modelli riguardano le procedure complete, compreso il trattamento dei valori mancanti, e non vanno attribuite alla sola non linearità.
+
+**MAE e RMSE.** Il MAE è la distanza media in µg/m<sup>3</sup> e risponde direttamente alla domanda sull'entità dell'errore orario. È la metrica primaria perché ogni caso conta in proporzione al proprio scarto. L'RMSE pesa di più gli scarti grandi e lo leggiamo accanto al MAE perché gli episodi di inquinamento producono errori molto grandi. I modelli sono addestrati con la perdita quadratica e valutati con il MAE. La perdita definisce che cosa il modello ottimizza quando impara, la metrica che cosa misuriamo sui dati successivi. Una perdita assoluta o quantile sarebbe più coerente con il MAE ed è tra i passi successivi.
+
+**Iperparametri.** Gli iperparametri (α per Ridge, tasso di apprendimento, foglie e iterazioni per il boosting) non si stimano dai dati di addestramento. Siamo partiti dai valori predefiniti di scikit-learn, uguali per le due configurazioni e per tutti i blocchi, perché la domanda riguarda gli ingressi a parità di modello. La sezione 2.7 confronta questa scelta con una ricerca sui blocchi di validazione.
+
 ### MAE di addestramento e di validazione
 
 Per distinguere quanto bene il modello si adatta ai dati che ha visto da come prevede nei periodi successivi, calcoliamo il MAE su entrambi gli insiemi. In ciascun blocco e per ogni configurazione, `evaluate-ridge` ed `evaluate-boosting` stimano il modello una volta sulle righe di addestramento e lo usano per prevedere su entrambe le partizioni. I riepiloghi di validazione salvano i punteggi per blocco e complessivi, con il MAE di addestramento nel campo `training_mae`.
@@ -408,6 +424,28 @@ ${bounds_fold_rows}
 
 Una previsione <i>p</i> sotto zero dista <i>y</i> − <i>p</i> da una concentrazione osservata <i>y</i> non negativa. Sostituendo <i>p</i> con zero, la distanza diventa <i>y</i> e quindi scende. Le previsioni già non negative conservano lo stesso errore. L'esperimento mostra quanto spesso interviene la correzione e quanto cambia il punteggio sulle previsioni di validazione. Le metriche ufficiali del test usano le previsioni originali.
 
+## 2.7 Ricerca degli iperparametri e curva sulle iterazioni
+
+I valori di partenza sono ragionevoli, ma non sono stati scelti da una procedura. Per sapere quanto la scelta pesi, `tune-models` confronta in validazione **${search_ridge_count} valori di α** per Ridge, da ${search_ridge_alpha_min} a ${search_ridge_alpha_max}, e **${search_candidates} combinazioni di boosting**: tasso di apprendimento ${search_rates}, foglie ${search_leaves} e un numero di iterazioni da ${search_iterations_min} a ${search_iterations_max}. Il criterio è il MAE di validazione aggregato sui quattro blocchi cronologici, con addestramento espansivo, mai il test. Il comando ricostruisce le impostazioni iniziali dentro la griglia e controlla che riproducano i MAE già salvati: se non coincidessero, la ricerca si fermerebbe. I risultati sono in `outputs/analysis/hyperparameter_search.json`.
+
+Per le iterazioni non addestriamo un modello per ciascun valore. Un boosting con 500 iterazioni contiene al suo interno le previsioni a 25, 50, 100 e così via, perché ogni albero si aggiunge ai precedenti. `staged_predict` restituisce queste previsioni intermedie e permette di calcolare l'errore a ogni tappa con un solo addestramento per combinazione, blocco e insieme di ingressi.
+
+${figure_hyperparameter_search}
+
+**Figura 12.** MAE di validazione al variare di α in Ridge (pannello sinistro, scala logaritmica) e delle iterazioni nel boosting con le altre stazioni (pannello destro). La linea verticale segna le iterazioni scelte in partenza. La linea punteggiata è l'errore di addestramento con η = 0,1.
+
+**Come leggere il grafico.** Nel pannello di Ridge l'asse orizzontale è α in scala logaritmica e quello verticale il MAE di validazione. La curva è piatta per quasi tutta la scala: il MAE cambia meno di **${search_ridge_plateau} µg/m³** tra α = ${search_ridge_alpha_min} e α = ${search_ridge_alpha_flat} e peggiora solo con una penalità molto forte (**${search_ridge_worst} µg/m³** a α = ${search_ridge_alpha_max}). Con ingressi standardizzati e una numerosità di decine di migliaia di righe la penalità incide poco sulla stima, e quindi α = ${ridge_alpha} non è una scelta critica. Nel pannello del boosting ogni linea continua è l'errore di validazione per un tasso di apprendimento (0,05, 0,1 e 0,2, con 31 foglie) e la punteggiata l'errore di addestramento con η = 0,1. Le curve con tassi diversi hanno il minimo a numeri di iterazioni diversi: più basso è il tasso, più alberi servono. Per Ridge, le due linee sono le configurazioni locale e con le altre stazioni. Con η = 0,1 l'errore di addestramento scende da **${search_curve_train_first}** a **${search_curve_train_last} µg/m³** passando da ${search_iterations_min} a ${search_curve_last_iterations} iterazioni: più alberi permettono di adattarsi meglio ai dati visti. L'errore di validazione tocca invece il minimo (**${search_curve_validation_minimum} µg/m³**) a **${search_curve_minimum} iterazioni** e poi risale fino a **${search_curve_validation_last} µg/m³**. Le due curve che si divaricano sono il segno classico di sovradattamento: oltre il minimo il modello impara particolarità dei periodi passati che non si ripetono. Le ${boosting_rounds} iterazioni scelte in partenza coincidono con questo minimo, quindi il modello di partenza non è né troppo semplice né troppo complesso per questi ingressi.
+
+Che cosa significa **sovradattamento** e **sottoadattamento**? Un modello troppo semplice sbaglia anche sui dati di addestramento (sottoadattamento). Uno troppo flessibile li riproduce molto bene e sbaglia sui dati nuovi (sovradattamento). L'errore di addestramento scende sempre con la flessibilità, quello di validazione scende e poi risale: il punto più basso è il compromesso. La sezione 2.5 aveva mostrato un MAE di validazione inferiore a quello di addestramento in aggregato, e ci aveva avvisato che il confronto risente dei periodi. La curva del grafico, che varia soltanto la flessibilità a parità di dati, è la verifica più pulita.
+
+| Ingressi | Posizione | η | Foglie | Iterazioni | MAE validazione | MAE addestramento |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+${search_rows}
+
+La tabella riporta le combinazioni migliori e la posizione della scelta iniziale nella classifica. La combinazione migliore riduce il MAE di validazione di **${search_gain_network} µg/m³** (${search_gain_share}) con le altre stazioni e di **${search_gain_local} µg/m³** con gli ingressi locali, rispetto alla scelta iniziale. Il vantaggio è piccolo: nell'ordine di grandezza del Δ MAE di una frazione di µg/m³ e molto inferiore al contributo delle altre stazioni (Δ MAE **${search_best_change} µg/m³** tra le due migliori combinazioni). Inoltre è stimato sugli stessi blocchi su cui si sceglie, e quindi è ottimistico, perché la migliore di tante prove tende a sembrare migliore di quanto sia.
+
+**Decisione.** Manteniamo le impostazioni iniziali. La ricerca mostra che la scelta non è critica e che non cambia le conclusioni sulla rete. Non abbiamo ripetuto il test con la combinazione migliore: cambiare le impostazioni dopo aver visto il test lo renderebbe un secondo insieme di validazione. Limiti: la griglia varia soltanto alcuni parametri (non il numero minimo di esempi per foglia né la regolarizzazione interna del boosting) e usa la stessa partizione cronologica per scegliere e per stimare.
+
 # 3. Valutazione sul test finale
 
 Qui applichiamo una sola volta le configurazioni scelte in validazione al periodo tenuto da parte. Lo scopo è stimare come si comportano i modelli su dati successivi a quelli usati per svilupparli. Oltre agli errori complessivi, osserviamo residui e previsioni per capire dove gli scarti si concentrano e quanto il confronto varia tra stazioni, mesi e fasce di concentrazione.
@@ -456,21 +494,39 @@ I grafici osservato-previsto mostrano in quali intervalli di concentrazione si c
 
 ${figure_holdout_ridge_predictions}
 
-**Figura 12.** Osservato contro previsto per Ridge. La bisettrice indica una previsione uguale alla misura.
+**Figura 13.** Osservato contro previsto per Ridge. La bisettrice indica una previsione uguale alla misura.
 
 Per Ridge, la cella più popolata si trova appena sopra la diagonale in entrambi i pannelli. Corrisponde a misure osservate di circa 3–20 µg/m³ e a previsioni di circa 20–37 µg/m³. A destra, dove l'osservato è più alto, si vedono anche celle sotto la diagonale. Il grafico permette quindi di localizzare sovrastime e sottostime che la media dei residui riassume insieme.
 
 ${figure_holdout_boosting_predictions}
 
-**Figura 13.** Osservato contro previsto per il boosting. Le figure di Ridge e boosting condividono assi, scala logaritmica dei conteggi e gli stessi ${holdout_observed} target.
+**Figura 14.** Osservato contro previsto per il boosting. Le figure di Ridge e boosting condividono assi, scala logaritmica dei conteggi e gli stessi ${holdout_observed} target.
 
 Per il boosting, la cella più popolata è quella attraversata dalla diagonale in cui misure e previsioni ricadono entrambe fra circa 3 e 20 µg/m³. Le celle più chiare e più lontane dalla diagonale mostrano errori meno frequenti. Questa lettura aiuta a capire perché va affiancato il confronto per fasce della sezione 3.4. Una fitta concentrazione di casi a basso PM₂.₅ rende infatti meno visibili gli scarti durante i picchi.
 
 ${figure_holdout_residuals}
 
-**Figura 14.** Distribuzione dei residui nel test. Ridge è in blu e il boosting in terracotta. La traccia tratteggiata indica la configurazione locale. La frequenza è in scala logaritmica.
+**Figura 15.** Distribuzione dei residui nel test. Ridge è in blu e il boosting in terracotta. La traccia tratteggiata indica la configurazione locale. La frequenza è in scala logaritmica.
 
 L'istogramma passa dall'incrocio tra misura e previsione alla distribuzione dello scarto con segno. Lo zero separa le sottostime a sinistra dalle sovrastime a destra. In entrambi i modelli la frequenza è massima vicino a zero, mentre la coda delle sottostime si estende più di quella delle sovrastime. La scala logaritmica rende visibili questi eventi rari. I residui medi in tabella restano piccoli in confronto agli scarti estremi, perché aggregano errori di entrambi i segni.
+
+### Diagnostica dei residui
+
+I grafici osservato-previsto mostrano dove stanno gli scarti, ma non dicono se i residui hanno una forma regolare. `diagnose-residuals` li riassume con convenzione **previsto meno osservato**, la stessa della dispensa, e salva i risultati in `outputs/analysis/residual_diagnostics.json`. Usa le configurazioni con le altre stazioni sui ${holdout_observed} target osservati.
+
+${figure_residual_diagnostics}
+
+**Figura 16.** Residui del test. Nei primi due pannelli (Ridge e boosting), residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel terzo, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
+
+**Come leggere i primi due pannelli (Ridge e boosting).** In orizzontale c'è la previsione, in verticale il residuo. Se gli errori fossero della stessa grandezza a ogni livello, vedremmo una banda di larghezza costante attorno allo zero. La nuvola si allarga invece verso destra: quando il modello prevede concentrazioni alte, sbaglia di più. Questa dispersione crescente si chiama **eteroschedasticità**. Con il boosting la deviazione standard dei residui è **${residual_sd_low} µg/m³** nel quinto più basso delle previsioni e **${residual_sd_high} µg/m³** nel più alto, circa ${residual_sd_ratio} volte. Le conseguenze sono pratiche: un unico numero di errore tipico non vale a ogni livello di concentrazione, e un intervallo di previsione di larghezza fissa sarebbe sbagliato.
+
+**Come leggere il terzo pannello.** È un grafico dei quantili (Q-Q). Ordiniamo i residui e li confrontiamo con i quantili di una normale con la stessa media e deviazione standard. Se i residui fossero normali, i punti starebbero sulla diagonale. Qui centro e code si separano: ai due estremi i punti si allontanano dalla retta, perché gli errori grandi sono molto più frequenti e più grandi di quanto una normale prevederebbe. La coda sinistra, cioè le sottostime, è più lunga di quella destra.
+
+| Modello | Residuo medio | Mediana | DS | Asimmetria | Curtosi in eccesso | R² |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+${residual_rows}
+
+La tabella lo conferma con numeri. Il residuo medio è vicino a zero, ma la mediana è positiva: la maggior parte dei casi è lievemente sovrastimata e pochi casi molto sottostimati riportano la media vicino allo zero. L'asimmetria è negativa, cioè gli errori più grandi sono sottostime. La curtosi in eccesso, che per una normale vale 0, è molto più alta: le code sono pesanti. Per questo **non ricorriamo a test di normalità né a intervalli che la assumono**, e l'incertezza della sezione 3.4 viene dal ricampionamento dei giorni. Il MAE non assume la normalità e resta la metrica principale. L'R² confronta l'errore quadratico del modello con quello di una previsione costante pari alla media dei target. Vale circa 0,65–0,66 per i due modelli con la rete, ma è un riscontro descrittivo: il riferimento operativo dello studio è la persistenza, e un R² di 0,66 non è la percentuale di previsioni corrette.
 
 ### Previsioni negative nel test
 
@@ -488,7 +544,7 @@ Per verificare se la riduzione del MAE è diffusa tra i siti, confrontiamo le du
 
 ${figure_holdout_by_station}
 
-**Figura 15.** Variazione del MAE per stazione. La numerosità è la stessa per i modelli confrontati all'interno di ogni gruppo.
+**Figura 17.** Variazione del MAE per stazione. La numerosità è la stessa per i modelli confrontati all'interno di ogni gruppo.
 
 Il grafico verifica quanto è diffuso tra i siti il beneficio osservato nel test complessivo. Ogni riga contiene il cerchio blu di Ridge e il rombo terracotta del boosting. L'etichetta <i>n</i> indica quanti target osservati contribuiscono al confronto. A sinistra della linea verticale il MAE diminuisce con le altre stazioni. Nel test qui riportato, tutti i rombi sono a sinistra dello zero e il punto di Ridge a Dingling è a destra.
 
@@ -504,13 +560,13 @@ Per ogni target osservato calcoliamo la differenza tra l'errore assoluto con le 
 
 ${figure_period_variability}
 
-**Figura 16.** Δ MAE su una scala comune per i blocchi di validazione e i mesi del test. La fascia azzurra sotto lo zero indica una riduzione del MAE con le altre stazioni.
+**Figura 18.** Δ MAE su una scala comune per i blocchi di validazione e i mesi del test. La fascia azzurra sotto lo zero indica una riduzione del MAE con le altre stazioni.
 
 Il confronto affiancato mostra se l'andamento osservato in validazione si ritrova nel periodo successivo. Nel pannello di sinistra ogni punto riguarda un blocco e un modello stimato prima di quel blocco. Nel pannello di destra ogni punto riguarda un mese del target e i modelli rimangono fissi. La scala verticale comune rende confrontabile la distanza dallo zero, mentre i due assi orizzontali usano unità temporali diverse. Entrambe le linee restano nella fascia del miglioramento anche nel test, con un'ampiezza che varia da un mese all'altro.
 
 ${figure_holdout_by_month}
 
-**Figura 17.** Variazione del MAE per mese del target nel test.
+**Figura 19.** Variazione del MAE per mese del target nel test.
 
 La disposizione per righe isola i singoli mesi e affianca i due modelli per ciascuno, insieme alla numerosità dei target. Più un punto è a sinistra, maggiore è la riduzione del MAE in quel mese. La graduatoria cambia nel tempo. A dicembre 2016 il rombo del boosting è più a sinistra del cerchio di Ridge, mentre a febbraio 2017 il punto più a sinistra è quello di Ridge.
 
@@ -526,7 +582,7 @@ Separiamo i casi per concentrazione osservata per capire come si comportano i mo
 
 ${figure_holdout_by_band}
 
-**Figura 18.** Variazione del MAE per fascia di PM₂.₅ osservato. P90 = ${intensity_p90} e P99 = ${intensity_p99} µg/m³ sono stimati sui ${intensity_training} target di addestramento. Ogni punto mostra un confronto appaiato all'interno della fascia.
+**Figura 20.** Variazione del MAE per fascia di PM₂.₅ osservato. P90 = ${intensity_p90} e P99 = ${intensity_p99} µg/m³ sono stimati sui ${intensity_training} target di addestramento. Ogni punto mostra un confronto appaiato all'interno della fascia.
 
 Il grafico risponde alla domanda se le altre stazioni aiutino anche quando le concentrazioni sono elevate. L'asse verticale divide i casi nelle tre fasce di concentrazione osservata, mentre quello orizzontale misura il Δ MAE. Per entrambi i modelli, il punto della fascia da P99 in su è più lontano dallo zero, sul lato della riduzione dell'errore. La numerosità accanto alla fascia mostra che questo risultato riguarda una porzione molto più piccola del test rispetto alla fascia sotto P90.
 
@@ -540,11 +596,33 @@ Le soglie derivano dai target di addestramento. La fascia più alta comprende le
 
 Le fasce vengono assegnate usando la concentrazione conosciuta dopo l'emissione. Per un'allerta operativa occorrerebbe specificare anche una soglia di intervento e confrontare gli allarmi emessi con gli episodi poi osservati, contando sia gli episodi mancati sia i falsi allarmi.
 
+### Sottostima dei picchi e uso come allerta
+
+${holdout_tail_note} Nella fascia da P99 in su il residuo medio (previsto meno osservato) è **${peak_bias_ridge} µg/m³** per Ridge e **${peak_bias_boosting} µg/m³** per il boosting: entrambi sottostimano sistematicamente i picchi, di circa la stessa entità del MAE di quella fascia. Qui il boosting, migliore in media, ha un MAE peggiore di Ridge. Le cause plausibili, che non abbiamo verificato, sono la rarità di questi casi nell'addestramento e l'assenza tra gli ingressi di informazioni sull'evoluzione futura del meteo (una previsione di vento o di pioggia cambierebbe molto l'accumulo). Un albero di regressione prevede inoltre la media delle risposte nelle foglie e non può superare i valori che ha visto. **Con questi errori i modelli non sono adatti, da soli, a un sistema di allerta.** La fascia si assegna con la misura futura, che all'emissione non conosciamo: per valutare un allarme servirebbero una soglia, il conteggio degli episodi mancati e dei falsi allarmi.
+
+Per stazione, aggiungere le altre riduce il MAE in **${ridge_improved_stations} siti su ${station_count}** con Ridge e in **${boosting_improved_stations} su ${station_count}** con il boosting. L'eccezione più sfavorevole per Ridge è **${ridge_worst_station}** (Δ MAE **${ridge_worst_station_delta} µg/m³**).
+
 ### Variabilità del Δ MAE con i modelli fissi
 
 ${evidence_uncertainty}
 
+Il procedimento dipende dalla durata del blocco: blocchi corti trattano i giorni come più indipendenti, blocchi lunghi preservano una correlazione più estesa. Ripetiamo quindi il calcolo con tre durate (3, 7 e 14 giorni) e con 10.000 repliche. La tabella riporta il Δ MAE e l'intervallo percentile al 95% per ciascuna.
+
+${interval_rows}
+
+Con tutte e tre le durate gli intervalli di entrambi i modelli stanno sotto lo zero: nel periodo di test il segno del guadagno non dipende da pochi giorni. Gli intervalli non includono l'incertezza dovuta alla stima dei modelli, che qui sono fissi, né quella verso altri anni o altre stazioni. Dicono che il guadagno è stabile nei giorni osservati, non che sarà uguale in un altro inverno.
+
 Il ricampionamento descrive la variabilità legata ai giorni osservati nel test. Il procedimento non ristima i modelli e gli intervalli si riferiscono alla differenza di MAE, sulla rete e sul periodo analizzati.
+
+## 3.5 Perché l'errore nel test è più alto che in validazione
+
+Tutti i metodi sbagliano di più nel test che in validazione, compresa la persistenza, che non stima alcun parametro. Questo indica che il cambio riguarda i dati e non i modelli. Confrontiamo le concentrazioni osservate nei due periodi, con la soglia ${intensity_p90} µg/m³ (P90 dell'addestramento finale).
+
+| Periodo del target | Casi | Mediana | P90 | Casi ≥ ${intensity_p90} µg/m³ | MAE persistenza |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+${period_shift_rows}
+
+La validazione copre da gennaio ad agosto 2016 e il test da settembre 2016 a febbraio 2017: l'autunno e dicembre non compaiono mai in validazione. Nel test le concentrazioni elevate sono molto più frequenti e gli errori assoluti crescono con la concentrazione, come mostra la diagnostica dei residui. I punteggi di validazione non vanno quindi letti come stima dell'errore in autunno e inverno. La lettura è a posteriori e non separa l'effetto della stagione da quello del particolare anno.
 
 # 4. Discussione e conclusioni
 
@@ -565,6 +643,22 @@ La disponibilità delle misure all'ora di emissione è un'ipotesi del protocollo
 Il README riporta la sequenza completa per ricreare l'ambiente con <code>uv</code> e rigenerare gli output. Dalla cartella del progetto, ogni comando di analisi citato si esegue precedendolo con `uv run --locked pm25`. <code>config.toml</code> registra le impostazioni e i semi usati negli esperimenti.
 
 Per risalire dai grafici alle singole previsioni si può partire da `outputs/analysis/holdout_predictions.csv.gz`. Le tabelle raggruppano quegli stessi casi per stazione, mese del target e fascia osservata. Il comando di generazione della relazione legge i risultati salvati dal progetto, così una revisione del testo o dell'impaginazione riutilizza le misure già calcolate.
+
+### Che cosa si può concludere: associazione, previsione e causalità
+
+Distinguiamo tre affermazioni. **Associazione**: le stazioni hanno concentrazioni fortemente correlate, e questa è una proprietà osservata dei dati. **Capacità predittiva**: conoscere le altre stazioni all'ora di emissione riduce l'errore di previsione, in validazione e nel test, ed è ciò che questo studio misura. **Causalità**: i risultati non dimostrano che le concentrazioni di una stazione causino quelle di un'altra, né che si tratti di trasporto di inquinanti, perché meteo e fonti comuni possono produrre lo stesso segnale. Non permettono neppure di dire che cosa accadrebbe intervenendo sulle emissioni. La riduzione è inoltre piccola rispetto all'errore che resta: il segno del guadagno è sostenuto dagli intervalli, la sua utilità operativa no.
+
+### Limiti e possibili distorsioni
+
+- **Un solo periodo di test**, di un autunno e un inverno. Il guadagno può cambiare in altri anni o stagioni.
+- **Validazione incompleta sulle stagioni**: non contiene i mesi autunnali né dicembre (sezione 3.5).
+- **Valori mancanti**: nel test manca la misura futura nel **${holdout_missing_value_share}** dei candidati. Se le assenze si concentrano in condizioni particolari, per esempio durante gli episodi intensi, gli errori calcolati possono essere distorti.
+- **Stesse stazioni** in addestramento e test: non valutiamo una stazione nuova.
+- **Disponibilità** delle misure all'ora di emissione assunta, senza ritardi di trasmissione.
+- **Modelli e ricerca**: ricerca degli iperparametri limitata a α e a tre parametri del boosting, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test, altri inquinanti non usati.
+- **Ambito**: dati di Pechino dal 2013 al 2017, non trasferibili ad altre città o anni senza una nuova verifica.
+
+I passi successivi più vicini alla domanda sono una valutazione su più anni, un addestramento con perdita assoluta o quantile per i picchi, la misura dei ritardi di disponibilità delle stazioni e una soglia di allarme valutata con mancate segnalazioni e falsi allarmi.
 
 # Riferimenti e uso dell'IA
 
