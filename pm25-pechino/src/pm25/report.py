@@ -15,10 +15,10 @@ from pm25.exploration import ExplorationSummary
 from pm25.features import FeatureSummary
 from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
-from pm25.report_details import image, report_analysis, training_validation_evidence
+from pm25.report_details import image, load_report_analysis, report_analysis, training_validation_evidence
 from pm25.report_evidence import (
-    development_evidence, followup_evidence, interval_rows, missing_target_evidence, period_shift_rows, prediction_evidence, quality_evidence,
-    uncertainty_evidence,
+    development_evidence, followup_evidence, interval_rows, missing_target_evidence, period_shift_rows,
+    prediction_evidence, quality_evidence, uncertainty_evidence,
 )
 from pm25.report_layout import write_report_pdf
 from pm25.ridge import RidgeSummary
@@ -291,7 +291,9 @@ def build_report(
         )
     source_path = report.compact_source if edition == "compact" and report.compact_source else report.source
     source_text = source_path.read_text(encoding="utf-8")
-    figures, additional = report_analysis(config, exploration, holdout, ridge, boosting)
+    analysis = load_report_analysis(config, holdout)
+    development_analysis, diagnostics, _, _, residuals = analysis
+    figures, analysis_values = report_analysis(analysis, exploration, ridge, boosting)
     monthly_image = image(
         figures, "monthly_pm25", "Mediana e novantesimo percentile mensile del PM₂.₅ nello sviluppo",
         width=390 if edition == "compact" else 430,
@@ -303,9 +305,10 @@ def build_report(
         source_text = f"{source_text.rstrip()}\n{references_title}{references}"
     source = Template(source_text)
     evidence = {**quality_evidence(summary), **training_validation_evidence(ridge, boosting),
-                **missing_target_evidence(config), **followup_evidence(config)}
+                **missing_target_evidence(diagnostics),
+                **followup_evidence(development_analysis, diagnostics, residuals, holdout)}
     evidence.update(
-        period_shift_rows=period_shift_rows(config, baseline, holdout, additional["intensity_p90_value"]),
+        period_shift_rows=period_shift_rows(config, baseline, holdout, analysis_values["intensity_p90_value"]),
         interval_rows=interval_rows(config, holdout),
     )
     if edition == "extended":
@@ -419,7 +422,7 @@ def build_report(
             holdout_persistence_mae=f"{holdout['persistence']['mae']:.2f}".replace(".", ","),
             holdout_missing_value_share=format_share(holdout["missing_target_values"] / holdout["candidates"]),
             **evidence,
-            **additional,
+            **analysis_values,
         )
     except KeyError as error:
         raise ValueError(f"Unknown report placeholder {error} in {source_path}.") from error

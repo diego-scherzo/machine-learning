@@ -33,7 +33,7 @@ ${missing_run_findings} Le assenze consecutive possono rendere indisponibili pi�
 
 **Cause delle assenze.** Il dataset non indica perché una misura manca, quindi non ne conosciamo le cause. Non possiamo assumere che le assenze siano completamente casuali: la quota cambia molto tra stazioni e mesi (Figura 1) e una parte forma sequenze di ore consecutive. Resta ignoto se l'assenza dipenda dal valore stesso, per esempio da un fermo dello strumento quando la concentrazione è molto alta.
 
-Direttamente non si può controllare, perché la misura mancante non la vediamo. Possiamo però guardare, per la stessa ora, che cosa misuravano le altre stazioni. Lo abbiamo fatto sulle ore del test in cui manca il valore da prevedere, confrontandole con quelle in cui c'è. È un controllo aggiunto dopo la valutazione finale: non ha cambiato modelli né scelte.
+Direttamente non si può controllare, perché la misura mancante non la vediamo. Possiamo però guardare, per la stessa ora, che cosa misuravano le altre stazioni. Lo abbiamo fatto sulle ore del test (il periodo finale tenuto da parte, sezione 2.1) in cui manca il valore da prevedere, confrontandole con quelle in cui c'è. È una verifica descrittiva: non cambia modelli né scelte.
 
 ${evidence_missing_targets}
 

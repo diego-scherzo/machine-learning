@@ -4,7 +4,7 @@ Aggiornato il 15 dicembre 2026.
 
 | Area | Stato rilevato | Riferimento |
 | --- | --- | --- |
-| Progetto | Pipeline con persistenza, Ridge e boosting. I tre PDF includono ricerca degli iperparametri, residui, confronto tra periodi (ML-009, ML-010) e profilo dei dati con ABT, autocorrelazione, correlazione tra ingressi e valori anomali (ML-012). La compatta ha 15 pagine, l'estesa 49 con 22 figure, il copione 55. | [Metodologia e risultati](METODOLOGIA_PM25.md) · [Copione orale](../pm25-pechino/reports/discorso.pdf) · [Registro ML-007](REGISTRO.md#15-dicembre-2026--ml-007) |
+| Progetto | Pipeline con persistenza, Ridge e boosting. I tre PDF includono ricerca degli iperparametri, residui, confronto tra periodi (ML-009, ML-010) e profilo dei dati con ABT, autocorrelazione, correlazione tra ingressi e valori anomali (ML-012). La compatta ha 16 pagine, l'estesa 52, il copione 65. | [Metodologia e risultati](METODOLOGIA_PM25.md) · [Copione orale](../pm25-pechino/reports/discorso.pdf) · [Registro ML-007](REGISTRO.md#15-dicembre-2026--ml-007) |
 | Dispensa | Volume locale di 301 pagine, 15 capitoli e 76 sezioni, con le lezioni 16–18 nello stesso capitolo. Sorgenti e manifest disponibili per interventi puntuali. | [Mappa](MAPPA_DISPENSA.md) |
 | Studio | Progressi e dubbi personali ancora da comunicare. | Aggiornare qui dopo indicazione dell'utente. |
 | Sviluppo | Flusso locale e memoria condivisa predisposti. Valutazione per la consegna completata. Correzioni di ML-008 applicate alla relazione compatta. | [Richieste](RICHIESTE.md) · [Registro](REGISTRO.md) |
@@ -20,6 +20,7 @@ Preferenze espresse nelle richieste Codex del 12 dicembre 2026. La [scheda di pa
 | Dispensa | Studiare dal volume unico, correggere singoli paragrafi o capitoli preservando la coerenza e distinguere materiale del corso e approfondimenti. I sorgenti in `lecture-notes/lezioni/` permettono interventi puntuali. |
 | Progetto | Mantenere `pm25-pechino/` autonomo e dedicato al progetto universitario. Le decisioni metodologiche importanti vanno motivate e approvate prima dell'implementazione. |
 | Coordinamento | Usare conversazioni distinte per materia, progetto, coordinamento e approfondimenti. Conservare decisioni, ragioni e riferimenti nei Markdown esistenti, così da trasferire solo il contesto necessario tra le chat e Codex. |
+| Integrazioni | Ogni aggiunta a codice, testi e relazioni va inserita nella tappa dell'analisi a cui appartiene, non in coda nell'ordine delle richieste (16 dicembre 2026). La [regola del progetto](../pm25-pechino/AGENTS.md) dice come. |
 
 ## Punti aperti
 

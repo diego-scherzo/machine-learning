@@ -2,41 +2,33 @@
 
 from argparse import ArgumentParser
 from contextlib import redirect_stdout
-from io import StringIO
 from dataclasses import replace
+from io import StringIO
 from pathlib import Path
 from re import Match, sub
 from string import Template
 from tempfile import TemporaryDirectory
 
-from pm25.baselines import read_baseline
 from pm25.config import ProjectConfig, load_config
-from pm25.console_output import exploration_headline, feature_headline, profile_sections, target_lines
-from pm25.data_checks import read_summary
-from pm25.exploration import read_exploration
-from pm25.features import read_features
-from pm25.holdout import read_holdout
-from pm25.preprocessing import read_preprocessing
-from pm25.report import (
-    format_feature_coverage, format_holdout_comparison, format_preprocessing_blocks,
-    format_validation_blocks, format_validation_comparison,
+from pm25.console_output import (
+    console_block, diagnosis_lines, exploration_headline, feature_headline, print_baseline, print_feature_summary,
+    print_holdout, print_preprocessing, print_validation, profile_sections, target_lines,
 )
+from pm25.report import format_holdout_comparison, format_validation_blocks, format_validation_comparison
 from pm25.report_details import (
-    bounds_table, format_ablation, format_group_rows, image, load_report_analysis, number, residual_evidence,
-    profile_evidence, search_evidence, training_validation_evidence,
+    bounds_table, format_ablation, format_group_rows, image, load_report_analysis, number, profile_evidence,
+    residual_evidence, search_evidence, training_validation_evidence,
 )
-from pm25.report_evidence import console_block, table
 from pm25.report_evidence import (
-    development_evidence, followup_evidence, interval_rows, missing_target_evidence, period_shift_rows, prediction_evidence, quality_evidence, uncertainty_evidence,
+    development_evidence, followup_evidence, interval_rows, missing_target_evidence, period_shift_rows,
+    prediction_evidence, quality_evidence, table, uncertainty_evidence,
 )
 from pm25.report_layout import write_report_pdf
-from pm25.targets import read_targets
+from pm25.results import read_results
 
 
 def printed_lines(show, summary) -> list[str]:
     """Capture what a command prints, so the script shows the same output as the terminal."""
-    from pm25.__main__ import print_baseline, print_feature_summary, print_holdout, print_preprocessing, print_validation  # noqa: F401
-
     buffer = StringIO()
     with redirect_stdout(buffer):
         show(summary)
@@ -45,21 +37,10 @@ def printed_lines(show, summary) -> list[str]:
 
 def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
     """Prepare the tables and examples that accompany the oral explanations."""
-    from pm25.__main__ import print_baseline, print_feature_summary, print_holdout, print_preprocessing, print_validation
-
-    forecast = {"horizon_hours": config.horizon_hours, "test_start": config.test_start}
-    folds = {**forecast, "validation_starts": config.validation_starts}
-    quality = read_summary(config.quality_summary, test_start=config.test_start)
-    targets = read_targets(config.target_summary, **forecast)
-    baseline = read_baseline(config.persistence_summary, **folds)
-    features = read_features(config.feature_summary, **forecast, pm25_lags=config.pm25_lags)
-    preprocessing = read_preprocessing(config.preprocessing_summary, **folds, pm25_lags=config.pm25_lags)
-    holdout = read_holdout(config)
+    results = read_results(config)
+    quality, exploration, targets, baseline, features, preprocessing, ridge, boosting, holdout = results
     profile, diagnostics, sensitivity, search, residuals = load_report_analysis(config, holdout)
-    ridge = sensitivity["ridge"][str(config.ridge_alpha)]
-    boosting = sensitivity["boosting"][str(config.boosting.max_leaf_nodes)]
     development = targets["development"]
-    exploration = read_exploration(config.exploration_summary, test_start=config.test_start)
     profile_labels = {
         "cardinality": "Valori distinti", "autocorrelation": "Autocorrelazione del PM2.5",
         "correlations": "Correlazioni tra le feature", "extremes": "Valori estremi", "stations": "PM2.5 per stazione",
@@ -76,8 +57,8 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
         **quality_evidence(quality),
         **training_validation_evidence(ridge, boosting),
         **profile_evidence(profile),
-        **missing_target_evidence(config),
-        **followup_evidence(config),
+        **missing_target_evidence(diagnostics),
+        **followup_evidence(profile, diagnostics, residuals, holdout),
         **search_evidence(search),
         **residual_evidence(residuals, diagnostics),
         "period_shift_rows": period_shift_rows(config, baseline, holdout, diagnostics["thresholds"]["p90"]),
@@ -103,11 +84,7 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
         "evidence_boosting_validation": console_block(
             "Boosting in validazione (pm25 evaluate-boosting)", printed_lines(print_validation, boosting)
         ),
-        "evidence_diagnose": console_block("Diagnostica del test (pm25 diagnose-test)", [
-            f"Scored {diagnostics['observed_targets']} targets and {diagnostics['common_rows']} common cases.",
-            *[f"{model}: {scores['negative']} negative predictions among scored targets."
-              for model, scores in diagnostics["overall"].items()],
-        ]),
+        "evidence_diagnose": console_block("Diagnostica del test (pm25 diagnose-test)", diagnosis_lines(diagnostics)),
         "evidence_holdout": console_block("Test finale (pm25 evaluate-test)", printed_lines(print_holdout, holdout)),
         "evidence_validation_rows": format_validation_comparison(ridge, boosting),
         "evidence_ablation_rows": format_ablation(ridge, boosting, sensitivity),

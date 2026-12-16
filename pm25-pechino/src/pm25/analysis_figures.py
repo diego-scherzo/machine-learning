@@ -226,48 +226,6 @@ def group_mae_change(row: dict, model: str) -> float:
     return metrics[f"{model}_network"]["mae"] - metrics[f"{model}_local"]["mae"]
 
 
-def holdout_figures(diagnostics: dict) -> dict[str, bytes]:
-    figures = {}
-    for family, style in MODEL_STYLE.items():
-        label = style["label"]
-        figure = density_pair(
-            diagnostics["predicted_observed"], (f"{family}_local", f"{family}_network"),
-            (f"{label} locale", f"{label} con altre stazioni"),
-            "Osservato", "Previsto", identity=True,
-        )
-        figures[f"holdout_{family}_predictions"] = save_figure(figure)
-
-    figure = new_figure(3.25)
-    for axis, (family, style) in zip(figure.subplots(1, 2, sharex=True, sharey=True), MODEL_STYLE.items(), strict=True):
-        for scope, scope_style in SCOPE_STYLE.items():
-            axis.stairs(diagnostics["residuals"]["counts"][f"{family}_{scope}"],
-                        diagnostics["residuals"]["edges"], color=style["color"], **scope_style)
-        axis.set(yscale="log", xlabel=f"Previsto − osservato ({UNIT})", title=style["label"])
-        axis.axvline(0, **REFERENCE_LINE)
-        axis.grid(axis="y")
-        axis.legend(loc="upper right")
-    figure.axes[0].set_ylabel("Frequenza (scala log)")
-    figures["holdout_residuals"] = save_figure(figure)
-
-    for group, title in (("station", "Stazione"), ("month", "Mese del target"), ("band", "Intensità osservata")):
-        rows = diagnostics["groups"][group]
-        figure = new_figure(max(2.5, .28 * len(rows) + .9))
-        axis = figure.subplots()
-        positions = np.arange(len(rows))
-        for (model, style), offset in zip(MODEL_STYLE.items(), (-.13, .13), strict=True):
-            deltas = [group_mae_change(row, model) for row in rows]
-            axis.scatter(deltas, positions + offset, s=22, **style)
-        axis.axvline(0, **REFERENCE_LINE)
-        axis.set_yticks(positions, [f"{BAND_LABELS.get(row['group'], row['group'])} (n={row['n']})" for row in rows])
-        axis.invert_yaxis()
-        axis.set(xlabel=f"Δ MAE, altre stazioni − locale ({UNIT})", title=title)
-        axis.grid(axis="x")
-        axis.legend()
-        figures[f"holdout_by_{group}"] = save_figure(figure)
-
-    return figures
-
-
 def plot_validation_changes(axis, models: dict) -> None:
     for model, summary in models.items():
         periods = [f"{fold['start'][5:7]}/{fold['start'][:4]}" for fold in summary["folds"]]
@@ -369,6 +327,48 @@ def search_figure(search: dict) -> bytes:
     return save_figure(figure)
 
 
+def holdout_figures(diagnostics: dict) -> dict[str, bytes]:
+    figures = {}
+    for family, style in MODEL_STYLE.items():
+        label = style["label"]
+        figure = density_pair(
+            diagnostics["predicted_observed"], (f"{family}_local", f"{family}_network"),
+            (f"{label} locale", f"{label} con altre stazioni"),
+            "Osservato", "Previsto", identity=True,
+        )
+        figures[f"holdout_{family}_predictions"] = save_figure(figure)
+
+    figure = new_figure(3.25)
+    for axis, (family, style) in zip(figure.subplots(1, 2, sharex=True, sharey=True), MODEL_STYLE.items(), strict=True):
+        for scope, scope_style in SCOPE_STYLE.items():
+            axis.stairs(diagnostics["residuals"]["counts"][f"{family}_{scope}"],
+                        diagnostics["residuals"]["edges"], color=style["color"], **scope_style)
+        axis.set(yscale="log", xlabel=f"Previsto − osservato ({UNIT})", title=style["label"])
+        axis.axvline(0, **REFERENCE_LINE)
+        axis.grid(axis="y")
+        axis.legend(loc="upper right")
+    figure.axes[0].set_ylabel("Frequenza (scala log)")
+    figures["holdout_residuals"] = save_figure(figure)
+
+    for group, title in (("station", "Stazione"), ("month", "Mese del target"), ("band", "Intensità osservata")):
+        rows = diagnostics["groups"][group]
+        figure = new_figure(max(2.5, .28 * len(rows) + .9))
+        axis = figure.subplots()
+        positions = np.arange(len(rows))
+        for (model, style), offset in zip(MODEL_STYLE.items(), (-.13, .13), strict=True):
+            deltas = [group_mae_change(row, model) for row in rows]
+            axis.scatter(deltas, positions + offset, s=22, **style)
+        axis.axvline(0, **REFERENCE_LINE)
+        axis.set_yticks(positions, [f"{BAND_LABELS.get(row['group'], row['group'])} (n={row['n']})" for row in rows])
+        axis.invert_yaxis()
+        axis.set(xlabel=f"Δ MAE, altre stazioni − locale ({UNIT})", title=title)
+        axis.grid(axis="x")
+        axis.legend()
+        figures[f"holdout_by_{group}"] = save_figure(figure)
+
+    return figures
+
+
 def residual_figure(residuals: dict) -> bytes:
     """Plot residuals against predictions and against normal quantiles for the network configurations."""
     figure = new_figure(3.1, width=8)
@@ -407,8 +407,8 @@ def render_report_figures(
             "monthly_pm25": monthly_pm25(exploration),
             **development_figures(development),
             **validation_figures(models, sensitivity),
+            "hyperparameter_search": search_figure(search),
             **holdout_figures(diagnostics),
             "period_variability": period_variability_figure(models, diagnostics["groups"]["month"]),
-            "hyperparameter_search": search_figure(search),
             "residual_diagnostics": residual_figure(residuals),
         }

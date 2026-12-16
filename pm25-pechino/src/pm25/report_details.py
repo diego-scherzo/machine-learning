@@ -1,4 +1,4 @@
-"""Prepare report tables, code excerpts and figures for the additional analyses."""
+"""Prepare report tables, code excerpts and figures from the saved analyses."""
 
 from base64 import b64encode
 from datetime import date, datetime
@@ -315,8 +315,8 @@ def code_excerpts() -> dict[str, str]:
         "preprocessor": ("preprocessing.py", getsource(make_preprocessor)),
         "ridge": ("ridge.py", getsource(fit_ridge)),
         "boosting": ("boosting.py", getsource(fit_boosting)),
-        "test_scores": ("holdout.py", getsource(score_model)),
         "bounds": ("sensitivity.py", dedent("\n".join(bounds[bound_start:bound_start + 5]))),
+        "test_scores": ("holdout.py", getsource(score_model)),
     }
     return {f"code_{key}": f"```python {module}\n{code.rstrip()}\n```" for key, (module, code) in excerpts.items()}
 
@@ -342,19 +342,13 @@ def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tupl
         {**validation_settings(config), "archive_sha256": STATION_ARCHIVE_SHA256}, "tune-models",
     )
     residuals = read_residuals(directory / "residual_diagnostics.json", holdout, predictions)
-    if "nonnegative_predictions" not in sensitivity:
-        raise ValueError("Missing validation bounds results. Run 'uv run --locked pm25 analyze-validation'.")
-    if "missing_targets" not in diagnostics:
-        raise ValueError("Missing the missing-target check. Run 'uv run --locked pm25 diagnose-test'.")
-    if any("negative" not in scores for scores in diagnostics["overall"].values()):
-        raise ValueError("Missing negative prediction counts. Run 'uv run --locked pm25 diagnose-test'.")
     return development, diagnostics, sensitivity, search, residuals
 
 
 def report_analysis(
-    config: ProjectConfig, exploration: ExplorationSummary, holdout: HoldoutSummary, ridge: dict, boosting: dict,
+    analysis: tuple[dict, dict, dict, dict, dict], exploration: ExplorationSummary, ridge: dict, boosting: dict,
 ) -> tuple[dict[str, bytes], dict]:
-    development, diagnostics, sensitivity, search, residuals = load_report_analysis(config, holdout)
+    development, diagnostics, sensitivity, search, residuals = analysis
     monthly = diagnostics["groups"]["month"]
     figures = render_report_figures(exploration, development, diagnostics, ridge, boosting, sensitivity, search, residuals)
     stats = development["numeric"]

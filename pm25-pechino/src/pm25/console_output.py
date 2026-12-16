@@ -1,10 +1,72 @@
-"""Lines of command output shared by the terminal commands and the report evidence blocks."""
+"""Format the terminal summaries of the analysis steps, in pipeline order.
 
+The command line prints these lines and the reports embed the same ones, so both show identical figures.
+"""
+
+from pathlib import Path
+
+from pm25.baselines import BaselineSummary
+from pm25.data_checks import (
+    DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs,
+    format_overview, format_split, format_station_hours,
+)
 from pm25.exploration import ExplorationSummary
 from pm25.features import FeatureSummary
+from pm25.holdout import HoldoutSummary
+from pm25.preprocessing import PreprocessingSummary
 from pm25.targets import TargetSummary
+from pm25.uncertainty import UncertaintySummary
+from pm25.validation import ValidationSummary
 
 STRONG_CORRELATION = 0.7
+
+
+def console_block(label: str, lines: list[str]) -> str:
+    """Wrap terminal output in a fenced block with a caption naming the command that prints it."""
+    return "\n".join((f"```text {label}", *lines, "```"))
+
+
+def print_data_summary(archive_path: Path, summary: DataSummary) -> None:
+    first_row = summary["first_row"]
+    print(f"{'Verified station archive':<25} {archive_path}")
+    print(*format_overview(summary), sep="\n")
+    print("\nColumns and first row from the first station file in alphabetical order")
+    print(*format_first_row(first_row), sep="\n")
+
+    print(f"\nStation-hour checks ({summary['station_count']} stations)")
+    print(f"Expected calendar: {summary['calendar_start']} to {summary['calendar_end']}")
+    print(*format_station_hours(summary), sep="\n")
+    for station, counts in summary["hours_by_station"].items():
+        for timestamp, count in counts["duplicate_examples"].items():
+            print(f"Duplicate: {station}, {timestamp} ({count} rows)")
+        for timestamp in counts["missing_examples"]:
+            print(f"Missing hour: {station}, {timestamp}")
+
+    print("\nMissing values by column (UCI marker NA or empty field)")
+    print(*format_missing_columns(summary), sep="\n")
+
+    print()
+    print(*format_split(summary), sep="\n")
+    print("Both periods contain observations, have no overlap, and account for all rows.")
+
+    missing = summary["development_pm25_missing"]
+    print()
+    print(*format_development_missing(summary), sep="\n")
+    for label, groups in (("Station", missing["by_station"]), ("Month", missing["by_month"])):
+        print(f"\n{label:<16} {'Rows':>7} {'Missing':>8} {'Share':>8}")
+        for group, counts in groups.items():
+            print(f"{group:<16} {counts['row_count']:>7} {counts['missing_count']:>8} {counts['share']:>8.2%}")
+
+    runs = summary["development_pm25_runs"]
+    print()
+    print(*format_missing_runs(summary)[:3 + len(runs["by_duration"])], sep="\n")
+    print(f"\n{'Station':<16} {'Runs':>7} {'Hours':>8} {'Max (h)':>8}")
+    for station, counts in runs["by_station"].items():
+        longest = counts["longest"]
+        max_hours = longest["hours"] if longest else 0
+        print(f"{station:<16} {counts['runs']:>7} {counts['hours']:>8} {max_hours:>8}")
+    if runs["longest"]:
+        print(format_missing_runs(summary)[-1])
 
 
 def exploration_headline(summary: ExplorationSummary) -> list[str]:
@@ -19,6 +81,25 @@ def exploration_headline(summary: ExplorationSummary) -> list[str]:
         f"Median: {overall['median']:.1f} ug/m3, P90: {overall['p90']:.1f} ug/m3",
         f"Highest monthly P90: {peak_month}, {peak['p90']:.1f} ug/m3 (monthly median {peak['median']:.1f} ug/m3)",
     ]
+
+
+def print_exploration(summary: ExplorationSummary) -> None:
+    print(*exploration_headline(summary), sep="\n")
+    print(f"\n{'Month':<10} {'Observed':>8} {'Median':>8} {'P90':>8}")
+    for month, counts in summary["monthly"].items():
+        if counts["observed"]:
+            print(f"{month:<10} {counts['observed']:>8} {counts['median']:>8.1f} {counts['p90']:>8.1f}")
+        else:
+            print(f"{month:<10} {0:>8} {'--':>8} {'--':>8}")
+
+    print(f"\n{'Station A':<16} {'Station B':<16} {'Paired hours':>12} {'Pearson r':>9}")
+    for pair in summary["station_pairs"]:
+        r = pair["pearson_r"]
+        coefficient = f"{r:.3f}" if r is not None else "--"
+        print(
+            f"{pair['station_a']:<16} {pair['station_b']:<16} "
+            f"{pair['paired_hours']:>12} {coefficient:>9}"
+        )
 
 
 def target_lines(summary: TargetSummary) -> list[str]:
@@ -42,12 +123,45 @@ def target_lines(summary: TargetSummary) -> list[str]:
     return lines
 
 
+def print_target_summary(summary: TargetSummary) -> None:
+    print(*target_lines(summary), sep="\n")
+
+
+def print_baseline(summary: BaselineSummary) -> None:
+    print("Persistence validation (target dates, exclusive end)")
+    print(f"{'Start':<10} {'End':<10} {'Observed':>8} {'Scored':>8} {'Coverage':>9} {'MAE':>8} {'RMSE':>8}")
+    for block in summary["blocks"]:
+        coverage = f"{block['coverage']:.2%}" if block["coverage"] is not None else "--"
+        mae = f"{block['mae']:.2f}" if block["mae"] is not None else "--"
+        rmse = f"{block['rmse']:.2f}" if block["rmse"] is not None else "--"
+        print(
+            f"{block['start']:<10} {block['end_exclusive']:<10} {block['observed_targets']:>8} "
+            f"{block['scored']:>8} {coverage:>9} {mae:>8} {rmse:>8}"
+        )
+    overall = summary["overall"]
+    print(f"Overall MAE: {overall['mae']:.2f} ug/m3, RMSE: {overall['rmse']:.2f} ug/m3")
+    print(
+        f"Scored {overall['scored']} of {overall['observed_targets']} observed targets "
+        f"({overall['coverage']:.2%}); {overall['missing_at_origin']} had no measurement at issuance."
+    )
+
+
 def feature_headline(summary: FeatureSummary) -> list[str]:
     """Count the shared development rows and the features of the two configurations."""
     return [
         f"Shared development rows: {summary['rows']} ({summary['observed_targets']} with a measured target)",
         f"Features: {len(summary['local_columns'])} local, {len(summary['network_columns'])} with other stations",
     ]
+
+
+def print_feature_summary(summary: FeatureSummary) -> None:
+    print(*feature_headline(summary), sep="\n")
+    print(f"\n{'Feature':<24} {'Missing':>8} {'Share':>9}")
+    for column, count in summary["missing_by_column"].items():
+        print(f"{column:<24} {count:>8} {count / summary['rows']:>9.2%}")
+    print(f"\n{'Other stations available':<25} {'Rows':>8}")
+    for count, rows in summary["other_station_count_distribution"].items():
+        print(f"{count:<25} {rows:>8}")
 
 
 def mean_station_correlation(pairs: list[dict], station: str) -> float:
@@ -116,12 +230,99 @@ def profile_sections(result: dict) -> dict[str, list[str]]:
     }
 
 
+def print_development_profile(result: dict) -> None:
+    """Print the checks of the development data profile."""
+    for lines in profile_sections(result).values():
+        print(*lines, sep="\n")
+        print()
+
+
+def print_preprocessing(summary: PreprocessingSummary) -> None:
+    for fold in summary["folds"]:
+        print(f"\nValidation targets: {fold['start']} to {fold['end_exclusive']} (exclusive)")
+        print(
+            f"Training: {fold['training_rows']} rows through target {fold['last_training_target']}; "
+            f"validation: {fold['validation_rows']} rows, first forecast {fold['first_validation_forecast']}"
+        )
+        print(f"Observed targets held back before this block: {fold['embargoed_targets']}")
+        for label in ("local", "network"):
+            result = fold[label]
+            print(
+                f"  {label}: {result['features_out']} transformed columns; missing cells before / "
+                f"non-finite cells after: train {result['training_missing_before']} / {result['training_nonfinite_after']}, "
+                f"validation {result['validation_missing_before']} / {result['validation_nonfinite_after']}"
+            )
+            print(
+                f"    Training median PM2.5 at issuance: {result['training_pm25_median']:.1f} ug/m3; "
+                f"validation rows with unseen wind categories: {result['unseen_wind_rows']}"
+            )
+
+
+def print_validation(summary: ValidationSummary) -> None:
+    for fold in summary["folds"]:
+        print(f"\nValidation targets: {fold['start']} to {fold['end_exclusive']} (exclusive)")
+        print(
+            f"  Training: {fold['training_rows']} rows; validation: {fold['validation_rows']} rows "
+            f"({fold['common_rows']} shared with persistence)"
+        )
+        print(
+            f"  Validation MAE local: {fold['local']['mae']:.2f}; with other stations: {fold['network']['mae']:.2f}; "
+            f"change (with other stations minus local): {fold['mae_change']:+.2f} ug/m3"
+        )
+        if training := fold.get("training_mae"):
+            print(f"  Training MAE local: {training['local']:.2f}; with other stations: {training['network']:.2f} ug/m3")
+    if training := summary.get("training_mae"):
+        training_rows = sum(fold["training_rows"] for fold in summary["folds"])
+        print(f"\nPooled training MAE across {training_rows} row uses (overlapping windows, ug/m3)")
+        print(f"  Local: {training['local']:.2f}; with other stations: {training['network']:.2f}")
+    validation_rows = sum(fold["validation_rows"] for fold in summary["folds"])
+    print(f"\nAll {validation_rows} validation rows (ug/m3)")
+    for label in ("local", "network"):
+        scores = summary["overall"][label]
+        print(f"  {label}: MAE {scores['mae']:.2f}, RMSE {scores['rmse']:.2f}")
+    common = summary["common_with_persistence"]
+    print(f"\nCommon comparison on {common['rows']} rows (ug/m3)")
+    for label in ("persistence", "local", "network"):
+        scores = common[label]
+        print(f"  {label}: MAE {scores['mae']:.2f}, RMSE {scores['rmse']:.2f}")
+
+
 def holdout_count_lines(summary: dict) -> list[str]:
     """State how many test candidates have an observed target and a persistence forecast."""
     return [
         f"Test: {summary['candidates']} candidates; {summary['observed_targets']} observed targets; "
         f"{summary['missing_target_values']} missing readings and {summary['missing_target_rows']} missing rows",
         f"Cases shared with persistence: {summary['common_rows']}",
+    ]
+
+
+def print_holdout(summary: HoldoutSummary) -> None:
+    print(f"Final test target times: {summary['first_target']} to {summary['last_target']}")
+    print(
+        f"First test forecast: {summary['first_forecast']}; last training target: {summary['last_training_target']}"
+    )
+    print(f"Training: {summary['training_rows']} rows; observed labels held back: {summary['embargoed_targets']}")
+    print(*holdout_count_lines(summary), sep="\n")
+    for label in ("ridge", "boosting"):
+        scores = summary[label]
+        for sample in ("overall", "common"):
+            comparison = scores[sample]
+            local = comparison["local"]
+            network = comparison["network"]
+            print(f"  {label} ({sample}, ug/m3)")
+            print(f"    Local: MAE {local['mae']:.2f}, RMSE {local['rmse']:.2f}")
+            print(f"    With other stations: MAE {network['mae']:.2f}, RMSE {network['rmse']:.2f}")
+            print(f"    MAE change: {comparison['mae_change']:+.2f}")
+    baseline = summary["persistence"]
+    print(f"  Persistence (common, ug/m3): MAE {baseline['mae']:.2f}, RMSE {baseline['rmse']:.2f}")
+
+
+def diagnosis_lines(diagnostics: dict) -> list[str]:
+    """Count the scored test cases and the negative predictions of each model."""
+    return [
+        f"Scored {diagnostics['observed_targets']} targets and {diagnostics['common_rows']} common cases.",
+        *[f"{model}: {scores['negative']} negative predictions among scored targets."
+          for model, scores in diagnostics["overall"].items()],
     ]
 
 
@@ -189,3 +390,26 @@ def residual_autocorrelation_lines(residuals: dict) -> list[str]:
         ridge, boosting = (models[f"{family}_network"]["autocorrelation"]["mean"][lag] for family in ("ridge", "boosting"))
         lines.append(f"{str(lag) + ' h':<6} {ridge:>7.3f} {boosting:>9.3f}")
     return lines
+
+
+def print_uncertainty(summary: UncertaintySummary) -> None:
+    protocol = summary["bootstrap"]
+    print(
+        f"Paired cases: {summary['observed_targets']}; calendar days: {summary['calendar_days']}; "
+        f"cases per day: {summary['min_daily_cases']} to {summary['max_daily_cases']}"
+    )
+    for model, correlation in summary["lag_one_correlations"].items():
+        value = f"{correlation:+.2f}" if correlation is not None else "unavailable"
+        print(f"  {model}: lag-one correlation of daily paired losses {value}")
+    print(
+        f"Approximate {protocol['confidence_level']:.0%} intervals using {protocol['replicates']} resamples "
+        "per block length (change in MAE, ug/m3)"
+    )
+    for result in summary["intervals"]:
+        days = result["block_days"]
+        label = "primary" if days == protocol["block_days"] else "sensitivity"
+        print(f"  {days}-day blocks ({label})")
+        for model in ("ridge", "boosting"):
+            interval = result[model]
+            estimate = summary["mae_changes"][model]
+            print(f"    {model}: {estimate:+.2f} [{interval['lower']:+.2f}, {interval['upper']:+.2f}]")

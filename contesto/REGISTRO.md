@@ -30,6 +30,12 @@ Creato il [copione orale](../pm25-pechino/reports/discorso.md) per preparare l'i
 
 Riscritta l'apertura della relazione estesa con una sezione «Introduzione» autonoma e non numerata, che presenta il problema, l'obiettivo del confronto e il percorso del progetto in modo accessibile. Aggiunti brevi orientamenti dopo i titoli dei quattro capitoli; semplificata la formulazione iniziale della domanda di ricerca e rimossa una ripetizione sulla scelta dell'orizzonte. Rigenerato `relazione_estesa.pdf`: il sommario include l'introduzione e i controlli sul testo estratto confermano la presenza delle quattro aperture. [Relazione sorgente](../pm25-pechino/reports/report.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
 
+## 16 dicembre 2026 · ML-018
+
+Comandi registrati ed eseguiti nell'ordine dell'analisi (in particolare `tune-models` accanto alle altre prove di validazione, prima del test, e `estimate-uncertainty` subito dopo `evaluate-test`). Le stampe stanno in `console_output.py` e le usano terminale, relazioni e copione; `results.py` legge i riepiloghi in un solo modo, con i controlli sulla configurazione, al posto di letture dirette dei JSON e di importazioni dal modulo della riga di comando. Tolti l'alias `controlla-dati` e i controlli per formati di output superati. README riordinato. L'ordine dei comandi è quello logico: la ricerca degli iperparametri resta eseguita in origine dopo il test (ML-009), usando solo la validazione.
+
+Riscontri: esecuzione completa da zero in due copie pulite, codice precedente e nuovo. I 40 file di output coincidono tra loro e con quelli versionati, le stampe a terminale coincidono, i tre PDF sono uguali pagina per pagina (testo e immagine).
+
 ## 16 dicembre 2026 · ML-015
 
 Aggiunte a relazione estesa e copione: caso Dingling, miglioramento percentuale e residuo medio per fascia, autocorrelazione dei residui, riordino delle conclusioni in risposta, interpretazione, rilevanza pratica, limiti e sviluppi, con il limite sui picchi. I numeri sono stampati da `analyze-data`, `diagnose-test` e `diagnose-residuals`.

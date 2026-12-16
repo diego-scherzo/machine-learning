@@ -151,7 +151,7 @@ def analyze_development(
     raw = pd.DataFrame.from_records(records, columns=("station", "time", "pm25", *WEATHER_COLUMNS))
     observed_pm25 = raw.dropna(subset=["pm25"])
     if len(raw) != exploration["development_rows"] or len(observed_pm25) != exploration["overall"]["observed"]:
-        raise ValueError("The additional exploration disagrees with the development audit.")
+        raise ValueError("The development profile disagrees with the data quality audit.")
     missingness = quality["development_pm25_missing"]["by_station_month"]
     stations = sorted(missingness)
     months = sorted(quality["development_pm25_missing"]["by_month"])

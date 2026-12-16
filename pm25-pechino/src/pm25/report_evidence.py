@@ -1,6 +1,5 @@
 """Show traceable extracts from the files produced by the analysis."""
 
-import json
 from csv import DictReader
 from gzip import open as open_gzip
 from pathlib import Path
@@ -9,11 +8,14 @@ from statistics import median, quantiles
 from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
 from pm25.console_output import (
-    band_change_lines, holdout_count_lines, mean_station_correlation, missing_target_lines, profile_sections,
-    residual_autocorrelation_lines, station_change_lines,
+    band_change_lines, console_block, holdout_count_lines, mean_station_correlation, missing_target_lines,
+    profile_sections, residual_autocorrelation_lines, station_change_lines,
 )
 from pm25.data import STATION_ARCHIVE_NAME
-from pm25.data_checks import DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs, format_overview, format_split, format_station_hours
+from pm25.data_checks import (
+    DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs,
+    format_overview, format_split, format_station_hours,
+)
 from pm25.holdout import HoldoutSummary
 from pm25.report_details import MODEL_NAMES, number, row
 from pm25.uncertainty import read_uncertainty
@@ -22,78 +24,6 @@ from pm25.uncertainty import read_uncertainty
 def table(headings: tuple[str, ...], rows: list[tuple], *, right: bool = True) -> str:
     alignment = (":---", *("---:" if right else ":---" for _ in headings[1:]))
     return "\n".join((row(*headings), row(*alignment), *(row(*values) for values in rows)))
-
-
-def console_block(label: str, lines: list[str]) -> str:
-    """Wrap terminal output in a fenced block with a caption naming the command that prints it."""
-    return "\n".join((f"```text {label}", *lines, "```"))
-
-
-def missing_target_evidence(config: ProjectConfig) -> dict[str, str]:
-    """Prepare the printed check and the figures quoted for the missing test targets."""
-    diagnostics = json.loads((config.analysis_dir / "holdout_diagnostics.json").read_text(encoding="utf-8"))
-    observed, missing = (diagnostics["missing_targets"][label] for label in ("observed", "missing"))
-    percent = lambda share: f"{100 * share:.1f}".replace(".", ",") + "%"
-    return {
-        "evidence_missing_targets": console_block(
-            "Ore dei target mancanti (pm25 diagnose-test)", missing_target_lines(diagnostics)
-        ),
-        "missing_target_cases": number(missing["rows"]),
-        "missing_target_without_context": number(missing["rows"] - missing["with_context"]),
-        "missing_target_median": f"{missing['median']:.0f}",
-        "observed_target_median": f"{observed['median']:.0f}",
-        "missing_target_share_p90": percent(missing["share_from_p90"]),
-        "observed_target_share_p90": percent(observed["share_from_p90"]),
-        "missing_target_p90_limit": f"{diagnostics['thresholds']['p90']:.0f}",
-    }
-
-
-def followup_evidence(config: ProjectConfig) -> dict[str, str]:
-    """Prepare the station, band and residual checks quoted from the saved diagnostics."""
-    development, diagnostics, residuals = (
-        json.loads((config.analysis_dir / f"{name}_diagnostics.json").read_text(encoding="utf-8"))
-        for name in ("development", "holdout", "residual")
-    )
-    result = {
-        "evidence_test_counts": console_block(
-            "Casi del test (pm25 evaluate-test)",
-            holdout_count_lines(json.loads(config.holdout_summary.read_text(encoding="utf-8"))),
-        ),
-        "evidence_development_stations": console_block(
-            "Stazioni nello sviluppo (pm25 analyze-data)", profile_sections(development)["stations"]
-        ),
-        "evidence_station_change": console_block(
-            "Confronto per stazione (pm25 diagnose-test)", station_change_lines(diagnostics)
-        ),
-        "evidence_band_change": console_block("Confronto per fascia (pm25 diagnose-test)", band_change_lines(diagnostics)),
-        "evidence_residual_acf": console_block(
-            "Autocorrelazione dei residui (pm25 diagnose-residuals)", residual_autocorrelation_lines(residuals)
-        ),
-    }
-    stations = {group["group"]: group["metrics"] for group in diagnostics["groups"]["station"]}
-    dingling = stations["Dingling"]
-    for family in ("ridge", "boosting"):
-        local, network = dingling[f"{family}_local"], dingling[f"{family}_network"]
-        result[f"dingling_{family}_change"] = number(network["mae"] - local["mae"], signed=True)
-        result[f"dingling_{family}_bias_local"] = number(local["bias"], signed=True)
-        result[f"dingling_{family}_bias_network"] = number(network["bias"], signed=True)
-        acf = residuals["models"][f"{family}_network"]["autocorrelation"]
-        for lag in (1, 6, 24):
-            result[f"acf_{family}_{lag}"] = number(acf["mean"][lag])
-        at_six = [series[6] for series in acf["by_station"].values()]
-        result[f"acf_{family}_6_min"], result[f"acf_{family}_6_max"] = number(min(at_six)), number(max(at_six))
-        for band, group in zip(("low", "mid", "high"), diagnostics["groups"]["band"]):
-            local, network = group["metrics"][f"{family}_local"], group["metrics"][f"{family}_network"]
-            share = abs(100 * (network["mae"] - local["mae"]) / local["mae"])
-            result[f"gain_share_{family}_{band}"] = f"{share:.1f}".replace(".", ",") + "%"
-            result[f"band_bias_{family}_{band}"] = number(network["bias"], signed=True)
-    median = next(box["med"] for box in development["station_boxes"] if box["label"] == "Dingling")
-    result["dingling_median"] = f"{median:.0f}"
-    for station in ("Dingling", "Changping", "Huairou"):
-        result[f"{station.lower()}_correlation"] = number(
-            mean_station_correlation(development["station_pairs"], station)
-        )
-    return result
 
 
 def quality_evidence(summary: DataSummary) -> dict[str, str]:
@@ -174,26 +104,6 @@ def development_evidence(config: ProjectConfig, summary: DataSummary) -> str:
     ], right=False)
 
 
-def prediction_evidence(path: Path) -> str:
-    """Show one actual scored test forecast and derive its errors."""
-    with open_gzip(path, "rt", encoding="utf-8", newline="") as stream:
-        case = next((entry for entry in DictReader(stream) if entry["target_pm25"] and entry["persistence"]), None)
-    if case is None:
-        raise ValueError(f"No cases shared with persistence in {path}.")
-    truth = float(case["target_pm25"])
-    rows = []
-    for key in ("persistence", "ridge_local", "ridge_network", "boosting_local", "boosting_network"):
-        prediction = float(case[key])
-        residual = prediction - truth
-        rows.append((MODEL_NAMES[key], number(prediction), number(residual, signed=True), number(abs(residual))))
-    return (
-        f"**{case['station']}**, emissione {case['forecast_time'].replace('T', ' ')}, "
-        f"target {case['target_time'].replace('T', ' ')}. "
-        f"PM₂.₅ osservato **{number(truth)} µg/m³**.\n\n"
-        + table(("Metodo", "Previsto", "Residuo", "Errore assoluto"), rows)
-    )
-
-
 def observed_targets(path: Path, start: str) -> list[float]:
     """Read the measured targets of a saved table from the given target time onwards."""
     with open_gzip(path, "rt", encoding="utf-8", newline="") as stream:
@@ -229,6 +139,44 @@ def period_shift_rows(
     return "\n".join(rows)
 
 
+def prediction_evidence(path: Path) -> str:
+    """Show one actual scored test forecast and derive its errors."""
+    with open_gzip(path, "rt", encoding="utf-8", newline="") as stream:
+        case = next((entry for entry in DictReader(stream) if entry["target_pm25"] and entry["persistence"]), None)
+    if case is None:
+        raise ValueError(f"No cases shared with persistence in {path}.")
+    truth = float(case["target_pm25"])
+    rows = []
+    for key in ("persistence", "ridge_local", "ridge_network", "boosting_local", "boosting_network"):
+        prediction = float(case[key])
+        residual = prediction - truth
+        rows.append((MODEL_NAMES[key], number(prediction), number(residual, signed=True), number(abs(residual))))
+    return (
+        f"**{case['station']}**, emissione {case['forecast_time'].replace('T', ' ')}, "
+        f"target {case['target_time'].replace('T', ' ')}. "
+        f"PM₂.₅ osservato **{number(truth)} µg/m³**.\n\n"
+        + table(("Metodo", "Previsto", "Residuo", "Errore assoluto"), rows)
+    )
+
+
+def missing_target_evidence(diagnostics: dict) -> dict[str, str]:
+    """Prepare the printed check and the figures quoted for the missing test targets."""
+    observed, missing = (diagnostics["missing_targets"][label] for label in ("observed", "missing"))
+    percent = lambda share: f"{100 * share:.1f}".replace(".", ",") + "%"
+    return {
+        "evidence_missing_targets": console_block(
+            "Ore dei target mancanti (pm25 diagnose-test)", missing_target_lines(diagnostics)
+        ),
+        "missing_target_cases": number(missing["rows"]),
+        "missing_target_without_context": number(missing["rows"] - missing["with_context"]),
+        "missing_target_median": f"{missing['median']:.0f}",
+        "observed_target_median": f"{observed['median']:.0f}",
+        "missing_target_share_p90": percent(missing["share_from_p90"]),
+        "observed_target_share_p90": percent(observed["share_from_p90"]),
+        "missing_target_p90_limit": f"{diagnostics['thresholds']['p90']:.0f}",
+    }
+
+
 def interval_rows(config: ProjectConfig, holdout: HoldoutSummary) -> str:
     """Format the saved bootstrap intervals for every block length."""
     result = read_uncertainty(config, holdout)
@@ -246,12 +194,7 @@ def interval_rows(config: ProjectConfig, holdout: HoldoutSummary) -> str:
 
 
 def uncertainty_evidence(config: ProjectConfig, holdout: HoldoutSummary) -> str:
-    """Use the saved optional uncertainty analysis when available."""
-    if not config.uncertainty_summary.is_file():
-        return (
-            "L'analisi aggiuntiva della variabilità si riproduce con "
-            "`uv run --locked pm25 estimate-uncertainty`."
-        )
+    """Describe the saved bootstrap intervals with their settings."""
     result = read_uncertainty(config, holdout)
     settings = result["bootstrap"]
     default = next(interval for interval in result["intervals"] if interval["block_days"] == settings["block_days"])
@@ -270,3 +213,47 @@ def uncertainty_evidence(config: ProjectConfig, holdout: HoldoutSummary) -> str:
         "in µg/m³. Il file conserva anche i risultati con le altre durate di blocco provate.\n\n"
         + table(("Modello", "Δ MAE", "Limite inferiore", "Limite superiore"), rows)
     )
+
+
+def followup_evidence(development: dict, diagnostics: dict, residuals: dict, holdout: HoldoutSummary) -> dict[str, str]:
+    """Prepare the station, band and residual checks quoted from the saved diagnostics."""
+    result = {
+        "evidence_test_counts": console_block(
+            "Casi del test (pm25 evaluate-test)",
+            holdout_count_lines(holdout),
+        ),
+        "evidence_development_stations": console_block(
+            "Stazioni nello sviluppo (pm25 analyze-data)", profile_sections(development)["stations"]
+        ),
+        "evidence_station_change": console_block(
+            "Confronto per stazione (pm25 diagnose-test)", station_change_lines(diagnostics)
+        ),
+        "evidence_band_change": console_block("Confronto per fascia (pm25 diagnose-test)", band_change_lines(diagnostics)),
+        "evidence_residual_acf": console_block(
+            "Autocorrelazione dei residui (pm25 diagnose-residuals)", residual_autocorrelation_lines(residuals)
+        ),
+    }
+    stations = {group["group"]: group["metrics"] for group in diagnostics["groups"]["station"]}
+    dingling = stations["Dingling"]
+    for family in ("ridge", "boosting"):
+        local, network = dingling[f"{family}_local"], dingling[f"{family}_network"]
+        result[f"dingling_{family}_change"] = number(network["mae"] - local["mae"], signed=True)
+        result[f"dingling_{family}_bias_local"] = number(local["bias"], signed=True)
+        result[f"dingling_{family}_bias_network"] = number(network["bias"], signed=True)
+        acf = residuals["models"][f"{family}_network"]["autocorrelation"]
+        for lag in (1, 6, 24):
+            result[f"acf_{family}_{lag}"] = number(acf["mean"][lag])
+        at_six = [series[6] for series in acf["by_station"].values()]
+        result[f"acf_{family}_6_min"], result[f"acf_{family}_6_max"] = number(min(at_six)), number(max(at_six))
+        for band, group in zip(("low", "mid", "high"), diagnostics["groups"]["band"]):
+            local, network = group["metrics"][f"{family}_local"], group["metrics"][f"{family}_network"]
+            share = abs(100 * (network["mae"] - local["mae"]) / local["mae"])
+            result[f"gain_share_{family}_{band}"] = f"{share:.1f}".replace(".", ",") + "%"
+            result[f"band_bias_{family}_{band}"] = number(network["bias"], signed=True)
+    median = next(box["med"] for box in development["station_boxes"] if box["label"] == "Dingling")
+    result["dingling_median"] = f"{median:.0f}"
+    for station in ("Dingling", "Changping", "Huairou"):
+        result[f"{station.lower()}_correlation"] = number(
+            mean_station_correlation(development["station_pairs"], station)
+        )
+    return result
