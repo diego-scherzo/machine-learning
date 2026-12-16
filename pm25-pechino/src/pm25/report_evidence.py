@@ -9,7 +9,7 @@ from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
 from pm25.console_output import (
     band_change_lines, console_block, holdout_count_lines, mean_station_correlation, missing_target_lines,
-    profile_sections, residual_autocorrelation_lines, station_change_lines,
+    residual_autocorrelation_lines, station_change_lines,
 )
 from pm25.data import STATION_ARCHIVE_NAME
 from pm25.data_checks import (
@@ -29,27 +29,11 @@ def table(headings: tuple[str, ...], rows: list[tuple], *, right: bool = True) -
 def quality_evidence(summary: DataSummary) -> dict[str, str]:
     """Format the inspected source row and station coverage from the quality summary."""
     first = summary["first_row"]
-    counts = summary["missing_by_column"]["PM2.5"]
-    hours = summary["hours_by_station"]
-    dimensions = f"{number(summary['row_count'])} × {summary['column_count']}"
     return {
-        "evidence_dimensions": dimensions,
         "evidence_dev_missing": console_block(
             "Mancanti nello sviluppo (pm25 inspect-data)", format_development_missing(summary)
         ),
         "evidence_runs": console_block("Sequenze di ore mancanti (pm25 inspect-data)", format_missing_runs(summary)),
-        "evidence_quality": table(("Controllo salvato", "Esito"), [
-            ("Righe × colonne", dimensions),
-            ("Stazioni", number(summary["station_count"])),
-            ("Coppie attese e presenti", f"{number(sum(item['expected'] for item in hours.values()))} / "
-             f"{number(sum(item['observed'] for item in hours.values()))}"),
-            ("Coppie duplicate / assenti / fuori calendario", " / ".join(
-                number(sum(item[key] for item in hours.values()))
-                for key in ("duplicate_keys", "missing", "outside_calendar")
-            )),
-            ("PM₂.₅ mancante", f"{number(counts['na'])} NA, {number(counts['blank'])} vuoti "
-             f"({number(100 * counts['share'])}%)"),
-        ]),
         "evidence_split": console_block("Divisione cronologica (pm25 inspect-data)", format_split(summary)),
         "evidence_overview": console_block("Dimensioni e periodo (pm25 inspect-data)", format_overview(summary)),
         "evidence_missing_columns": console_block(
@@ -193,37 +177,12 @@ def interval_rows(config: ProjectConfig, holdout: HoldoutSummary) -> str:
     return "\n".join(rows)
 
 
-def uncertainty_evidence(config: ProjectConfig, holdout: HoldoutSummary) -> str:
-    """Describe the saved bootstrap intervals with their settings."""
-    result = read_uncertainty(config, holdout)
-    settings = result["bootstrap"]
-    default = next(interval for interval in result["intervals"] if interval["block_days"] == settings["block_days"])
-    rows = [
-        (
-            name, number(result["mae_changes"][key], signed=True),
-            number(default[key]["lower"], signed=True), number(default[key]["upper"], signed=True),
-        )
-        for name, key in (("Ridge", "ridge"), ("Boosting", "boosting"))
-    ]
-    return (
-        f"`estimate-uncertainty` salva `{config.uncertainty_summary.name}`. "
-        f"Usa {number(settings['replicates'])} repliche di blocchi di {settings['block_days']} giorni, "
-        f"ricampionando insieme gli errori appaiati per giorno e mantenendo fissi i modelli. "
-        f"La tabella riporta intervalli percentili al {number(100 * settings['confidence_level'], digits=0)}% "
-        "in µg/m³. Il file conserva anche i risultati con le altre durate di blocco provate.\n\n"
-        + table(("Modello", "Δ MAE", "Limite inferiore", "Limite superiore"), rows)
-    )
-
-
 def followup_evidence(development: dict, diagnostics: dict, residuals: dict, holdout: HoldoutSummary) -> dict[str, str]:
     """Prepare the station, band and residual checks quoted from the saved diagnostics."""
     result = {
         "evidence_test_counts": console_block(
             "Casi del test (pm25 evaluate-test)",
             holdout_count_lines(holdout),
-        ),
-        "evidence_development_stations": console_block(
-            "Stazioni nello sviluppo (pm25 analyze-data)", profile_sections(development)["stations"]
         ),
         "evidence_station_change": console_block(
             "Confronto per stazione (pm25 diagnose-test)", station_change_lines(diagnostics)

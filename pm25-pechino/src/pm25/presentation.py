@@ -1,98 +1,41 @@
 """Build the oral presentation script from Markdown and saved figures."""
 
 from argparse import ArgumentParser
-from contextlib import redirect_stdout
 from dataclasses import replace
-from io import StringIO
 from pathlib import Path
 from re import Match, sub
 from string import Template
 from tempfile import TemporaryDirectory
 
 from pm25.config import ProjectConfig, load_config
-from pm25.console_output import (
-    console_block, diagnosis_lines, exploration_headline, feature_headline, print_baseline, print_feature_summary,
-    print_holdout, print_preprocessing, print_validation, profile_sections, target_lines,
-)
-from pm25.report import format_holdout_comparison, format_validation_blocks, format_validation_comparison
+from pm25.evidence import output_blocks
 from pm25.report_details import (
-    bounds_table, format_ablation, format_group_rows, image, load_report_analysis, number, profile_evidence,
-    residual_evidence, search_evidence, training_validation_evidence,
+    bounds_table, format_ablation, image, load_report_analysis, profile_evidence, residual_evidence, search_evidence,
+    training_validation_evidence,
 )
-from pm25.report_evidence import (
-    development_evidence, followup_evidence, interval_rows, missing_target_evidence, period_shift_rows,
-    prediction_evidence, quality_evidence, table, uncertainty_evidence,
-)
+from pm25.report_evidence import interval_rows, period_shift_rows
 from pm25.report_layout import write_report_pdf
 from pm25.results import read_results
 
 
-def printed_lines(show, summary) -> list[str]:
-    """Capture what a command prints, so the script shows the same output as the terminal."""
-    buffer = StringIO()
-    with redirect_stdout(buffer):
-        show(summary)
-    return buffer.getvalue().strip("\n").split("\n")
-
-
 def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
-    """Prepare the tables and examples that accompany the oral explanations."""
+    """Prepare the output blocks, tables and figures quoted by the oral explanations."""
     results = read_results(config)
-    quality, exploration, targets, baseline, features, preprocessing, ridge, boosting, holdout = results
-    profile, diagnostics, sensitivity, search, residuals = load_report_analysis(config, holdout)
-    development = targets["development"]
-    profile_labels = {
-        "cardinality": "Valori distinti", "autocorrelation": "Autocorrelazione del PM2.5",
-        "correlations": "Correlazioni tra le feature", "extremes": "Valori estremi", "stations": "PM2.5 per stazione",
-        "wind": "Direzione del vento", "bivariate": "Casi dei grafici a densità",
-    }
+    profile, diagnostics, sensitivity, search, residuals = load_report_analysis(config, results.holdout)
+    ridge = sensitivity["ridge"][str(config.ridge_alpha)]
+    boosting = sensitivity["boosting"][str(config.boosting.max_leaf_nodes)]
     return {
-        "evidence_exploration": console_block("PM2.5 di sviluppo (pm25 explore-data)", exploration_headline(exploration)),
-        "evidence_targets": console_block("Allineamento dei target (pm25 build-targets)", target_lines(targets)),
-        "evidence_features": console_block("Ingressi condivisi (pm25 build-features)", feature_headline(features)),
-        **{
-            f"evidence_{key}": console_block(f"{profile_labels[key]} (pm25 analyze-data)", lines)
-            for key, lines in profile_sections(profile).items()
-        },
-        **quality_evidence(quality),
-        **training_validation_evidence(ridge, boosting),
+        **output_blocks(config, results, profile, diagnostics, residuals),
         **profile_evidence(profile),
-        **missing_target_evidence(diagnostics),
-        **followup_evidence(profile, diagnostics, residuals, holdout),
-        **search_evidence(search),
-        **residual_evidence(residuals, diagnostics),
-        "period_shift_rows": period_shift_rows(config, baseline, holdout, diagnostics["thresholds"]["p90"]),
-        "interval_rows": interval_rows(config, holdout),
-        "evidence_target_counts": table(("Esito dell'allineamento", "Casi"), [
-            ("Candidati nello sviluppo", number(development["candidates"])),
-            ("Misura futura disponibile", number(development["available"])),
-            ("Riga presente e misura mancante", number(development["missing_value"])),
-            ("Riga futura assente", number(development["missing_row"])),
-            ("Emissioni prima del confine con target nel test", number(targets["origins_crossing_cutoff"])),
-            ("Emissioni con target oltre il calendario", number(targets["outside_calendar"])),
-        ]),
-        "evidence_development_record": development_evidence(config, quality),
-        "evidence_baseline_rows": format_validation_blocks(baseline),
-        "evidence_baseline": console_block("Persistenza (pm25 evaluate-persistence)", printed_lines(print_baseline, baseline)),
-        "evidence_feature_summary": console_block(
-            "Ingressi e mancanti (pm25 build-features)", printed_lines(print_feature_summary, features)
-        ),
-        "evidence_preprocessing": console_block(
-            "Controllo del preprocessing (pm25 audit-preprocessing)", printed_lines(print_preprocessing, preprocessing)
-        ),
-        "evidence_ridge_validation": console_block("Ridge in validazione (pm25 evaluate-ridge)", printed_lines(print_validation, ridge)),
-        "evidence_boosting_validation": console_block(
-            "Boosting in validazione (pm25 evaluate-boosting)", printed_lines(print_validation, boosting)
-        ),
-        "evidence_diagnose": console_block("Diagnostica del test (pm25 diagnose-test)", diagnosis_lines(diagnostics)),
-        "evidence_holdout": console_block("Test finale (pm25 evaluate-test)", printed_lines(print_holdout, holdout)),
-        "evidence_validation_rows": format_validation_comparison(ridge, boosting),
+        **training_validation_evidence(results.ridge, results.boosting),
         "evidence_ablation_rows": format_ablation(ridge, boosting, sensitivity),
         "evidence_bounds_rows": bounds_table(sensitivity["nonnegative_predictions"]),
-        "evidence_test_rows": format_holdout_comparison(holdout),
-        "evidence_test_record": prediction_evidence(config.analysis_dir / "holdout_predictions.csv.gz"),
-        "evidence_band_rows": format_group_rows(diagnostics["groups"]["band"]),
-        "evidence_uncertainty": uncertainty_evidence(config, holdout),
+        **search_evidence(search),
+        "interval_rows": interval_rows(config, results.holdout),
+        "period_shift_rows": period_shift_rows(
+            config, results.baseline, results.holdout, diagnostics["thresholds"]["p90"]
+        ),
+        **residual_evidence(residuals, diagnostics),
     }
 
 

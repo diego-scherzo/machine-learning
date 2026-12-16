@@ -258,26 +258,7 @@ def period_variability_figure(models: dict, monthly: list[dict]) -> bytes:
     return save_figure(figure)
 
 
-def validation_figures(models: dict, sensitivity: dict) -> dict[str, bytes]:
-    figure = new_figure(2.65)
-    axis = figure.subplots()
-    plot_validation_changes(axis, models)
-    axis.set(xlabel="Inizio blocco di validazione", ylabel=f"Δ MAE ({UNIT})")
-    axis.legend()
-    figures = {"validation_mae_changes": save_figure(figure)}
-
-    figure = new_figure(2.75)
-    axis = figure.subplots()
-    for model, summary in models.items():
-        estimates = [summary["overall"]["local"]["mae"],
-                     sensitivity["median_only"][model]["overall"]["network"]["mae"],
-                     summary["overall"]["network"]["mae"]]
-        axis.plot(["Locale", "+ mediana", "+ mediana, IQR e conteggio"], estimates, **MODEL_STYLE[model])
-    axis.set(ylabel=f"MAE di validazione ({UNIT})")
-    axis.grid(axis="y")
-    axis.legend()
-    figures["validation_ablation"] = save_figure(figure)
-
+def sensitivity_figures(sensitivity: dict) -> dict[str, bytes]:
     figure = new_figure(3)
     for axis, family, xlabel in zip(figure.subplots(1, 2), ("ridge", "boosting"), ("Ridge · α", "Boosting · foglie")):
         runs = sorted((float(setting), result) for setting, result in sensitivity[family].items())
@@ -289,8 +270,7 @@ def validation_figures(models: dict, sensitivity: dict) -> dict[str, bytes]:
         axis.set(xlabel=xlabel, ylabel=f"MAE ({UNIT})")
         axis.grid(axis="y")
         axis.legend()
-    figures["validation_sensitivity"] = save_figure(figure)
-    return figures
+    return {"validation_sensitivity": save_figure(figure)}
 
 
 def search_figure(search: dict) -> bytes:
@@ -338,34 +318,6 @@ def holdout_figures(diagnostics: dict) -> dict[str, bytes]:
         )
         figures[f"holdout_{family}_predictions"] = save_figure(figure)
 
-    figure = new_figure(3.25)
-    for axis, (family, style) in zip(figure.subplots(1, 2, sharex=True, sharey=True), MODEL_STYLE.items(), strict=True):
-        for scope, scope_style in SCOPE_STYLE.items():
-            axis.stairs(diagnostics["residuals"]["counts"][f"{family}_{scope}"],
-                        diagnostics["residuals"]["edges"], color=style["color"], **scope_style)
-        axis.set(yscale="log", xlabel=f"Previsto − osservato ({UNIT})", title=style["label"])
-        axis.axvline(0, **REFERENCE_LINE)
-        axis.grid(axis="y")
-        axis.legend(loc="upper right")
-    figure.axes[0].set_ylabel("Frequenza (scala log)")
-    figures["holdout_residuals"] = save_figure(figure)
-
-    for group, title in (("station", "Stazione"), ("month", "Mese del target"), ("band", "Intensità osservata")):
-        rows = diagnostics["groups"][group]
-        figure = new_figure(max(2.5, .28 * len(rows) + .9))
-        axis = figure.subplots()
-        positions = np.arange(len(rows))
-        for (model, style), offset in zip(MODEL_STYLE.items(), (-.13, .13), strict=True):
-            deltas = [group_mae_change(row, model) for row in rows]
-            axis.scatter(deltas, positions + offset, s=22, **style)
-        axis.axvline(0, **REFERENCE_LINE)
-        axis.set_yticks(positions, [f"{BAND_LABELS.get(row['group'], row['group'])} (n={row['n']})" for row in rows])
-        axis.invert_yaxis()
-        axis.set(xlabel=f"Δ MAE, altre stazioni − locale ({UNIT})", title=title)
-        axis.grid(axis="x")
-        axis.legend()
-        figures[f"holdout_by_{group}"] = save_figure(figure)
-
     return figures
 
 
@@ -406,7 +358,7 @@ def render_report_figures(
         return {
             "monthly_pm25": monthly_pm25(exploration),
             **development_figures(development),
-            **validation_figures(models, sensitivity),
+            **sensitivity_figures(sensitivity),
             "hyperparameter_search": search_figure(search),
             **holdout_figures(diagnostics),
             "period_variability": period_variability_figure(models, diagnostics["groups"]["month"]),

@@ -30,6 +30,16 @@ Creato il [copione orale](../pm25-pechino/reports/discorso.md) per preparare l'i
 
 Riscritta l'apertura della relazione estesa con una sezione «Introduzione» autonoma e non numerata, che presenta il problema, l'obiettivo del confronto e il percorso del progetto in modo accessibile. Aggiunti brevi orientamenti dopo i titoli dei quattro capitoli; semplificata la formulazione iniziale della domanda di ricerca e rimossa una ripetizione sulla scelta dell'orizzonte. Rigenerato `relazione_estesa.pdf`: il sommario include l'introduzione e i controlli sul testo estratto confermano la presenza delle quattro aperture. [Relazione sorgente](../pm25-pechino/reports/report.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
 
+## 16 dicembre 2026 · ML-020
+
+**Richiesta e approvazione.** Dopo il giudizio su coerenza, ripetizioni e guida al lettore dei tre Markdown, l'utente approva la riscrittura con «vai agisci come lo rifaresti e cambia tutto».
+
+**Scelta.** Scaletta comune: domanda, dati e qualità, divisione tra sviluppo e test, target, esplorazione, persistenza e metriche, ingressi, validazione, modelli, risultati in validazione, test e diagnosi, conclusioni. Ogni tappa dice perché, che cosa si è fatto, mostra l'output una volta, lo legge e, dove serve, chiude con la scelta. La preparazione degli ingressi per Ridge sta nel capitolo dei modelli, per non rimandare a un modello non ancora presentato.
+
+**Esito.** Eliminate tabelle e figure che ripetevano un blocco di output (figure dell'estesa da 22 a 15). Il controllo sui target mancanti passa nel capitolo del test. Gli output comuni sono raccolti in `src/pm25/evidence.py`. Rimosse sei figure non più prodotte. Corretti «due frecce» (il grafico non ne aveva) e le iterazioni scelte, che coincidono con il minimo di validazione.
+
+**Riscontri.** PDF ricomposti senza logo: nessun segnaposto rimasto, figure numerate in sequenza, `ruff` pulito, file numerici in `outputs/` invariati. Il controllo automatico sull'ordine fra output e citazioni segnala solo falsi positivi nell'estesa e nel copione.
+
 ## 16 dicembre 2026 · ML-018
 
 Comandi registrati ed eseguiti nell'ordine dell'analisi (in particolare `tune-models` accanto alle altre prove di validazione, prima del test, e `estimate-uncertainty` subito dopo `evaluate-test`). Le stampe stanno in `console_output.py` e le usano terminale, relazioni e copione; `results.py` legge i riepiloghi in un solo modo, con i controlli sulla configurazione, al posto di letture dirette dei JSON e di importazioni dal modulo della riga di comando. Tolti l'alias `controlla-dati` e i controlli per formati di output superati. README riordinato. L'ordine dei comandi è quello logico: la ricerca degli iperparametri resta eseguita in origine dopo il test (ML-009), usando solo la validazione.

@@ -10,17 +10,16 @@ from tempfile import TemporaryDirectory
 from pm25.baselines import BaselineSummary
 from pm25.boosting import BoostingSummary
 from pm25.config import ProjectConfig
-from pm25.data_checks import DataSummary, DevelopmentMissingness
+from pm25.data_checks import DataSummary
+from pm25.evidence import output_blocks
 from pm25.exploration import ExplorationSummary
 from pm25.features import FeatureSummary
 from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
 from pm25.report_details import image, load_report_analysis, report_analysis, training_validation_evidence
-from pm25.report_evidence import (
-    development_evidence, followup_evidence, interval_rows, missing_target_evidence, period_shift_rows,
-    prediction_evidence, quality_evidence, uncertainty_evidence,
-)
+from pm25.report_evidence import interval_rows, period_shift_rows
 from pm25.report_layout import write_report_pdf
+from pm25.results import SavedResults
 from pm25.ridge import RidgeSummary
 from pm25.targets import TargetSummary
 from pm25.validation import ValidationSummary
@@ -32,32 +31,6 @@ def format_count(count: int) -> str:
 
 def format_share(share: float) -> str:
     return f"{share:.2%}".replace(".", ",")
-
-
-def format_missingness_highlights(summary: DevelopmentMissingness) -> str:
-    stations = summary["by_station"]
-    months = summary["by_month"]
-    joint = [
-        (f"{station}, {month}", counts)
-        for station, station_months in summary["by_station_month"].items()
-        for month, counts in station_months.items()
-    ]
-    highest_station, highest_station_counts = max(stations.items(), key=lambda item: item[1]["share"])
-    lowest_station, lowest_station_counts = min(stations.items(), key=lambda item: item[1]["share"])
-    highest_month, highest_month_counts = max(months.items(), key=lambda item: item[1]["share"])
-    highest_joint, highest_joint_counts = max(joint, key=lambda item: item[1]["share"])
-    highlights = (
-        ("Stazione, quota massima", highest_station, highest_station_counts),
-        ("Stazione, quota minima", lowest_station, lowest_station_counts),
-        ("Mese, quota massima", highest_month, highest_month_counts),
-        ("Stazione e mese, quota massima", highest_joint, highest_joint_counts),
-    )
-    return "\n".join(
-        f"| {label} | {group} | "
-        f"{format_count(counts['missing_count'])} su {format_count(counts['row_count'])} | "
-        f"{format_share(counts['share'])} |"
-        for label, group, counts in highlights
-    )
 
 
 def describe_station_associations(exploration: ExplorationSummary) -> str:
@@ -304,19 +277,15 @@ def build_report(
         _, references = report.source.read_text(encoding="utf-8").rsplit(references_title, 1)
         source_text = f"{source_text.rstrip()}\n{references_title}{references}"
     source = Template(source_text)
-    evidence = {**quality_evidence(summary), **training_validation_evidence(ridge, boosting),
-                **missing_target_evidence(diagnostics),
-                **followup_evidence(development_analysis, diagnostics, residuals, holdout)}
-    evidence.update(
-        period_shift_rows=period_shift_rows(config, baseline, holdout, analysis_values["intensity_p90_value"]),
-        interval_rows=interval_rows(config, holdout),
+    results = SavedResults(
+        summary, exploration, targets, baseline, features, preprocessing, ridge, boosting, holdout
     )
-    if edition == "extended":
-        evidence.update(
-            evidence_development_record=development_evidence(config, summary),
-            evidence_test_record=prediction_evidence(config.analysis_dir / "holdout_predictions.csv.gz"),
-            evidence_uncertainty=uncertainty_evidence(config, holdout),
-        )
+    evidence = {
+        **output_blocks(config, results, development_analysis, diagnostics, residuals),
+        **training_validation_evidence(ridge, boosting),
+        "period_shift_rows": period_shift_rows(config, baseline, holdout, analysis_values["intensity_p90_value"]),
+        "interval_rows": interval_rows(config, holdout),
+    }
     try:
         markdown = source.substitute(
             horizon_hours=config.horizon_hours,
@@ -343,7 +312,6 @@ def build_report(
             target_missing_share=format_share(target_missing["share"]),
             development_missing_count=format_count(missing_count),
             development_missing_share=format_share(development_missing["overall"]["share"]),
-            development_missing_rows=format_missingness_highlights(development_missing),
             missing_run_rows="\n".join(
                 f"| {duration} | {format_count(counts['runs'])} | {format_count(counts['hours'])} |"
                 for duration, counts in missing_runs["by_duration"].items()

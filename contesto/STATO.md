@@ -4,7 +4,7 @@ Aggiornato il 15 dicembre 2026.
 
 | Area | Stato rilevato | Riferimento |
 | --- | --- | --- |
-| Progetto | Pipeline con persistenza, Ridge e boosting. I tre PDF includono ricerca degli iperparametri, residui, confronto tra periodi (ML-009, ML-010) e profilo dei dati con ABT, autocorrelazione, correlazione tra ingressi e valori anomali (ML-012). La compatta ha 16 pagine, l'estesa 52, il copione 65. | [Metodologia e risultati](METODOLOGIA_PM25.md) · [Copione orale](../pm25-pechino/reports/discorso.pdf) · [Registro ML-007](REGISTRO.md#15-dicembre-2026--ml-007) |
+| Progetto | Pipeline con persistenza, Ridge e boosting. I tre PDF includono ricerca degli iperparametri, residui, confronto tra periodi (ML-009, ML-010) e profilo dei dati con ABT, autocorrelazione, correlazione tra ingressi e valori anomali (ML-012). I tre documenti seguono la stessa scaletta in dodici passi, con ogni risultato mostrato una sola volta (ML-020): la compatta ha 17 pagine e 8 figure, l'estesa 47 pagine e 15 figure, il copione 54 pagine. | [Metodologia e risultati](METODOLOGIA_PM25.md) · [Copione orale](../pm25-pechino/reports/discorso.pdf) · [Registro ML-007](REGISTRO.md#15-dicembre-2026--ml-007) |
 | Dispensa | Volume locale di 301 pagine, 15 capitoli e 76 sezioni, con le lezioni 16–18 nello stesso capitolo. Sorgenti e manifest disponibili per interventi puntuali. | [Mappa](MAPPA_DISPENSA.md) |
 | Studio | Progressi e dubbi personali ancora da comunicare. | Aggiornare qui dopo indicazione dell'utente. |
 | Sviluppo | Flusso locale e memoria condivisa predisposti. Valutazione per la consegna completata. Correzioni di ML-008 applicate alla relazione compatta. | [Richieste](RICHIESTE.md) · [Registro](REGISTRO.md) |
