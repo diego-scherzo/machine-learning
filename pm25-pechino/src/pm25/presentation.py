@@ -27,7 +27,7 @@ from pm25.report_details import (
 )
 from pm25.report_evidence import console_block, table
 from pm25.report_evidence import (
-    development_evidence, interval_rows, missing_target_evidence, period_shift_rows, prediction_evidence, quality_evidence, uncertainty_evidence,
+    development_evidence, followup_evidence, interval_rows, missing_target_evidence, period_shift_rows, prediction_evidence, quality_evidence, uncertainty_evidence,
 )
 from pm25.report_layout import write_report_pdf
 from pm25.targets import read_targets
@@ -80,6 +80,7 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
         **training_validation_evidence(ridge, boosting),
         **profile_evidence(profile),
         **missing_target_evidence(config),
+        **followup_evidence(config),
         **search_evidence(search),
         **residual_evidence(residuals, diagnostics),
         "period_shift_rows": period_shift_rows(config, baseline, holdout, diagnostics["thresholds"]["p90"]),

@@ -177,6 +177,8 @@ La regola dell'intervallo interquartile (IQR, cioè la distanza tra il primo e i
 
 ${evidence_stations}
 
+L'ultima colonna, «Mean r», è la media delle correlazioni di Pearson tra la stazione e ciascuna delle altre undici: più è vicina a 1, più le sue misure si muovono insieme a quelle degli altri siti.
+
 ![Boxplot delle stazioni](../outputs/analysis/figures/station_boxplots.png)
 
 **Figura 4.** Distribuzione del PM₂.₅ per stazione tramite boxplot.
@@ -319,6 +321,10 @@ Entrano infine temperatura, pressione, punto di rugiada, precipitazioni, velocit
 
 La versione di rete ha 17 colonne. Per ogni emissione prendiamo il PM₂.₅ misurato nello stesso istante nelle altre undici stazioni. La stazione che stiamo prevedendo è esclusa, perché compare già negli ingressi locali. Con i valori disponibili calcoliamo tre riepiloghi: la mediana, l'intervallo interquartile e il numero di stazioni con misura. La mediana descrive il livello centrale, l'intervallo interquartile la dispersione della metà centrale. Il conteggio indica quante misure sostengono il riepilogo.
 
+**Perché tre riepiloghi e non undici colonne.** Il modello è unico per tutte le stazioni, e le «altre undici» cambiano secondo la stazione da prevedere: una stessa colonna indicherebbe centraline diverse da un esempio all'altro. Mediana, IQR e conteggio hanno invece sempre lo stesso significato, restano calcolabili quando qualche stazione non ha la misura e aggiungono solo tre ingressi. Il prezzo è che perdiamo l'informazione su quale stazione ha misurato che cosa, per esempio quella sopravento. Non abbiamo provato le colonne separate.
+
+**Perché non gli altri inquinanti.** Il dataset contiene anche PM₁₀, SO₂, NO₂, CO e O₃. Non li usiamo perché la domanda riguarda un solo cambiamento: aggiungere il PM₂.₅ delle altre stazioni. Con più variabili il confronto sarebbe più ampio, e dovremmo aggiungerle a entrambe le configurazioni. È una scelta di perimetro e non un risultato: non abbiamo verificato se quegli inquinanti ridurrebbero l'errore.
+
 Immaginiamo che la stazione da prevedere legga 80 e che le altre osservazioni siano distribuite intorno a 40. In un secondo scenario la misura locale è sempre 80, ma le altre centraline registrano valori elevati. Il modello locale potrebbe ricevere ingressi simili. Quello di rete ha una variabile in più per distinguere i due contesti. Il senso del confronto è capire se questa distinzione migliora le previsioni quando la mettiamo alla prova.
 
 Torniamo alla riga di prima. Nei file `outputs/development_targets.csv.gz` e `outputs/development_features.csv.gz` ogni esempio ha l'ora del target avanzata di sei ore, mentre la misura locale all'emissione è tra gli ingressi. I ritardi che cadono prima dell'inizio del calendario restano vuoti. In una riga con tutte le altre stazioni osservate, la mediana di rete si basa su undici valori.
@@ -359,6 +365,8 @@ ${evidence_preprocessing}
 
 Nel primo blocco abbiamo 292.008 righe di addestramento e 17.126 target di validazione. L'ultimo target ammesso è alle 17 del 31 dicembre: il vincolo esclude 70 target osservati che sarebbero noti solo dopo la prima emissione del blocco, quindi non possiamo usarli per addestrare. La mediana della misura locale all'emissione, calcolata sull'addestramento, è 58 microgrammi per metro cubo. Se nella validazione manca questo ingresso, usiamo 58 come valore di riempimento. Le altre colonne numeriche hanno ciascuna la propria mediana.
 
+**Perché la mediana e non la media.** La mediana è il valore centrale dei dati ordinati. Pochi valori molto alti, come nei picchi di inquinamento, spostano la media ma quasi non spostano la mediana. Per questo come valore di riempimento usiamo la mediana, che rappresenta meglio un'ora tipica quando la distribuzione ha una coda lunga.
+
 Nel primo blocco le celle mancanti passano da 665 (configurazione locale) e 689 (rete) a zero, e nessun esempio viene perso: restano tutti i 17.126. Le colonne passano a 30 e 33 perché il vento diventa un insieme di indicatori 0/1. Lo stesso controllo passa in tutti e quattro i blocchi.
 
 Nel file `preprocessing.py` sono separati due passaggi: il filtro che seleziona le righe ammissibili, e il trasformatore che prepara gli ingressi per Ridge. Così si verifica che le trasformazioni siano stimate sull'addestramento e che l'errore sia calcolato sulle misure future osservate.
@@ -374,6 +382,10 @@ Una regressione lineare prevede il valore sommando una costante, l'intercetta, e
 Il primo termine serve a ricostruire bene le concentrazioni osservate. Il secondo rende costoso usare coefficienti molto grandi. Questo è utile perché ritardi e riepilogo di rete contengono in parte lo stesso segnale. In una regressione non penalizzata due coefficienti grandi di segno opposto potrebbero compensarsi nell'addestramento, producendo una soluzione sensibile a piccole variazioni degli ingressi. La penalità favorisce soluzioni con pesi più contenuti.
 
 Abbiamo usato α pari a uno come riferimento in entrambe le configurazioni. Ogni versione ha i propri coefficienti, perché viene addestrata sui propri ingressi. Ha però le stesse righe, la stessa regola temporale e la stessa penalità. Così il confronto all'interno di Ridge misura che cosa guadagniamo, o perdiamo, introducendo le tre colonne di rete. La sensibilità a valori diversi di α è discussa nella sezione 9.4.
+
+**Il compromesso tra bias e varianza.** La varianza indica quanto il modello cambierebbe se lo stimassimo su dati di addestramento diversi. Il bias è l'errore sistematico di un modello troppo vincolato. Aumentando α i coefficienti si riducono: la varianza scende e il bias cresce. Con α = 0 non c'è penalità.
+
+**Perché Ridge e non le alternative lineari.** La regressione lineare ordinaria (OLS, minimi quadrati) minimizza solo gli errori quadratici. Ridge aggiunge la penalità L2, sui quadrati dei coefficienti. Lasso usa la penalità L1, sui valori assoluti, e può portare alcuni coefficienti esattamente a zero, cioè escludere ingressi. Elastic Net combina le due. Scegliamo Ridge perché gli ingressi sono pochi, scelti da noi e correlati tra loro: vogliamo ridurre i coefficienti instabili, non selezionare variabili. Sull'errore la penalità conta però pochissimo: nella ricerca su α il MAE è quasi identico tra una penalità quasi nulla (0,01) e valori molto più grandi (fino a 100), quindi non ci aspettiamo differenze apprezzabili rispetto a OLS. OLS, Lasso ed Elastic Net non li abbiamo addestrati: la scelta è motivata dalla teoria.
 
 ### 8.2 Gradient boosting a istogrammi
 
@@ -435,7 +447,7 @@ Ogni punto corrisponde a un blocco. La linea dello zero rappresenta il caso in c
 
 ### 9.2 Dall'addestramento ai periodi successivi
 
-Fin qui abbiamo confrontato rete e configurazione locale sui dati successivi all'addestramento, cioè all'addestramento. Ora verifichiamo quanto cambia l'errore rispetto alle righe su cui il modello è stato stimato. Per ciascun blocco facciamo un solo addestramento per configurazione. Con quel modello calcoliamo il MAE prima sulle righe dell'addestramento e poi su quelle della validazione. I comandi di valutazione salvano entrambi i risultati. La colonna dell'addestramento aggrega **${training_row_uses} usi di righe**. Poiché il periodo di addestramento cresce a ogni blocco, una stessa riga può entrare in più blocchi. La validazione aggrega invece 68.816 target di periodi distinti.
+Fin qui abbiamo confrontato rete e configurazione locale sui dati successivi all'addestramento, cioè sui dati di validazione. Ora verifichiamo quanto cambia l'errore rispetto alle righe su cui il modello è stato stimato. Per ciascun blocco facciamo un solo addestramento per configurazione. Con quel modello calcoliamo il MAE prima sulle righe dell'addestramento e poi su quelle della validazione. I comandi di valutazione salvano entrambi i risultati. La colonna dell'addestramento aggrega **${training_row_uses} usi di righe**. Poiché il periodo di addestramento cresce a ogni blocco, una stessa riga può entrare in più blocchi. La validazione aggrega invece 68.816 target di periodi distinti.
 
 | Configurazione | MAE addestramento | MAE validazione | Validazione − addestramento |
 | :--- | ---: | ---: | ---: |
@@ -456,6 +468,8 @@ Per capire quale passaggio pesa di più, con `analyze-validation` abbiamo aggiun
 ${evidence_ablation_rows}
 
 La parte maggiore del guadagno, in questa sequenza, arriva già con la mediana. Il secondo scarto misura IQR e conteggio insieme, dopo la mediana. Per isolare ciascuna variabile in un ordine diverso servirebbe un altro confronto.
+
+Questo tipo di prova si chiama **studio di ablazione** (ablation study): si aggiunge o si toglie un gruppo di ingressi, tenendo fissi modello e casi, per vedere quanto contribuisce. È diverso dall'analisi di sensibilità, che tiene fissi gli ingressi e varia un iperparametro per vedere se il risultato cambia, e dall'ottimizzazione degli iperparametri, che cerca il valore con l'errore più basso.
 
 ### 9.4 Quanto dipende dalle impostazioni e dalle previsioni negative
 
@@ -619,6 +633,16 @@ La tabella lo conferma in numeri. Il residuo medio è vicino a zero, circa 0,27 
 
 Conseguenza metodologica: non usiamo test di normalità né intervalli che la presuppongono. L'incertezza la valutiamo ricampionando i giorni, come vedremo. Il MAE non richiede alcuna normalità, e per questo resta la metrica principale. Quanto all'R², vale circa 0,65 e 0,66: confronta l'errore quadratico del modello con quello di una previsione costante pari alla media. È una descrizione, non la percentuale di previsioni giuste, e il riferimento operativo del nostro esperimento resta la persistenza.
 
+### 12.4 Gli errori hanno memoria?
+
+L'**autocorrelazione dei residui** misura quanto l'errore a una certa ora somiglia all'errore di alcune ore prima nella stessa stazione; il numero di ore si chiama ritardo. Non è l'autocorrelazione del PM₂.₅ vista nell'esplorazione, che riguarda le concentrazioni: qui guardiamo gli errori che restano dopo la previsione. Per ogni stazione calcoliamo la correlazione di Pearson sulle ore in cui ci sono entrambi i residui, poi facciamo la media delle dodici stazioni.
+
+${evidence_residual_acf}
+
+A un'ora di ritardo la correlazione è alta, ${acf_ridge_1} per Ridge e ${acf_boosting_1} per il boosting. Era atteso: prevediamo a 6 ore, quindi quando facciamo una previsione non conosciamo ancora gli errori delle cinque precedenti, e un evento imprevisto colpisce più previsioni consecutive. Anche un buon modello mostrerebbe questa somiglianza fino a 5 ore.
+
+Da 6 ore di ritardo in poi l'errore precedente è già noto quando prevediamo, e una correlazione forte indicherebbe informazione non sfruttata. A 6 ore troviamo ${acf_ridge_6} e ${acf_boosting_6}, a 24 ore ${acf_ridge_24} e ${acf_boosting_24}. Sono valori piccoli: in media non resta una forte dipendenza lineare. Tra le stazioni i valori cambiano, a 6 ore da ${acf_ridge_6_min} a ${acf_ridge_6_max} per Ridge e da ${acf_boosting_6_min} a ${acf_boosting_6_max} per il boosting. Non abbiamo valutato se siano distinguibili da zero, e la correlazione non coglie i legami non lineari. È un controllo fatto sul test già visto: non cambia modelli né scelte.
+
 ## 13. Dove cambia il guadagno
 
 ### 13.1 Da una stazione all'altra
@@ -630,6 +654,16 @@ Conseguenza metodologica: non usiamo test di normalità né intervalli che la pr
 Per trovare un'eccezione alla media complessiva, guardiamo Dingling. Nel grafico il cerchio blu di Ridge cade a destra dello zero. La differenza lì è circa più 0,37 microgrammi per metro cubo. In quella stazione, quindi, la configurazione di rete peggiora leggermente il MAE di Ridge. I rombi del boosting, invece, restano a sinistra dello zero in tutti i siti osservati nel test. L'ampiezza cambia fra stazioni.
 
 Il numero di casi accanto a ogni sito serve per capire il peso di quel risultato. Nel MAE complessivo ogni previsione ha lo stesso peso. Una stazione con più target osservati contribuisce quindi di più alla media. La lettura per sito risponde alla domanda «dove si osserva il vantaggio?» e affianca il risultato aggregato, che risponde a «in media, quanto cambia l'errore sui casi disponibili?».
+
+**Il caso Dingling.** È l'unica stazione in cui Ridge peggiora con le altre stazioni (Δ MAE ${dingling_ridge_change} µg/m³), mentre il boosting migliora (${dingling_boosting_change}). Nello sviluppo ha la mediana del PM₂.₅ più bassa, ${dingling_median} µg/m³, e la correlazione media più bassa con le altre stazioni, ${dingling_correlation} (colonna «Mean r»).
+
+${evidence_development_stations}
+
+Nel test, aggiungendo le altre stazioni, il residuo medio di Ridge a Dingling passa da ${dingling_ridge_bias_local} a ${dingling_ridge_bias_network} µg/m³: il residuo è previsione meno osservazione, quindi la sovrastima media cresce.
+
+${evidence_station_change}
+
+Una possibile spiegazione è che le misure delle altre stazioni, in media più alte, spingano verso l'alto le previsioni di un sito più pulito. Per Ridge la sovrastima media cresce soprattutto nelle tre stazioni con la mediana più bassa: Dingling, Huairou e Changping. Huairou e Changping però migliorano comunque il MAE, pur avendo correlazioni simili (${huairou_correlation} e ${changping_correlation}). Queste caratteristiche quindi non bastano a spiegare il peggioramento: è un'ipotesi, non una causa dimostrata.
 
 ### 13.2 Da un periodo all'altro
 
@@ -663,6 +697,14 @@ Nel grafico la fascia da P99 in su mostra il Δ MAE più negativo per entrambi i
 
 Il boosting ha il MAE più basso sul test complessivo, mentre nella fascia alta il valore più basso è quello di Ridge con la rete. Per capire quale procedura funziona meglio dobbiamo quindi dire quale gruppo ci interessa. La fascia si assegna con il valore osservato sei ore dopo, cioè con il target. Per valutare un allarme, invece, dovremmo decidere con quali previsioni emetterlo e contare episodi rilevati, episodi mancati e falsi allarmi.
 
+Il Δ MAE in microgrammi non basta per confrontare fasce con errori molto diversi: quattro microgrammi contano di più su un errore di 30 che su uno di 150. Il **miglioramento percentuale** è il Δ MAE diviso per il MAE locale della stessa fascia. Il **residuo medio** è la media di previsione meno osservazione: positivo indica sovrastima, negativo sottostima.
+
+${evidence_band_change}
+
+Per Ridge il guadagno più grande in microgrammi è nella fascia da P99 in su, ma in percentuale è il più piccolo: ${gain_share_ridge_high}, contro ${gain_share_ridge_low} sotto P90 e ${gain_share_ridge_mid} tra P90 e P99. Per il boosting la fascia da P99 in su resta la migliore anche in percentuale: ${gain_share_boosting_high}, contro ${gain_share_boosting_low} e ${gain_share_boosting_mid}. Sono tutti miglioramenti piccoli.
+
+Il residuo medio cambia segno. Con le altre stazioni, sotto P90 i modelli sovrastimano in media (${band_bias_ridge_low} Ridge, ${band_bias_boosting_low} boosting), tra P90 e P99 sottostimano (${band_bias_ridge_mid} e ${band_bias_boosting_mid}) e da P99 in su sottostimano molto di più (${band_bias_ridge_high} e ${band_bias_boosting_high}). Le altre stazioni riducono di poco lo scarto medio, senza cambiare questo andamento. Va letto con cautela: le fasce dipendono dal valore osservato, e un modello che non riproduce tutte le oscillazioni tende per questo solo motivo a stare sopra i valori bassi e sotto quelli alti. All'emissione il valore osservato non si conosce, quindi questo segno non si può usare per correggere le previsioni.
+
 ### 13.4 Perché i picchi vengono sottostimati e che cosa implica
 
 Torniamo alla fascia da 354 in su. Qui il residuo medio, cioè previsione meno osservato, è circa meno 145,5 per Ridge e meno 151,8 per il boosting: quasi uguale al MAE della fascia. Quindi quasi tutto l'errore è una sottostima sistematica. Il boosting, migliore in media, è peggiore di Ridge proprio qui. Le cause plausibili sono due, e le dichiariamo come ipotesi non verificate. La prima è la rarità di questi casi nell'addestramento. Un albero prevede la media dei casi che cadono in una foglia e non può superare i valori che ha visto. La seconda è che fra gli ingressi non c'è nessuna informazione sull'evoluzione futura del meteo, che nei picchi conta molto: un fronte di vento o la pioggia cambiano l'accumulo.
@@ -691,7 +733,15 @@ Con blocchi di sette giorni, l'intervallo al 95 per cento del Δ MAE va da meno 
 
 ## 14. Limiti, riproducibilità e chiusura
 
-### 14.1 Entro quali condizioni vale il risultato
+### 14.1 Quanto conta il risultato in pratica
+
+Conviene distinguere tre piani. **La metrica:** nel test il MAE scende di circa 1–1,5 µg/m³ su errori di oltre 30. **L'evidenza statistica:** gli intervalli ottenuti ricampionando i giorni stanno sotto lo zero, quindi nel periodo osservato il segno del guadagno è stabile; questo non dice che il guadagno sia grande. **L'utilità operativa:** un MAE più basso non garantisce un sistema di allerta affidabile, perché i picchi restano sottostimati e non abbiamo valutato soglie di allarme.
+
+### 14.2 Associazione, capacità predittiva, causalità
+
+Concludiamo distinguendo tre affermazioni che spesso si confondono. La prima è l'associazione: le stazioni hanno concentrazioni fortemente correlate, e questo è un fatto osservato nei dati. La seconda è la capacità predittiva: conoscere le altre stazioni all'ora di emissione riduce l'errore di previsione, in validazione e nel test, e questo è ciò che il nostro esperimento misura. La terza è la causalità, e quella non l'abbiamo dimostrata. Non possiamo dire che le concentrazioni di una stazione causino quelle di un'altra, né che si tratti di trasporto di inquinanti, perché meteo e fonti comuni possono produrre lo stesso segnale. E non possiamo dire che cosa succederebbe intervenendo sulle emissioni. Inoltre il guadagno è piccolo rispetto all'errore che resta: gli intervalli sostengono il suo segno, non la sua utilità operativa.
+
+### 14.3 I limiti: entro quali condizioni vale il risultato
 
 Le conclusioni riguardano il periodo osservato, le dodici stazioni della rete, l'orizzonte di sei ore, i due modelli e il modo in cui abbiamo riassunto le altre stazioni. Per valutare un sito nuovo servirebbe tenere fuori una stazione dall'addestramento e ricostruire il confronto per quel sito. Per studiare, per esempio, un orizzonte di dodici ore, dovremmo ricostruire i target, i confini temporali e le procedure di valutazione.
 
@@ -699,23 +749,19 @@ Inoltre l'errore si calcola solo sulle ore in cui il target è osservato. Abbiam
 
 Il protocollo assume che le misure dell'ora di emissione siano disponibili in tempo reale. In un sistema vero bisognerebbe misurare il ritardo con cui arrivano i dati e ripetere la valutazione usando solo ciò che è arrivato in tempo. Un'altra distinzione riguarda la causalità. Stazioni che si muovono insieme possono condividere meteo o altri fenomeni. L'esperimento valuta se i loro dati aiutano a prevedere, all'interno di un confronto controllato di ingressi. Per attribuire un effetto fisico a una stazione o spiegare il trasporto degli inquinanti occorrerebbe un disegno diverso.
 
-### 14.2 Associazione, capacità predittiva, causalità
+Riassumiamo anche i limiti, perché li abbiamo incontrati lungo tutto il percorso. C'è un solo periodo di test, di un autunno e un inverno. La validazione non contiene autunno e inverno 2016. Nel test manca la misura futura nel 2,04 per cento dei candidati: se mancasse più spesso nei picchi, gli errori sarebbero distorti. Dalle altre stazioni non emerge questo segnale, per i casi in cui possiamo guardarlo. Non conosciamo le cause delle assenze e non possiamo assumere che siano casuali. Nei picchi l'errore resta molto grande ed è quasi tutto sottostima. Le stazioni sono le stesse in addestramento e in test, quindi non valutiamo una stazione nuova. Assumiamo che le misure all'ora di emissione siano disponibili senza ritardi. I picchi li abbiamo tenuti perché sostenuti dalle misure vicine, ma alcune misure molto alte restano senza sostegno e non sono verificate con una fonte indipendente. I ritardi sono stati scelti prima dell'analisi: l'autocorrelazione non mostra un picco a 24 ore, e non abbiamo confrontato altre combinazioni. La ricerca degli iperparametri è limitata, non c'è meteo previsto fra gli ingressi, i modelli non sono aggiornati nei sei mesi di test e gli altri inquinanti non sono stati usati. E i dati sono di Pechino fra il 2013 e il 2017.
 
-Concludiamo distinguendo tre affermazioni che spesso si confondono. La prima è l'associazione: le stazioni hanno concentrazioni fortemente correlate, e questo è un fatto osservato nei dati. La seconda è la capacità predittiva: conoscere le altre stazioni all'ora di emissione riduce l'errore di previsione, in validazione e nel test, e questo è ciò che il nostro esperimento misura. La terza è la causalità, e quella non l'abbiamo dimostrata. Non possiamo dire che le concentrazioni di una stazione causino quelle di un'altra, né che si tratti di trasporto di inquinanti, perché meteo e fonti comuni possono produrre lo stesso segnale. E non possiamo dire che cosa succederebbe intervenendo sulle emissioni. Inoltre il guadagno è piccolo rispetto all'errore che resta: gli intervalli sostengono il suo segno, non la sua utilità operativa.
-
-Riassumiamo anche i limiti, perché li abbiamo incontrati lungo tutto il percorso. C'è un solo periodo di test, di un autunno e un inverno. La validazione non contiene autunno e inverno 2016. Nel test manca la misura futura nel 2,04 per cento dei candidati: se mancasse più spesso nei picchi, gli errori sarebbero distorti. Dalle altre stazioni non emerge questo segnale, per i casi in cui possiamo guardarlo. Non conosciamo le cause delle assenze e non possiamo assumere che siano casuali. Le stazioni sono le stesse in addestramento e in test, quindi non valutiamo una stazione nuova. Assumiamo che le misure all'ora di emissione siano disponibili senza ritardi. I picchi li abbiamo tenuti perché sostenuti dalle misure vicine, ma alcune misure molto alte restano senza sostegno e non sono verificate con una fonte indipendente. I ritardi sono stati scelti prima dell'analisi: l'autocorrelazione non mostra un picco a 24 ore, e non abbiamo confrontato altre combinazioni. La ricerca degli iperparametri è limitata, non c'è meteo previsto fra gli ingressi, i modelli non sono aggiornati nei sei mesi di test e gli altri inquinanti non sono stati usati. E i dati sono di Pechino fra il 2013 e il 2017.
-
-### 14.3 Come si può ricostruire quello che abbiamo appena mostrato
+### 14.4 Come si può ricostruire quello che abbiamo appena mostrato
 
 Il progetto è scritto in Python. Abbiamo separato il caricamento dei dati, i controlli, la costruzione dei target, quella degli ingressi, la validazione e il test. Le date, i ritardi e gli iperparametri sono nel file di configurazione. Il file di lock registra l'ambiente gestito da uv. L'impronta digitale dell'archivio, cioè il suo hash, permette di verificare che i dati letti dagli script siano quelli originali.
 
 Nel codice dei target possiamo seguire l'associazione esatta fra stazione, emissione e misura futura. Nelle maschere di validazione si vede il controllo che esclude i target futuri al momento dell'addestramento. Nel test, la funzione di valutazione usa le stesse maschere per le due versioni di ciascun modello. Gli output salvati conservano i risultati e le previsioni da cui derivano le tabelle e i grafici. Se il professore ci chiede da dove viene il meno 1,51, possiamo partire dalle coppie di errori assoluti e ricalcolarne la differenza media.
 
-Rispetto alla prima stesura, la sequenza comprende altri due comandi. `tune-models` esegue la ricerca degli iperparametri sulla validazione e salva `outputs/analysis/hyperparameter_search.json`. `diagnose-residuals` calcola la diagnostica dei residui del test e salva `outputs/analysis/residual_diagnostics.json`. Gli addestramenti usano gli stessi semi, e la relazione compatta legge entrambi i file per le figure sette e nove. Anche `analyze-data` produce ora autocorrelazione, matrice di correlazione tra le feature, cardinalità e controlli sui valori estremi, tutti nello stesso file `development_diagnostics.json`.
+Rispetto alla prima stesura, la sequenza comprende altri due comandi. `tune-models` esegue la ricerca degli iperparametri sulla validazione e salva `outputs/analysis/hyperparameter_search.json`. `diagnose-residuals` calcola la diagnostica dei residui del test, compresa l'autocorrelazione, e salva `outputs/analysis/residual_diagnostics.json`. Gli addestramenti usano gli stessi semi, e la relazione compatta legge entrambi i file per le figure sette e nove. Anche `analyze-data` produce ora autocorrelazione, matrice di correlazione tra le feature, cardinalità e controlli sui valori estremi, tutti nello stesso file `development_diagnostics.json`.
 
 Se dobbiamo mostrare una sequenza di esecuzione, partiamo dal controllo dello ZIP e dal riepilogo di qualità. Mostriamo poi come i target e gli ingressi vengono costruiti sotto le regole temporali. Il passo successivo è la validazione di persistenza, Ridge e boosting. Il test produce il riepilogo generale e la diagnostica conserva i dati con cui realizziamo i grafici. L'ultimo comando legge quegli output per impaginare la relazione. Questa separazione consente di ripetere l'analisi quando cambia una scelta sperimentale e di rivedere il testo senza dover addestrare di nuovo i modelli.
 
-### 14.4 Qual è il passo successivo più vicino alla domanda
+### 14.5 Qual è il passo successivo più vicino alla domanda
 
 Se dovessimo proseguire questo lavoro, partirei dalla disponibilità all'emissione. Abbiamo visto che in validazione la mediana delle altre stazioni aggiunge gran parte del vantaggio. Prima di proporla in un'applicazione dovremmo verificare quante misure di rete sono davvero disponibili nell'ora in cui si vuole prevedere. Possiamo registrare, per ogni centralina, il tempo fra la misura e il momento in cui diventa utilizzabile. Poi ricostruiamo gli stessi ingressi rispettando quegli orari e confrontiamo di nuovo rete e locale sugli stessi esempi.
 
@@ -723,7 +769,7 @@ Possiamo anche formulare una seconda domanda, più vicina all'uso in caso di pic
 
 In entrambi gli sviluppi conserveremmo il principio su cui si regge il nostro esperimento. Prima definiamo il compito e le informazioni ammissibili. Poi applichiamo a tutti i metodi gli stessi istanti e la stessa metrica. Il risultato del progetto è interpretabile proprio perché sappiamo quale cambiamento degli ingressi stavamo misurando.
 
-### 14.5 Conclusione da pronunciare
+### 14.6 Conclusione da pronunciare
 
 Per concludere, siamo partiti da una domanda precisa. A sei ore, la conoscenza delle altre stazioni ci aiuta a prevedere il PM₂.₅ della stazione che stiamo osservando? Sul periodo di test la risposta è favorevole per entrambi i modelli. A parità di casi, il MAE scende di 1,51 microgrammi per metro cubo in Ridge e di 1,04 nel boosting. La mediana delle altre stazioni spiega gran parte del vantaggio osservato in validazione. Nel test vediamo anche che il beneficio cambia tra stazioni, mesi e livelli di concentrazione.
 

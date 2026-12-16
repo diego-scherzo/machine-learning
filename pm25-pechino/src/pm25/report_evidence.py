@@ -8,7 +8,10 @@ from statistics import median, quantiles
 
 from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
-from pm25.console_output import missing_target_lines
+from pm25.console_output import (
+    band_change_lines, mean_station_correlation, missing_target_lines, profile_sections,
+    residual_autocorrelation_lines, station_change_lines,
+)
 from pm25.data import STATION_ARCHIVE_NAME
 from pm25.data_checks import DataSummary, format_first_row, format_missing_columns, format_overview, format_station_hours
 from pm25.holdout import HoldoutSummary
@@ -43,6 +46,50 @@ def missing_target_evidence(config: ProjectConfig) -> dict[str, str]:
         "observed_target_share_p90": percent(observed["share_from_p90"]),
         "missing_target_p90_limit": f"{diagnostics['thresholds']['p90']:.0f}",
     }
+
+
+def followup_evidence(config: ProjectConfig) -> dict[str, str]:
+    """Prepare the station, band and residual checks quoted from the saved diagnostics."""
+    development, diagnostics, residuals = (
+        json.loads((config.analysis_dir / f"{name}_diagnostics.json").read_text(encoding="utf-8"))
+        for name in ("development", "holdout", "residual")
+    )
+    result = {
+        "evidence_development_stations": console_block(
+            "Stazioni nello sviluppo (pm25 analyze-data)", profile_sections(development)["stations"]
+        ),
+        "evidence_station_change": console_block(
+            "Confronto per stazione (pm25 diagnose-test)", station_change_lines(diagnostics)
+        ),
+        "evidence_band_change": console_block("Confronto per fascia (pm25 diagnose-test)", band_change_lines(diagnostics)),
+        "evidence_residual_acf": console_block(
+            "Autocorrelazione dei residui (pm25 diagnose-residuals)", residual_autocorrelation_lines(residuals)
+        ),
+    }
+    stations = {group["group"]: group["metrics"] for group in diagnostics["groups"]["station"]}
+    dingling = stations["Dingling"]
+    for family in ("ridge", "boosting"):
+        local, network = dingling[f"{family}_local"], dingling[f"{family}_network"]
+        result[f"dingling_{family}_change"] = number(network["mae"] - local["mae"], signed=True)
+        result[f"dingling_{family}_bias_local"] = number(local["bias"], signed=True)
+        result[f"dingling_{family}_bias_network"] = number(network["bias"], signed=True)
+        acf = residuals["models"][f"{family}_network"]["autocorrelation"]
+        for lag in (1, 6, 24):
+            result[f"acf_{family}_{lag}"] = number(acf["mean"][lag])
+        at_six = [series[6] for series in acf["by_station"].values()]
+        result[f"acf_{family}_6_min"], result[f"acf_{family}_6_max"] = number(min(at_six)), number(max(at_six))
+        for band, group in zip(("low", "mid", "high"), diagnostics["groups"]["band"]):
+            local, network = group["metrics"][f"{family}_local"], group["metrics"][f"{family}_network"]
+            share = abs(100 * (network["mae"] - local["mae"]) / local["mae"])
+            result[f"gain_share_{family}_{band}"] = f"{share:.1f}".replace(".", ",") + "%"
+            result[f"band_bias_{family}_{band}"] = number(network["bias"], signed=True)
+    median = next(box["med"] for box in development["station_boxes"] if box["label"] == "Dingling")
+    result["dingling_median"] = f"{median:.0f}"
+    for station in ("Dingling", "Changping", "Huairou"):
+        result[f"{station.lower()}_correlation"] = number(
+            mean_station_correlation(development["station_pairs"], station)
+        )
+    return result
 
 
 def quality_evidence(summary: DataSummary) -> dict[str, str]:

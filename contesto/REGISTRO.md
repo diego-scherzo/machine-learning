@@ -30,6 +30,16 @@ Creato il [copione orale](../pm25-pechino/reports/discorso.md) per preparare l'i
 
 Riscritta l'apertura della relazione estesa con una sezione «Introduzione» autonoma e non numerata, che presenta il problema, l'obiettivo del confronto e il percorso del progetto in modo accessibile. Aggiunti brevi orientamenti dopo i titoli dei quattro capitoli; semplificata la formulazione iniziale della domanda di ricerca e rimossa una ripetizione sulla scelta dell'orizzonte. Rigenerato `relazione_estesa.pdf`: il sommario include l'introduzione e i controlli sul testo estratto confermano la presenza delle quattro aperture. [Relazione sorgente](../pm25-pechino/reports/report.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
 
+## 16 dicembre 2026 · ML-015
+
+Aggiunte a relazione estesa e copione: caso Dingling, miglioramento percentuale e residuo medio per fascia, autocorrelazione dei residui, riordino delle conclusioni in risposta, interpretazione, rilevanza pratica, limiti e sviluppi, con il limite sui picchi. I numeri sono stampati da `analyze-data`, `diagnose-test` e `diagnose-residuals`.
+
+Riscontri: autocorrelazione dei residui media 0,87/0,85 (Ridge/boosting) a 1 ora, attesa per l'orizzonte di 6 ore, e 0,06/0,07 a 6 ore. Per Ridge il guadagno da P99 in su è il più grande in µg/m³ e il più piccolo in percentuale (2,7%). A Dingling la sovrastima media di Ridge passa da 4,30 a 12,46; lo stesso andamento c'è a Huairou e Changping, che però migliorano, quindi la spiegazione resta un'ipotesi. Predizioni salvate identiche (SHA-256) e valori precedenti dei residui invariati. Modifiche dopo la visione del test, senza riaddestramento.
+
+## 16 dicembre 2026 · ML-014
+
+Da una checklist trasmessa dall'utente entrano in relazione estesa e copione: aggregazione delle altre stazioni, esclusione degli altri inquinanti, mediana come riempimento, bias e varianza in Ridge, confronto teorico con OLS, Lasso ed Elastic Net, studio di ablazione. Scartati il confronto con altre baseline (la scelta della persistenza era già decisa) e gli esperimenti facoltativi. OLS, Lasso ed Elastic Net non sono stati addestrati. Corretta nel copione una frase errata della sezione 9.2.
+
 ## 16 dicembre 2026 · ML-013
 
 Motivo: le righe con target mancante sono escluse dall'errore, e l'errore sarebbe ottimistico se cadessero nelle ore più inquinate. Il controllo confronta, alla stessa ora del target, la mediana del PM₂.₅ misurato dalle altre stazioni (`diagnose-test`, chiave `missing_targets` di `holdout_diagnostics.json`).

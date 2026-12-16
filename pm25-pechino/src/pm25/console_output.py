@@ -50,6 +50,12 @@ def feature_headline(summary: FeatureSummary) -> list[str]:
     ]
 
 
+def mean_station_correlation(pairs: list[dict], station: str) -> float:
+    """Average the Pearson correlations between one station and each of the others."""
+    values = [pair["pearson_r"] for pair in pairs if station in (pair["station_a"], pair["station_b"])]
+    return sum(values) / len(values)
+
+
 def profile_sections(result: dict) -> dict[str, list[str]]:
     """Format each check of the development profile that analyze-data prints."""
     cardinality = ["Distinct values (missing excluded)"]
@@ -92,9 +98,10 @@ def profile_sections(result: dict) -> dict[str, list[str]]:
         "Impossible values: " + ", ".join(f"{name} {count}" for name, count in extremes["impossible"].items())
     )
 
-    stations = [f"{'Station':<16} {'Values':>7} {'Q1':>7} {'Median':>7} {'Q3':>7}"]
+    stations = [f"{'Station':<16} {'Values':>7} {'Q1':>7} {'Median':>7} {'Q3':>7} {'Mean r':>7}"]
     stations += [
-        f"{box['label']:<16} {box['n']:>7} {box['q1']:>7.1f} {box['med']:>7.1f} {box['q3']:>7.1f}"
+        f"{box['label']:<16} {box['n']:>7} {box['q1']:>7.1f} {box['med']:>7.1f} {box['q3']:>7.1f} "
+        f"{mean_station_correlation(result['station_pairs'], box['label']):>7.3f}"
         for box in result["station_boxes"]
     ]
     wind = [f"{'Wind direction':<16} {'Rows':>7}"]
@@ -125,4 +132,51 @@ def missing_target_lines(diagnostics: dict) -> list[str]:
             f"{group['mean']:>7.1f} {group['p90']:>7.1f} {group['share_from_p90']:>7.1%} "
             f"{group['share_from_p99']:>7.1%}"
         )
+    return lines
+
+
+def station_change_lines(diagnostics: dict) -> list[str]:
+    """Compare local and network errors and mean residuals station by station."""
+    lines = [
+        "Test by station: MAE change and mean residual (prediction - observation)",
+        f"{'':<15} {'---------- Ridge ----------':>28} {'-------- Boosting ---------':>28}",
+        f"{'Station':<15} {'dMAE':>8} {'bias loc':>9} {'bias net':>9} {'dMAE':>8} {'bias loc':>9} {'bias net':>9}",
+    ]
+    for group in diagnostics["groups"]["station"]:
+        values = f"{group['group']:<15}"
+        for family in ("ridge", "boosting"):
+            local, network = (group["metrics"][f"{family}_{scope}"] for scope in ("local", "network"))
+            values += f" {network['mae'] - local['mae']:>+8.2f} {local['bias']:>+9.2f} {network['bias']:>+9.2f}"
+        lines.append(values)
+    return lines
+
+
+def band_change_lines(diagnostics: dict) -> list[str]:
+    """Show absolute and relative MAE changes and mean residuals by observed concentration band."""
+    lines = [
+        "Test by observed PM2.5 band (bias = prediction - observation)",
+        f"{'Band':<12} {'Cases':>6} {'Model':<8} {'MAE loc':>8} {'MAE net':>8} {'dMAE':>6} {'dMAE%':>6} "
+        f"{'bias loc':>9} {'bias net':>9}",
+    ]
+    for group in diagnostics["groups"]["band"]:
+        for family in ("ridge", "boosting"):
+            local, network = (group["metrics"][f"{family}_{scope}"] for scope in ("local", "network"))
+            change = network["mae"] - local["mae"]
+            lines.append(
+                f"{group['group']:<12} {group['n']:>6} {family:<8} {local['mae']:>8.2f} {network['mae']:>8.2f} "
+                f"{change:>+6.2f} {change / local['mae']:>+6.1%} {local['bias']:>+9.2f} {network['bias']:>+9.2f}"
+            )
+    return lines
+
+
+def residual_autocorrelation_lines(residuals: dict) -> list[str]:
+    """List the residual autocorrelation of the network models at selected lags."""
+    models = residuals["models"]
+    lines = [
+        "Residual autocorrelation on the test, mean of the stations (network models)",
+        f"{'Lag':<6} {'Ridge':>7} {'Boosting':>9}",
+    ]
+    for lag in (1, 2, 3, 5, 6, 7, 12, 24, 48):
+        ridge, boosting = (models[f"{family}_network"]["autocorrelation"]["mean"][lag] for family in ("ridge", "boosting"))
+        lines.append(f"{str(lag) + ' h':<6} {ridge:>7.3f} {boosting:>9.3f}")
     return lines

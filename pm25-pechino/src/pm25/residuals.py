@@ -17,6 +17,7 @@ QUANTILE_LEVELS = tuple(np.round(np.concatenate((
     [0.0005, 0.001, 0.0025, 0.005, 0.01], np.linspace(0.02, 0.98, 49), [0.99, 0.995, 0.9975, 0.999, 0.9995],
 )), 5))
 DENSITY_BINS = 60
+ACF_MAX_LAG = 48
 
 
 def describe_residuals(residuals: np.ndarray) -> dict:
@@ -59,6 +60,21 @@ def residual_by_prediction(predicted: np.ndarray, residuals: np.ndarray) -> list
     ]
 
 
+def residual_autocorrelation(scored: pd.DataFrame, model: str) -> dict:
+    """Correlate each station's residuals with its own residuals a fixed number of hours earlier."""
+    wide = scored.assign(residual=scored[model] - scored["target_pm25"]).pivot(
+        index="target_time", columns="station", values="residual",
+    )
+    wide.index = pd.to_datetime(wide.index)
+    wide = wide.sort_index()
+    wide = wide.reindex(pd.date_range(wide.index.min(), wide.index.max(), freq="h"))
+    by_station = {
+        station: [float(wide[station].autocorr(lag)) for lag in range(ACF_MAX_LAG + 1)]
+        for station in wide.columns
+    }
+    return {"by_station": by_station, "mean": np.mean(list(by_station.values()), axis=0).tolist()}
+
+
 def diagnose_residuals(predictions_path: Path, holdout: HoldoutSummary) -> dict:
     with gzip.open(predictions_path, "rt", encoding="utf-8", newline="") as stream:
         table = pd.read_csv(stream)
@@ -82,6 +98,7 @@ def diagnose_residuals(predictions_path: Path, holdout: HoldoutSummary) -> dict:
                 "quantiles": quantile_plot(residuals[model]),
                 "density": density(predictions[model], residuals[model], x_edges, y_edges),
                 "by_predicted_quintile": residual_by_prediction(predictions[model], residuals[model]),
+                "autocorrelation": residual_autocorrelation(table.loc[observed], model),
             }
             for model in MODELS
         },
@@ -98,4 +115,6 @@ def read_residuals(path: Path, holdout: HoldoutSummary, predictions_path: Path) 
         or result.get("predictions_sha256") != checksum(predictions_path)
     ):
         raise ValueError(f"{path} does not match the final-test results. Rerun diagnose-residuals.")
+    if any("autocorrelation" not in details for details in result["models"].values()):
+        raise ValueError("Missing the residual autocorrelation. Run 'uv run --locked pm25 diagnose-residuals'.")
     return result

@@ -24,7 +24,10 @@ from pm25.data_checks import (
     DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs, format_overview,
     format_split, format_station_hours, read_summary, summarize_rows, write_summary,
 )
-from pm25.console_output import exploration_headline, feature_headline, missing_target_lines, profile_sections, target_lines
+from pm25.console_output import (
+    band_change_lines, exploration_headline, feature_headline, missing_target_lines, profile_sections,
+    residual_autocorrelation_lines, station_change_lines, target_lines,
+)
 from pm25.exploration import ExplorationSummary, explore_pm25, read_exploration, write_exploration
 from pm25.features import FeatureSummary, read_features, write_features
 from pm25.holdout import HoldoutSummary, build_holdout_features, evaluate_holdout, read_holdout
@@ -373,6 +376,7 @@ def main() -> None:
             write_evaluation(output, result)
             for model, details in result["models"].items():
                 print(f"{model}: residual mean {details['summary']['mean']:.3f}, sd {details['summary']['sd']:.3f}.")
+            print(*residual_autocorrelation_lines(result), sep="\n")
             print(f"Residual diagnostics written to {output}")
         elif args.command in ("evaluate-test", "estimate-uncertainty", "diagnose-test"):
             read_model_validation(config)
@@ -401,6 +405,8 @@ def main() -> None:
                 for model, scores in diagnoses["overall"].items():
                     print(f"{model}: {scores['negative']} negative predictions among scored targets.")
                 print(*missing_target_lines(diagnoses), sep="\n")
+                print(*station_change_lines(diagnoses), sep="\n")
+                print(*band_change_lines(diagnoses), sep="\n")
                 print(f"Predictions and diagnostics written to {config.analysis_dir}")
         elif args.command in ("evaluate-ridge", "evaluate-boosting"):
             features, frame = read_development(config)
