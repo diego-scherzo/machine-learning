@@ -17,7 +17,7 @@ from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
 from pm25.report_details import image, report_analysis, training_validation_evidence
 from pm25.report_evidence import (
-    development_evidence, interval_rows, period_shift_rows, prediction_evidence, quality_evidence,
+    development_evidence, interval_rows, missing_target_evidence, period_shift_rows, prediction_evidence, quality_evidence,
     uncertainty_evidence,
 )
 from pm25.report_layout import write_report_pdf
@@ -302,7 +302,8 @@ def build_report(
         _, references = report.source.read_text(encoding="utf-8").rsplit(references_title, 1)
         source_text = f"{source_text.rstrip()}\n{references_title}{references}"
     source = Template(source_text)
-    evidence = {**quality_evidence(summary), **training_validation_evidence(ridge, boosting)}
+    evidence = {**quality_evidence(summary), **training_validation_evidence(ridge, boosting),
+                **missing_target_evidence(config)}
     evidence.update(
         period_shift_rows=period_shift_rows(config, baseline, holdout, additional["intensity_p90_value"]),
         interval_rows=interval_rows(config, holdout),

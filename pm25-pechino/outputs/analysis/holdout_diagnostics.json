@@ -982,6 +982,26 @@
     "p99": 354.0,
     "training_rows": 360822
   },
+  "missing_targets": {
+    "observed": {
+      "rows": 51063,
+      "with_context": 51057,
+      "median": 62.0,
+      "mean": 93.59134888457999,
+      "p90": 225.0,
+      "share_from_p90": 0.17041737665746126,
+      "share_from_p99": 0.0273224043715847
+    },
+    "missing": {
+      "rows": 1065,
+      "with_context": 777,
+      "median": 51.0,
+      "mean": 80.87902187902188,
+      "p90": 173.0,
+      "share_from_p90": 0.0888030888030888,
+      "share_from_p99": 0.019305019305019305
+    }
+  },
   "predicted_observed": {
     "ridge_local": {
       "count": 51063,

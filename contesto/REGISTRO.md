@@ -30,6 +30,12 @@ Creato il [copione orale](../pm25-pechino/reports/discorso.md) per preparare l'i
 
 Riscritta l'apertura della relazione estesa con una sezione «Introduzione» autonoma e non numerata, che presenta il problema, l'obiettivo del confronto e il percorso del progetto in modo accessibile. Aggiunti brevi orientamenti dopo i titoli dei quattro capitoli; semplificata la formulazione iniziale della domanda di ricerca e rimossa una ripetizione sulla scelta dell'orizzonte. Rigenerato `relazione_estesa.pdf`: il sommario include l'introduzione e i controlli sul testo estratto confermano la presenza delle quattro aperture. [Relazione sorgente](../pm25-pechino/reports/report.md) · [Richieste](RICHIESTE.md#richieste-di-modifica)
 
+## 16 dicembre 2026 · ML-013
+
+Motivo: le righe con target mancante sono escluse dall'errore, e l'errore sarebbe ottimistico se cadessero nelle ore più inquinate. Il controllo confronta, alla stessa ora del target, la mediana del PM₂.₅ misurato dalle altre stazioni (`diagnose-test`, chiave `missing_targets` di `holdout_diagnostics.json`).
+
+Esito: mediana 51 µg/m³ nelle ore con target mancante contro 62 in quelle con target; quota da 179 µg/m³ in su 8,9% contro 17,0%. Non emergono indizi di buchi concentrati nelle ore inquinate. Limiti: 288 casi su 1.065 senza alcuna altra stazione; descrive l'ora, non la stazione; composizione per stazione non controllata; verifica successiva al test. Le predizioni salvate hanno lo stesso SHA-256 di prima e le altre chiavi del JSON sono invariate. Ricompilati i tre PDF senza logo. Nello stesso commit entra la riscrittura del copione chiesta dall'utente per chiarezza: termini definiti alla prima occorrenza, passaggi sui dati mancanti riformulati e difesa della persistenza come riferimento al posto di quello stagionale, che non è stato misurato.
+
 ## 15 dicembre 2026 · ML-012
 
 Su proposta del tutor e con l'approvazione dell'utente, `analyze-data` calcola ora sullo sviluppo: cardinalità di ogni variabile, autocorrelazione del PM₂.₅ per stazione da 0 a 48 ore, correlazione di Pearson tra le 16 feature numeriche della configurazione con le altre stazioni e controlli sui valori estremi. I numeri compaiono a terminale e nel file `development_diagnostics.json`, e due figure nuove (autocorrelazione, matrice) entrano nelle edizioni. Nessun modello è stato riaddestrato e il test non è stato usato. Rieseguito `analyze-data` due volte con file identici byte per byte, e i valori già presenti nel file sono invariati.

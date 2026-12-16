@@ -1,5 +1,6 @@
 """Show traceable extracts from the files produced by the analysis."""
 
+import json
 from csv import DictReader
 from gzip import open as open_gzip
 from pathlib import Path
@@ -7,6 +8,7 @@ from statistics import median, quantiles
 
 from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
+from pm25.console_output import missing_target_lines
 from pm25.data import STATION_ARCHIVE_NAME
 from pm25.data_checks import DataSummary, format_first_row, format_missing_columns, format_overview, format_station_hours
 from pm25.holdout import HoldoutSummary
@@ -22,6 +24,25 @@ def table(headings: tuple[str, ...], rows: list[tuple], *, right: bool = True) -
 def console_block(label: str, lines: list[str]) -> str:
     """Wrap terminal output in a fenced block with a caption naming the command that prints it."""
     return "\n".join((f"```text {label}", *lines, "```"))
+
+
+def missing_target_evidence(config: ProjectConfig) -> dict[str, str]:
+    """Prepare the printed check and the figures quoted for the missing test targets."""
+    diagnostics = json.loads((config.analysis_dir / "holdout_diagnostics.json").read_text(encoding="utf-8"))
+    observed, missing = (diagnostics["missing_targets"][label] for label in ("observed", "missing"))
+    percent = lambda share: f"{100 * share:.1f}".replace(".", ",") + "%"
+    return {
+        "evidence_missing_targets": console_block(
+            "Ore dei target mancanti (pm25 diagnose-test)", missing_target_lines(diagnostics)
+        ),
+        "missing_target_cases": number(missing["rows"]),
+        "missing_target_without_context": number(missing["rows"] - missing["with_context"]),
+        "missing_target_median": f"{missing['median']:.0f}",
+        "observed_target_median": f"{observed['median']:.0f}",
+        "missing_target_share_p90": percent(missing["share_from_p90"]),
+        "observed_target_share_p90": percent(observed["share_from_p90"]),
+        "missing_target_p90_limit": f"{diagnostics['thresholds']['p90']:.0f}",
+    }
 
 
 def quality_evidence(summary: DataSummary) -> dict[str, str]:

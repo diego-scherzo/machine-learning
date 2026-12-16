@@ -107,3 +107,22 @@ def profile_sections(result: dict) -> dict[str, list[str]]:
         "bivariate": pairs_line, "cardinality": cardinality, "autocorrelation": autocorrelation, "correlations": correlations,
         "extremes": extreme_lines, "stations": stations, "wind": wind,
     }
+
+
+def missing_target_lines(diagnostics: dict) -> list[str]:
+    """Describe the hours of the missing test targets through the other stations."""
+    thresholds = diagnostics["thresholds"]
+    groups = diagnostics["missing_targets"]
+    lines = [
+        "Other stations' median PM2.5 at the target hour (test, ug/m3)",
+        f"{'Target':<9} {'Rows':>7} {'Context':>8} {'Median':>7} {'Mean':>7} {'P90':>7} "
+        f"{'>=' + format(thresholds['p90'], '.0f'):>7} {'>=' + format(thresholds['p99'], '.0f'):>7}",
+    ]
+    for label in ("observed", "missing"):
+        group = groups[label]
+        lines.append(
+            f"{label:<9} {group['rows']:>7} {group['with_context']:>8} {group['median']:>7.1f} "
+            f"{group['mean']:>7.1f} {group['p90']:>7.1f} {group['share_from_p90']:>7.1%} "
+            f"{group['share_from_p99']:>7.1%}"
+        )
+    return lines

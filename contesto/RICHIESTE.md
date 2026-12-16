@@ -14,6 +14,9 @@
 | ML-010 | Relazione estesa e copione orale completi | L'utente chiede di aggiornare relazione estesa e discorso, senza limiti di lunghezza, con l'intera pipeline spiegata e i grafici commentati. [Esito](REGISTRO.md#15-dicembre-2026--ml-010) | `report.md`, `discorso.md`, `report.py`, `presentation.py` | Nessun contenuto rimosso; numeri solo da output salvati | completata |
 | ML-011 | Giustificare la scelta di due soli modelli | L'utente chiede quali altri modelli della dispensa erano applicabili e una giustificazione teorica dei due usati. [Esito](REGISTRO.md#15-dicembre-2026--ml-011) | `report.md`, `discorso.md` | Solo testo, nessun nuovo esperimento | completata |
 | ML-012 | Integrazioni sul profilo dei dati | L'utente trasmette sei modifiche proposte dal tutor (ABT, cause dei mancanti, cardinalità, valori anomali validi e non validi, autocorrelazione, matrice di correlazione) e le approva con «applica tutto». [Esito](REGISTRO.md#15-dicembre-2026--ml-012) | `analysis.py`, `analysis_figures.py`, `report_details.py`, `presentation.py`, `__main__.py`, README, tre sorgenti Markdown | Calcoli solo sui dati di sviluppo, nessun riaddestramento, nessun uso del test | completata |
+| ML-013 | Controllo sui target mancanti del test | L'utente chiede se l'esclusione crei un mismatch e approva la verifica con «vai esegui tutto», con risultato stampato nelle tre edizioni. [Esito](REGISTRO.md#16-dicembre-2026--ml-013) | `analysis.py`, `console_output.py`, `__main__.py`, moduli di relazione e copione, README, tre sorgenti Markdown | Verifica aggiunta dopo il test: nessun riaddestramento, nessun cambio di modelli o scelte, predizioni invariate | completata |
+
+ML-013, 16 dicembre 2026: l'utente approva il controllo sui target mancanti e il suo inserimento con output stampato. L'utente autorizza poi il push.
 
 ML-012, 15 dicembre 2026: l'utente approva l'applicazione di tutte e sei le integrazioni, nelle tre edizioni, e autorizza il push su GitHub.
 

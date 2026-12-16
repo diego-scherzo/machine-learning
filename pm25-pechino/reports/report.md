@@ -764,11 +764,21 @@ Per risalire dai grafici alle singole previsioni si può partire da `outputs/ana
 
 Distinguiamo tre affermazioni. **Associazione**: le stazioni hanno concentrazioni fortemente correlate, e questa è una proprietà osservata dei dati. **Capacità predittiva**: conoscere le altre stazioni all'ora di emissione riduce l'errore di previsione, in validazione e nel test, ed è ciò che questo studio misura. **Causalità**: i risultati non dimostrano che le concentrazioni di una stazione causino quelle di un'altra, né che si tratti di trasporto di inquinanti, perché meteo e fonti comuni possono produrre lo stesso segnale. Non permettono neppure di dire che cosa accadrebbe intervenendo sulle emissioni. La riduzione è inoltre piccola rispetto all'errore che resta: il segno del guadagno è sostenuto dagli intervalli, la sua utilità operativa no.
 
+### Le ore con target mancante
+
+Le ore con target mancante potrebbero essere le più inquinate, e in quel caso l'errore che riportiamo sarebbe ottimistico. Il valore mancante non lo conosciamo, ma per la stessa ora possiamo guardare la mediana del PM₂.₅ misurato dalle altre stazioni, e confrontarla con quella delle ore in cui il target c'è.
+
+${evidence_missing_targets}
+
+Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che i buchi cadano soprattutto nei momenti più inquinati.
+
+Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche le misure di tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione. È una verifica aggiunta dopo aver visto il test: non cambia modelli né scelte.
+
 ### Limiti e possibili distorsioni
 
 - **Un solo periodo di test**, di un autunno e un inverno. Il guadagno può cambiare in altri anni o stagioni.
 - **Validazione incompleta sulle stagioni**: non contiene i mesi autunnali né dicembre (sezione 3.5).
-- **Valori mancanti**: nel test manca la misura futura nel **${holdout_missing_value_share}** dei candidati. Non conosciamo le cause delle assenze e non possiamo assumere che siano casuali (sezione 1.4). Se si concentrano in condizioni particolari, per esempio durante gli episodi intensi, gli errori calcolati possono essere distorti.
+- **Valori mancanti**: nel test manca la misura futura nel **${holdout_missing_value_share}** dei candidati. Non conosciamo le cause delle assenze e non possiamo assumere che siano casuali (sezione 1.4). Se si concentrano in condizioni particolari, per esempio durante gli episodi intensi, gli errori calcolati possono essere distorti. Il controllo sulle altre stazioni non mostra questo segnale, ma non copre tutti i casi.
 - **Valori anomali**: conserviamo i picchi perché non risultano impossibili e quasi tutti sono sostenuti dalle misure vicine (sezione 1.6). Alcune misure molto alte restano senza sostegno e non sono state verificate con una fonte indipendente.
 - **Stesse stazioni** in addestramento e test: non valutiamo una stazione nuova.
 - **Disponibilità** delle misure all'ora di emissione assunta, senza ritardi di trasmissione.

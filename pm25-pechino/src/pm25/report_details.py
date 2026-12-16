@@ -344,6 +344,8 @@ def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tupl
     residuals = read_residuals(directory / "residual_diagnostics.json", holdout, predictions)
     if "nonnegative_predictions" not in sensitivity:
         raise ValueError("Missing validation bounds results. Run 'uv run --locked pm25 analyze-validation'.")
+    if "missing_targets" not in diagnostics:
+        raise ValueError("Missing the missing-target check. Run 'uv run --locked pm25 diagnose-test'.")
     if any("negative" not in scores for scores in diagnostics["overall"].values()):
         raise ValueError("Missing negative prediction counts. Run 'uv run --locked pm25 diagnose-test'.")
     return development, diagnostics, sensitivity, search, residuals

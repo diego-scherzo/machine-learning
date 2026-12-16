@@ -212,6 +212,32 @@ def paired_metrics(frame: pd.DataFrame, columns: tuple[str, ...]) -> dict:
     return {model: forecast_metrics(frame, model) for model in columns}
 
 
+def missing_target_context(predictions: pd.DataFrame, thresholds: dict[str, float]) -> dict:
+    """Compare the other stations' PM2.5 at the target hour between measured and missing test targets.
+
+    The unmeasured value stays unknown: the other stations only describe the conditions of that hour.
+    """
+    observed = predictions[OBSERVED_COLUMN]
+    wide = predictions.pivot(index="target_time", columns="station", values=OBSERVED_COLUMN)
+    context = pd.DataFrame(
+        {station: wide.drop(columns=station).median(axis=1) for station in wide.columns}
+    ).stack()
+    keys = pd.MultiIndex.from_frame(predictions[["target_time", "station"]])
+    others = pd.Series(context.reindex(keys).to_numpy(), index=predictions.index)
+    result = {}
+    for label, selected in (("observed", observed.notna()), ("missing", observed.isna())):
+        values = others[selected].dropna()
+        result[label] = {
+            "rows": int(selected.sum()), "with_context": len(values),
+            "median": float(values.median()) if len(values) else None,
+            "mean": float(values.mean()) if len(values) else None,
+            "p90": float(values.quantile(.9)) if len(values) else None,
+            "share_from_p90": float(values.ge(thresholds["p90"]).mean()) if len(values) else None,
+            "share_from_p99": float(values.ge(thresholds["p99"]).mean()) if len(values) else None,
+        }
+    return result
+
+
 def analyze_holdout(
     development: pd.DataFrame, evaluation: HoldoutEvaluation, reference: HoldoutSummary,
 ) -> dict:
@@ -268,6 +294,7 @@ def analyze_holdout(
         "observed_targets": len(observed), "common_rows": len(common),
         "overall": overall, "common": overlap, "groups": groups,
         "thresholds": {"p90": p90, "p99": p99, "training_rows": len(training)},
+        "missing_targets": missing_target_context(predictions, {"p90": p90, "p99": p99}),
         "predicted_observed": {
             model: density(observed[OBSERVED_COLUMN], observed[model], limits) for model in MODEL_COLUMNS
         },

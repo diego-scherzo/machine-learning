@@ -256,6 +256,12 @@ In risposta alla domanda iniziale, sulla rete e nel periodo osservati le misure 
 - **Modelli**: ricerca degli iperparametri limitata a α e a tre parametri del boosting, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test.
 - **Ambito**: dati di Pechino dal 2013 al 2017, non trasferibili ad altre città o anni senza una nuova verifica.
 
+**Controllo sui target mancanti.** Le ore con target mancante potrebbero essere le più inquinate, e in quel caso l'errore che riportiamo sarebbe ottimistico. Il valore mancante non lo conosciamo, ma per la stessa ora possiamo guardare la mediana del PM₂.₅ misurato dalle altre stazioni, e confrontarla con quella delle ore in cui il target c'è.
+
+${evidence_missing_targets}
+
+Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che i buchi cadano soprattutto nei momenti più inquinati. Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche le misure di tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione. È una verifica aggiunta dopo aver visto il test: non cambia modelli né scelte.
+
 I passi successivi sarebbero una valutazione su più anni, un addestramento con perdita assoluta o quantile per i picchi e una soglia di allarme valutata con mancate segnalazioni e falsi allarmi.
 
 ## 4.3 Riproducibilità
