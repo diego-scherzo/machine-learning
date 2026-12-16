@@ -465,6 +465,9 @@ def format_missing_runs(summary: DataSummary) -> list[str]:
         f"{'Duration (h)':<16} {'Runs':>7} {'Hours':>8}",
     ]
     lines += [f"{duration:<16} {counts['runs']:>7} {counts['hours']:>8}" for duration, counts in runs["by_duration"].items()]
+    long_hours = sum(runs["by_duration"][band]["hours"] for band in ("6-23", "24+"))
+    share = long_hours / runs["hours"] if runs["hours"] else 0
+    lines.append(f"Runs of at least 6 h: {long_hours} of {runs['hours']} missing hours ({share:.1%})")
     if longest := runs["longest"]:
         lines.append(
             f"Longest run: {longest['station']}, {longest['hours']} hours, "

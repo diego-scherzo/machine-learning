@@ -116,6 +116,15 @@ def profile_sections(result: dict) -> dict[str, list[str]]:
     }
 
 
+def holdout_count_lines(summary: dict) -> list[str]:
+    """State how many test candidates have an observed target and a persistence forecast."""
+    return [
+        f"Test: {summary['candidates']} candidates; {summary['observed_targets']} observed targets; "
+        f"{summary['missing_target_values']} missing readings and {summary['missing_target_rows']} missing rows",
+        f"Cases shared with persistence: {summary['common_rows']}",
+    ]
+
+
 def missing_target_lines(diagnostics: dict) -> list[str]:
     """Describe the hours of the missing test targets through the other stations."""
     thresholds = diagnostics["thresholds"]

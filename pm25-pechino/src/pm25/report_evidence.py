@@ -9,11 +9,11 @@ from statistics import median, quantiles
 from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
 from pm25.console_output import (
-    band_change_lines, mean_station_correlation, missing_target_lines, profile_sections,
+    band_change_lines, holdout_count_lines, mean_station_correlation, missing_target_lines, profile_sections,
     residual_autocorrelation_lines, station_change_lines,
 )
 from pm25.data import STATION_ARCHIVE_NAME
-from pm25.data_checks import DataSummary, format_first_row, format_missing_columns, format_overview, format_station_hours
+from pm25.data_checks import DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs, format_overview, format_split, format_station_hours
 from pm25.holdout import HoldoutSummary
 from pm25.report_details import MODEL_NAMES, number, row
 from pm25.uncertainty import read_uncertainty
@@ -55,6 +55,10 @@ def followup_evidence(config: ProjectConfig) -> dict[str, str]:
         for name in ("development", "holdout", "residual")
     )
     result = {
+        "evidence_test_counts": console_block(
+            "Casi del test (pm25 evaluate-test)",
+            holdout_count_lines(json.loads(config.holdout_summary.read_text(encoding="utf-8"))),
+        ),
         "evidence_development_stations": console_block(
             "Stazioni nello sviluppo (pm25 analyze-data)", profile_sections(development)["stations"]
         ),
@@ -100,6 +104,10 @@ def quality_evidence(summary: DataSummary) -> dict[str, str]:
     dimensions = f"{number(summary['row_count'])} × {summary['column_count']}"
     return {
         "evidence_dimensions": dimensions,
+        "evidence_dev_missing": console_block(
+            "Mancanti nello sviluppo (pm25 inspect-data)", format_development_missing(summary)
+        ),
+        "evidence_runs": console_block("Sequenze di ore mancanti (pm25 inspect-data)", format_missing_runs(summary)),
         "evidence_quality": table(("Controllo salvato", "Esito"), [
             ("Righe × colonne", dimensions),
             ("Stazioni", number(summary["station_count"])),
@@ -112,6 +120,7 @@ def quality_evidence(summary: DataSummary) -> dict[str, str]:
             ("PM₂.₅ mancante", f"{number(counts['na'])} NA, {number(counts['blank'])} vuoti "
              f"({number(100 * counts['share'])}%)"),
         ]),
+        "evidence_split": console_block("Divisione cronologica (pm25 inspect-data)", format_split(summary)),
         "evidence_overview": console_block("Dimensioni e periodo (pm25 inspect-data)", format_overview(summary)),
         "evidence_missing_columns": console_block(
             "Valori mancanti per colonna (pm25 inspect-data)", format_missing_columns(summary),

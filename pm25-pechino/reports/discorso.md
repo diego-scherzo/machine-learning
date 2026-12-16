@@ -41,7 +41,7 @@ ${evidence_overview}
 
 Il riepilogo conta **420.768 righe e 18 colonne**, cioè dodici stazioni per le ore di quattro anni.
 
-Il periodo dei dati è noto: va dal primo marzo 2013 alle 00:00 al 28 febbraio 2017 alle 23:00. Il programma costruisce quindi l'elenco di tutte le ore di quel periodo, 35.064 in tutto, e lo confronta con le ore presenti nel file di ciascuna stazione. Il numero di ore attese viene dal calendario, non dai dati.
+Il periodo dei dati è noto: va dal primo marzo 2013 alle 00:00 al 28 febbraio 2017 alle 23:00. Il programma costruisce quindi l'elenco di tutte le ore di quel periodo e lo confronta con le ore presenti nel file di ciascuna stazione. Il numero di ore attese viene dal calendario, non dai dati.
 
 Le colonne si leggono così: `Rows` è il numero di righe del file, `Expected` le ore che dovrebbero esserci, `Observed` quelle effettivamente presenti. `Dupl.keys` conta le ore che compaiono più di una volta, `Missing` quelle attese che non si trovano e `Outside` quelle presenti ma fuori dal calendario.
 
@@ -63,7 +63,7 @@ ${evidence_split}
 
 ${evidence_dev_missing}
 
-Il dataset è diviso in due periodi. Lo **sviluppo** va da marzo 2013 ad agosto 2016 e serve a capire i dati, a scegliere come trattare i mancanti, quali ingressi usare e come configurare i modelli. Il **test** va da settembre 2016 a febbraio 2017 e lo lasciamo chiuso fino alla fine. Dopo il conteggio complessivo ci siamo chiesti come fossero distribuiti i valori mancanti del PM₂.₅, cioè del target, nello sviluppo: sono 7.674 su 368.640 righe. Le altre 1.065 sono nel test.
+Il dataset è diviso in due periodi. Lo **sviluppo** va da marzo 2013 ad agosto 2016 e serve a capire i dati, a scegliere come trattare i mancanti, quali ingressi usare e come configurare i modelli. Il **test** va da settembre 2016 a febbraio 2017 e lo lasciamo chiuso fino alla fine. Dopo il conteggio complessivo ci siamo chiesti come fossero distribuiti i valori mancanti del PM₂.₅, cioè del target, nello sviluppo: sono 7.674 su 368.640 righe. Le altre sono nel test.
 
 Guardiamo solo lo sviluppo perché lo usiamo per capire i dati e per prendere le decisioni. Il test deve dire quanto bene il modello prevede dati che non ha mai visto. Se lo guardassimo mentre decidiamo, le scelte si adatterebbero al test e l'errore finale ci sembrerebbe migliore del vero. Questo errore si chiama *data leakage*, cioè informazione del futuro che entra nella costruzione del modello. Il confine tra i periodi è cronologico, perché in pratica si prevede il futuro: si impara dal passato e si valuta su un periodo successivo.
 
@@ -74,6 +74,8 @@ Guardiamo solo lo sviluppo perché lo usiamo per capire i dati e per prendere le
 Ogni riga è una stazione e ogni colonna un mese. Ogni cella divide le ore senza misura di PM₂.₅ per le ore totali di quella stazione in quel mese, quindi un colore più scuro indica una quota più alta di assenze. Così possiamo confrontare mesi di lunghezza diversa. Per esempio, ad Aotizhongxin a dicembre 2014 mancano 357 misure su 744 ore, quasi la metà. Il dato complessivo del 2,08% nasconde quindi situazioni molto più concentrate.
 
 ${evidence_runs}
+
+Nel blocco, una sequenza è un gruppo di ore consecutive senza misura nella stessa stazione. Le sequenze di almeno sei ore sono le righe 6-23 e 24+: contengono 1.675 + 2.410 = 4.085 ore su 7.674, cioè il 53 per cento delle ore senza misura.
 
 Abbiamo anche misurato quanto durano le assenze consecutive. Ad Aotizhongxin, nello stesso mese, la più lunga dura 343 ore, circa 14 giorni. Questo conta per la previsione, perché il modello usa come ingressi le misure delle ore precedenti, cioè i ritardi. Ci sono due casi:
 
@@ -86,15 +88,23 @@ Un'ora isolata non crea problemi, perché restano gli altri ritardi, il meteo e 
 
 I limiti sono due. Durante una lunga interruzione la mediana indica il livello tipico della concentrazione, non quanto è alta davvero in quel momento. E non abbiamo provato altre strategie, come riportare avanti l'ultima misura disponibile o aggiungere una colonna che segnala l'assenza: quindi non possiamo dire che la nostra sia la migliore. I dettagli del trattamento sono nella sezione 7.2.
 
-Se invece il PM₂.₅ mancante è il valore da prevedere, cioè il target, il trattamento cambia. Non lo riempiamo con una stima, perché sarebbe il dato che poi useremmo per giudicare la previsione. Procediamo così: la riga non entra nell'addestramento, perché manca la risposta da imparare; non entra nel calcolo dell'errore, perché manca il valore con cui confrontare la previsione; la contiamo a parte. Nel test sono 1.065 casi su 52.128; nella sezione 10 controlliamo in quali condizioni cadono. La stessa assenza viene quindi trattata in modo diverso a seconda che la misura sia un ingresso o il target.
+Se invece il PM₂.₅ mancante è il valore da prevedere, cioè il target, il trattamento cambia. Non lo riempiamo con una stima, perché sarebbe il dato che poi useremmo per giudicare la previsione. Procediamo così: la riga non entra nell'addestramento, perché manca la risposta da imparare; non entra nel calcolo dell'errore, perché manca il valore con cui confrontare la previsione; la contiamo a parte. Nella sezione 2.2 vediamo quanti sono nel test e in quali condizioni cadono. La stessa assenza viene quindi trattata in modo diverso a seconda che la misura sia un ingresso o il target.
 
 ### 2.2 Che cosa sappiamo delle cause delle assenze
 
 C'è una cosa che non sappiamo: perché le misure mancano. Il dataset non dice se è stato un guasto, una manutenzione o un problema di trasmissione. Quindi non conosciamo le cause.
 
-E non possiamo nemmeno dire che le assenze siano casuali, cioè che ogni misura abbia la stessa probabilità di mancare. I dati dicono il contrario: la quota cambia molto da una stazione e da un mese all'altro, come si vede nella mappa, e una parte delle assenze è fatta di ore consecutive. Il 53 per cento delle ore senza misura, cioè 4.085 ore su 7.674, fa parte di sequenze di almeno sei ore.
+E non possiamo nemmeno dire che le assenze siano casuali, cioè che ogni misura abbia la stessa probabilità di mancare. I dati dicono il contrario: la quota cambia molto da una stazione e da un mese all'altro, come si vede nella mappa, e una parte delle assenze è fatta di ore consecutive. Come mostra il blocco di output della sezione 2.1, il 53 per cento delle ore senza misura, cioè 4.085 ore su 7.674, fa parte di sequenze di almeno sei ore.
 
-Non sappiamo nemmeno se una misura manca proprio perché il valore era molto alto, per esempio perché lo strumento si ferma quando la concentrazione è altissima. Con questi dati non si può controllare, perché la misura mancante non la vediamo.
+Non sappiamo nemmeno se una misura manca proprio perché il valore era molto alto, per esempio perché lo strumento si ferma quando la concentrazione è altissima. Direttamente non si può controllare, perché la misura mancante non la vediamo. Possiamo però guardare, per la stessa ora, che cosa misuravano le altre stazioni. Lo abbiamo fatto sulle ore del test in cui manca il valore da prevedere, confrontandole con quelle in cui c'è. È un controllo aggiunto dopo la valutazione finale: non ha cambiato modelli né scelte.
+
+${evidence_missing_targets}
+
+Nel blocco, `missing` sono le ore senza target e `observed` quelle con target; `Context` conta le ore in cui almeno un'altra stazione era misurata. La soglia di ${missing_target_p90_limit} µg/m³ è il valore sotto cui cade il 90 per cento delle misure di addestramento.
+
+Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che le misure manchino soprattutto nei momenti più inquinati.
+
+Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione.
 
 Per questo non inventiamo il valore mancante del target. L'esempio resta fuori dall'addestramento e dal calcolo dell'errore. Per gli ingressi mancanti, Ridge usa la mediana e il boosting li accetta così come sono. Il limite è che misuriamo l'errore solo sulle ore in cui il valore c'è. Se i valori mancassero più spesso durante i picchi, l'errore vero potrebbe essere diverso da quello che misuriamo.
 
@@ -535,13 +545,7 @@ Durante il test aggiorniamo gli ingressi con le misure disponibili a ciascuna or
 
 Dei 52.128 candidati di test, 51.063 hanno un target osservato. Negli altri 1.065 la riga c'è, ma il PM₂.₅ futuro manca. Per confrontare con la persistenza serve anche la misura all'ora di emissione: i casi che hanno tutto sono 50.435, cioè il 98,77% dei target osservati. Il codice salva ogni previsione con stazione, ora di emissione, ora del target e valore osservato. Così possiamo ricostruire i casi usati in ciascun confronto.
 
-Sui 1.065 target mancanti abbiamo fatto un controllo in più. Le ore con target mancante potrebbero essere le più inquinate, e in quel caso l'errore che riportiamo sarebbe ottimistico. Il valore mancante non lo conosciamo, ma per la stessa ora possiamo guardare la mediana del PM₂.₅ misurato dalle altre stazioni, e confrontarla con quella delle ore in cui il target c'è.
-
-${evidence_missing_targets}
-
-Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che i buchi cadano soprattutto nei momenti più inquinati.
-
-Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche le misure di tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione. È una verifica aggiunta dopo aver visto il test: non cambia modelli né scelte.
+Sulle ore in cui il target manca abbiamo già mostrato il controllo con le altre stazioni, nella sezione 2.2.
 
 ## 11. Risposta numerica alla domanda
 
@@ -571,7 +575,7 @@ ${evidence_test_record}
 
 Per quel caso, Ridge locale sbaglia di 22,50 microgrammi per metro cubo e Ridge con la rete di 19,65. La differenza tra i due errori assoluti è circa meno 2,85. Ripetiamo il calcolo per tutti i casi e facciamo la media di queste differenze: otteniamo il Δ MAE. È lo stesso risultato che si ottiene calcolando prima i due MAE e poi sottraendoli, perché usano gli stessi casi.
 
-Nel progetto il calcolo avviene su decine di migliaia di coppie. Per studiare Dingling selezioniamo solo le coppie della stazione. Per studiare dicembre selezioniamo quelle il cui target ricade a dicembre. Per ricostruire il risultato complessivo da gruppi disgiunti, dobbiamo pesare la media di ogni gruppo con il numero di casi che contiene. Per questo un grande guadagno medio su 1.394 casi estremi può spostare meno il risultato complessivo di un guadagno modesto su decine di migliaia di ore.
+Nel progetto il calcolo avviene su decine di migliaia di coppie. Per studiare Dingling selezioniamo solo le coppie della stazione. Per studiare dicembre selezioniamo quelle il cui target ricade a dicembre. Per ricostruire il risultato complessivo da gruppi disgiunti, dobbiamo pesare la media di ogni gruppo con il numero di casi che contiene. Per questo un grande guadagno medio sui pochi casi estremi può spostare meno il risultato complessivo di un guadagno modesto su decine di migliaia di ore.
 
 Nel programma, `score_model` applica ai residui allineati le maschere, cioè i filtri che selezionano i casi osservati e quelli comuni. La diagnostica raggruppa poi le stesse previsioni già salvate. Quando mostriamo un grafico per stazione o per fascia, leggiamo gli stessi errori da un'altra angolazione: modelli e previsioni sono quelli del risultato complessivo.
 
@@ -647,6 +651,8 @@ Da 6 ore di ritardo in poi l'errore precedente è già noto quando prevediamo, e
 
 ### 13.1 Da una stazione all'altra
 
+${evidence_station_change}
+
 ![Δ MAE per stazione](../outputs/analysis/figures/holdout_by_station.png)
 
 **Figura 19.** Differenza di MAE fra rete e locale per ciascuna stazione del test.
@@ -655,13 +661,9 @@ Per trovare un'eccezione alla media complessiva, guardiamo Dingling. Nel grafico
 
 Il numero di casi accanto a ogni sito serve per capire il peso di quel risultato. Nel MAE complessivo ogni previsione ha lo stesso peso. Una stazione con più target osservati contribuisce quindi di più alla media. La lettura per sito risponde alla domanda «dove si osserva il vantaggio?» e affianca il risultato aggregato, che risponde a «in media, quanto cambia l'errore sui casi disponibili?».
 
-**Il caso Dingling.** È l'unica stazione in cui Ridge peggiora con le altre stazioni (Δ MAE ${dingling_ridge_change} µg/m³), mentre il boosting migliora (${dingling_boosting_change}). Nello sviluppo ha la mediana del PM₂.₅ più bassa, ${dingling_median} µg/m³, e la correlazione media più bassa con le altre stazioni, ${dingling_correlation} (colonna «Mean r»).
-
-${evidence_development_stations}
+**Il caso Dingling.** È l'unica stazione in cui Ridge peggiora con le altre stazioni (Δ MAE ${dingling_ridge_change} µg/m³), mentre il boosting migliora (${dingling_boosting_change}). Nello sviluppo ha la mediana del PM₂.₅ più bassa, ${dingling_median} µg/m³, e la correlazione media più bassa con le altre stazioni, ${dingling_correlation} (colonna «Mean r» del blocco delle stazioni nella sezione 4).
 
 Nel test, aggiungendo le altre stazioni, il residuo medio di Ridge a Dingling passa da ${dingling_ridge_bias_local} a ${dingling_ridge_bias_network} µg/m³: il residuo è previsione meno osservazione, quindi la sovrastima media cresce.
-
-${evidence_station_change}
 
 Una possibile spiegazione è che le misure delle altre stazioni, in media più alte, spingano verso l'alto le previsioni di un sito più pulito. Per Ridge la sovrastima media cresce soprattutto nelle tre stazioni con la mediana più bassa: Dingling, Huairou e Changping. Huairou e Changping però migliorano comunque il MAE, pur avendo correlazioni simili (${huairou_correlation} e ${changping_correlation}). Queste caratteristiche quindi non bastano a spiegare il peggioramento: è un'ipotesi, non una causa dimostrata.
 
@@ -681,6 +683,8 @@ Il grafico per mese rende più facile confrontare Ridge e boosting nello stesso 
 
 ### 13.3 Durante gli episodi con concentrazioni elevate
 
+${evidence_band_change}
+
 ![Δ MAE per fascia](../outputs/analysis/figures/holdout_by_band.png)
 
 **Figura 22.** Variazione del MAE nelle fasce definite dal PM₂.₅ osservato.
@@ -698,8 +702,6 @@ Nel grafico la fascia da P99 in su mostra il Δ MAE più negativo per entrambi i
 Il boosting ha il MAE più basso sul test complessivo, mentre nella fascia alta il valore più basso è quello di Ridge con la rete. Per capire quale procedura funziona meglio dobbiamo quindi dire quale gruppo ci interessa. La fascia si assegna con il valore osservato sei ore dopo, cioè con il target. Per valutare un allarme, invece, dovremmo decidere con quali previsioni emetterlo e contare episodi rilevati, episodi mancati e falsi allarmi.
 
 Il Δ MAE in microgrammi non basta per confrontare fasce con errori molto diversi: quattro microgrammi contano di più su un errore di 30 che su uno di 150. Il **miglioramento percentuale** è il Δ MAE diviso per il MAE locale della stessa fascia. Il **residuo medio** è la media di previsione meno osservazione: positivo indica sovrastima, negativo sottostima.
-
-${evidence_band_change}
 
 Per Ridge il guadagno più grande in microgrammi è nella fascia da P99 in su, ma in percentuale è il più piccolo: ${gain_share_ridge_high}, contro ${gain_share_ridge_low} sotto P90 e ${gain_share_ridge_mid} tra P90 e P99. Per il boosting la fascia da P99 in su resta la migliore anche in percentuale: ${gain_share_boosting_high}, contro ${gain_share_boosting_low} e ${gain_share_boosting_mid}. Sono tutti miglioramenti piccoli.
 
@@ -745,7 +747,7 @@ Concludiamo distinguendo tre affermazioni che spesso si confondono. La prima è 
 
 Le conclusioni riguardano il periodo osservato, le dodici stazioni della rete, l'orizzonte di sei ore, i due modelli e il modo in cui abbiamo riassunto le altre stazioni. Per valutare un sito nuovo servirebbe tenere fuori una stazione dall'addestramento e ricostruire il confronto per quel sito. Per studiare, per esempio, un orizzonte di dodici ore, dovremmo ricostruire i target, i confini temporali e le procedure di valutazione.
 
-Inoltre l'errore si calcola solo sulle ore in cui il target è osservato. Abbiamo mostrato che le assenze possono concentrarsi in gruppi e sequenze. Se l'assenza del target fosse più frequente in certe condizioni, l'errore osservato potrebbe rappresentare meno bene quelle condizioni. Il controllo della sezione 10 non mostra che i target mancanti cadano nelle ore più inquinate, ma non copre tutti i casi. Questa è una ragione per riportare quanti casi sono esclusi insieme agli errori, soprattutto quando si confrontano sottogruppi.
+Inoltre l'errore si calcola solo sulle ore in cui il target è osservato. Abbiamo mostrato che le assenze possono concentrarsi in gruppi e sequenze. Se l'assenza del target fosse più frequente in certe condizioni, l'errore osservato potrebbe rappresentare meno bene quelle condizioni. Il controllo della sezione 2.2 non mostra che i target mancanti cadano nelle ore più inquinate, ma non copre tutti i casi. Questa è una ragione per riportare quanti casi sono esclusi insieme agli errori, soprattutto quando si confrontano sottogruppi.
 
 Il protocollo assume che le misure dell'ora di emissione siano disponibili in tempo reale. In un sistema vero bisognerebbe misurare il ritardo con cui arrivano i dati e ripetere la valutazione usando solo ciò che è arrivato in tempo. Un'altra distinzione riguarda la causalità. Stazioni che si muovono insieme possono condividere meteo o altri fenomeni. L'esperimento valuta se i loro dati aiutano a prevedere, all'interno di un confronto controllato di ingressi. Per attribuire un effetto fisico a una stazione o spiegare il trasporto degli inquinanti occorrerebbe un disegno diverso.
 

@@ -36,6 +36,8 @@ Nel dataset [Beijing Multi-Site Air Quality](https://doi.org/10.24432/C5RK5G) og
 
 ${evidence_source_row}
 
+${evidence_overview}
+
 Il comando `uv run --locked pm25 inspect-data` verifica l'archivio e che tutti i CSV abbiano la stessa intestazione. Il riepilogo `outputs/data_quality.json` registra **${row_count} righe e ${column_count} colonne per ${station_count} stazioni**, dal ${first_timestamp} al ${last_timestamp}. Il totale dà la dimensione del dataset. Per stabilire se ciascuna misura futura è associabile a una riga univoca, controlliamo anche ogni coppia di stazione e ora. Un duplicato renderebbe ambigua la scelta del target e un'ora assente interromperebbe il calendario.
 
 Nel calendario risultano **${observed_station_hours} coppie presenti su ${expected_station_hours} attese**, con ${duplicate_station_hours} coppie duplicate, ${missing_station_hours} assenti e ${outside_station_hours} fuori calendario. Il dettaglio per sito mostra come si arriva a questo risultato. «Righe» conta i record letti e «Presenti» conta le ore attese effettivamente trovate.
@@ -45,6 +47,8 @@ ${evidence_station_hours}
 Possiamo così cercare il target per stazione e ora esatta. La copertura del calendario verifica la presenza della riga. La disponibilità del PM₂.₅ al suo interno richiede il controllo successivo. L'archivio ispezionato è `${evidence_archive}` e la sua impronta SHA-256 registrata è `${evidence_archive_digest}`.
 
 ### Valori mancanti
+
+${evidence_missing_columns}
 
 Passiamo dalle righe alle singole misure. Nel PM<sub>2.5</sub> troviamo **${target_missing_count} valori mancanti (${target_missing_share})**. Il campo `missing_by_column` distingue le marcature `NA` dai campi vuoti e usa come denominatore le righe lette. L'ora resta quindi identificabile anche quando manca la misura che serve per verificare la previsione.
 
@@ -78,6 +82,8 @@ Il target viene aggiunto da `build-targets` (sezione 1.5) e le feature da `build
 
 ## 1.3 Disegno sperimentale
 
+${evidence_split}
+
 Usiamo il periodo di sviluppo per le scelte sui dati e sui modelli. Riserviamo le misure dal **${test_start}** come target del test finale. Il campo `observation_split` del riepilogo di qualità registra quante righe del CSV cadono nei due periodi. Questo conteggio parte dall'ora della riga, mentre l'assegnazione di una previsione richiede l'ora della misura futura.
 
 | Periodo | Prima ora osservata | Ultima ora osservata | Righe |
@@ -90,6 +96,8 @@ L'ora della misura da prevedere determina il periodo a cui appartiene ciascun es
 All'interno dello sviluppo, ciascun blocco di validazione rappresenta un periodo futuro rispetto alle osservazioni usate per addestrare. I risultati di questi blocchi mostrano come si comportano le configurazioni prima del test. Il test rappresenta una verifica successiva, con gli stessi criteri di confronto e con le configurazioni già fissate. L'ordine temporale riproduce la sequenza operativa in cui si addestra sui dati disponibili e si prevedono misure future.
 
 ## 1.4 Dati mancanti nello sviluppo
+
+${evidence_dev_missing}
 
 Nello sviluppo mancano **${development_missing_count} misure su ${development_count} osservazioni (${development_missing_share})**. Questa quota può nascondere periodi con molte più assenze. Per verificare dove si concentrano, confrontiamo stazioni e mesi usando il totale delle righe di ciascun gruppo, anche nei mesi di durata diversa. In `outputs/data_quality.json`, il campo `development_pm25_missing` conserva i numeratori e i denominatori su cui si basano la tabella e la mappa.
 
@@ -107,6 +115,8 @@ La mappa mostra dove si concentrano le assenze che il totale dello sviluppo rias
 
 Due mesi con la stessa quota di assenze possono avere interruzioni molto diverse. Per distinguerle, raggruppiamo per stazione le ore adiacenti con riga presente e PM<sub>2.5</sub> mancante. Un'ora con una misura disponibile o senza alcuna riga interrompe la sequenza. Il campo `development_pm25_runs` conserva il numero di sequenze per durata e le ore che contengono.
 
+${evidence_runs}
+
 | Durata (ore) | Sequenze | Ore senza misura |
 | :--- | ---: | ---: |
 ${missing_run_rows}
@@ -121,7 +131,15 @@ Il dataset non spiega perché una misura manca. Non c'è una colonna che disting
 
 Non possiamo nemmeno assumere che le assenze siano completamente casuali (in inglese *missing completely at random*), cioè che ogni misura abbia la stessa probabilità di mancare, qualunque siano la stazione, il periodo e il livello di inquinamento. I dati vanno nella direzione opposta: la quota di PM<sub>2.5</sub> mancante cambia molto da stazione a stazione e da mese a mese (Figura 1) e una parte delle assenze forma sequenze di ore consecutive (tabella precedente). Se le assenze fossero sparse a caso, ci aspetteremmo quote simili ovunque e sequenze quasi sempre brevi.
 
-Resta ignoto se l'assenza dipenda dal valore stesso, per esempio se uno strumento si ferma più spesso quando la concentrazione è molto alta. Con questi dati non si può verificare, perché la misura mancante non la vediamo.
+Resta ignoto se l'assenza dipenda dal valore stesso, per esempio se uno strumento si ferma più spesso quando la concentrazione è molto alta. Direttamente non si può controllare, perché la misura mancante non la vediamo. Possiamo però guardare, per la stessa ora, che cosa misuravano le altre stazioni. Lo abbiamo fatto sulle ore del test in cui manca il valore da prevedere, confrontandole con quelle in cui c'è. È un controllo aggiunto dopo la valutazione finale: non ha cambiato modelli né scelte.
+
+${evidence_missing_targets}
+
+Nel blocco, `missing` sono le ore senza target e `observed` quelle con target; `Context` conta le ore in cui almeno un'altra stazione era misurata. La soglia di ${missing_target_p90_limit} µg/m³ è il valore sotto cui cade il 90 per cento delle misure di addestramento.
+
+Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che le misure manchino soprattutto nei momenti più inquinati.
+
+Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione.
 
 Per questo non inventiamo il PM<sub>2.5</sub> mancante del target: gli esempi senza target non entrano nell'addestramento né nel calcolo dell'errore (sezione 1.5). Per gli ingressi mancanti Ridge usa la mediana dell'addestramento (sezione 2.3), mentre il boosting a istogrammi di scikit-learn accetta direttamente i valori mancanti. Sono scelte pratiche e non assunzioni sulle cause. Il limite è che misuriamo l'errore soltanto sulle ore con il target disponibile: se le assenze fossero più frequenti durante gli episodi intensi, l'errore reale potrebbe essere diverso da quello misurato (capitolo 4).
 
@@ -184,6 +202,8 @@ ${tail_rows}
 ${figure_station_boxplots}
 
 **Figura 4.** Boxplot per stazione. I punti esterni ai baffi sono omessi dal disegno per rendere leggibili i quartili. Restano nel conteggio e negli istogrammi.
+
+${evidence_development_stations}
 
 | Stazione | Misure | Q1 | Mediana | Q3 | Fuori dai baffi |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -584,6 +604,8 @@ Riaddestriamo una volta ogni configurazione di Ridge e boosting, con le impostaz
 
 Tenere fissi i modelli permette di confrontare le prestazioni durante l'intero periodo con un'unica procedura di addestramento. Gli ingressi si aggiornano a ogni emissione, per esempio quando diventa disponibile la misura attuale di PM₂.₅. I coefficienti di Ridge e gli alberi del boosting provengono invece dall'addestramento precedente al test.
 
+${evidence_test_counts}
+
 Su **${holdout_candidates} candidati** osserviamo **${holdout_observed} target**. Mancano ${holdout_missing_values} misure future e ${holdout_missing_rows} righe. I modelli coprono i target osservati. Usiamo i ${holdout_common} casi (${holdout_common_share}) coperti dalla persistenza per confrontare tutti i metodi.
 
 La funzione `score_model` riceve i due vettori di residui già costruiti nello stesso ordine. `observed` seleziona le righe con target osservato e produce le colonne «tutti». `common` seleziona il sottoinsieme in cui è disponibile anche la persistenza e produce le colonne «comuni». In entrambe le chiamate, l'istruzione applica la stessa maschera ai due vettori prima di passarli a `compare_errors`. Il confronto riguarda così sempre gli stessi esempi.
@@ -680,6 +702,8 @@ La numerosità e il minimo rispondono a due domande diverse. La prima misura qua
 
 Per verificare se la riduzione del MAE è diffusa tra i siti, confrontiamo le due configurazioni all'interno di ciascuna stazione.
 
+${evidence_station_change}
+
 ${figure_holdout_by_station}
 
 **Figura 19.** Variazione del MAE per stazione. La numerosità è la stessa per i modelli confrontati all'interno di ogni gruppo.
@@ -692,13 +716,9 @@ ${holdout_station_rows}
 
 La tabella consente di quantificare questo caso. A **${ridge_worst_station}**, il Δ MAE di Ridge è **${ridge_worst_station_delta} µg/m<sup>3</sup>**. Le stazioni con più target osservati pesano di più nel MAE complessivo calcolato sui singoli casi.
 
-**Il caso Dingling.** È l'unica stazione in cui Ridge peggiora con le altre stazioni (Δ MAE ${dingling_ridge_change} µg/m³), mentre il boosting migliora (${dingling_boosting_change}). Nello sviluppo ha la mediana del PM₂.₅ più bassa, ${dingling_median} µg/m³, e la correlazione media più bassa con le altre stazioni, ${dingling_correlation} (colonna «Mean r»).
-
-${evidence_development_stations}
+**Il caso Dingling.** È l'unica stazione in cui Ridge peggiora con le altre stazioni (Δ MAE ${dingling_ridge_change} µg/m³), mentre il boosting migliora (${dingling_boosting_change}). Nello sviluppo ha la mediana del PM₂.₅ più bassa, ${dingling_median} µg/m³, e la correlazione media più bassa con le altre stazioni, ${dingling_correlation} (colonna «Mean r» del blocco nella sezione 1.6).
 
 Nel test, aggiungendo le altre stazioni, il residuo medio di Ridge a Dingling passa da ${dingling_ridge_bias_local} a ${dingling_ridge_bias_network} µg/m³: il residuo è previsione meno osservazione, quindi la sovrastima media cresce.
-
-${evidence_station_change}
 
 Una possibile spiegazione è che le misure delle altre stazioni, in media più alte, spingano verso l'alto le previsioni di un sito più pulito. Per Ridge la sovrastima media cresce soprattutto nelle tre stazioni con la mediana più bassa: Dingling, Huairou e Changping. Huairou e Changping però migliorano comunque il MAE, pur avendo correlazioni simili (${huairou_correlation} e ${changping_correlation}). Queste caratteristiche quindi non bastano a spiegare il peggioramento: è un'ipotesi, non una causa dimostrata.
 
@@ -728,6 +748,8 @@ Il Δ MAE del boosting varia da **${boosting_best_month_delta} µg/m<sup>3</sup>
 
 Separiamo i casi per concentrazione osservata per capire come si comportano i modelli negli episodi con PM₂.₅ più alto.
 
+${evidence_band_change}
+
 ${figure_holdout_by_band}
 
 **Figura 22.** Variazione del MAE per fascia di PM₂.₅ osservato. P90 = ${intensity_p90} e P99 = ${intensity_p99} µg/m³ sono stimati sui ${intensity_training} target di addestramento. Ogni punto mostra un confronto appaiato all'interno della fascia.
@@ -747,8 +769,6 @@ Le fasce vengono assegnate usando la concentrazione conosciuta dopo l'emissione.
 ### Miglioramento percentuale e residuo per fascia
 
 Il Δ MAE in microgrammi non basta per confrontare fasce con errori molto diversi: quattro microgrammi contano di più su un errore di 30 che su uno di 150. Il **miglioramento percentuale** è il Δ MAE diviso per il MAE locale della stessa fascia. Il **residuo medio** è la media di previsione meno osservazione: positivo indica sovrastima, negativo sottostima.
-
-${evidence_band_change}
 
 Per Ridge il guadagno più grande in microgrammi è nella fascia da P99 in su, ma in percentuale è il più piccolo: ${gain_share_ridge_high}, contro ${gain_share_ridge_low} sotto P90 e ${gain_share_ridge_mid} tra P90 e P99. Per il boosting la fascia da P99 in su resta la migliore anche in percentuale: ${gain_share_boosting_high}, contro ${gain_share_boosting_low} e ${gain_share_boosting_mid}. Sono tutti miglioramenti piccoli.
 
@@ -803,16 +823,6 @@ Distinguiamo tre affermazioni. **Associazione**: le stazioni hanno concentrazion
 ### Rilevanza pratica
 
 Conviene distinguere tre piani. **La metrica:** nel test il MAE scende di circa 1–1,5 µg/m³ su errori di oltre 30. **L'evidenza statistica:** gli intervalli ottenuti ricampionando i giorni stanno sotto lo zero, quindi nel periodo osservato il segno del guadagno è stabile; questo non dice che il guadagno sia grande. **L'utilità operativa:** un MAE più basso non garantisce un sistema di allerta affidabile, perché i picchi restano sottostimati e non abbiamo valutato soglie di allarme.
-
-### Le ore con target mancante
-
-Le ore con target mancante potrebbero essere le più inquinate, e in quel caso l'errore che riportiamo sarebbe ottimistico. Il valore mancante non lo conosciamo, ma per la stessa ora possiamo guardare la mediana del PM₂.₅ misurato dalle altre stazioni, e confrontarla con quella delle ore in cui il target c'è.
-
-${evidence_missing_targets}
-
-Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che i buchi cadano soprattutto nei momenti più inquinati.
-
-Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche le misure di tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione. È una verifica aggiunta dopo aver visto il test: non cambia modelli né scelte.
 
 ### Limiti e possibili distorsioni
 

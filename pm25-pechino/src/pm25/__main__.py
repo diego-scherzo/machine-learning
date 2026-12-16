@@ -25,7 +25,8 @@ from pm25.data_checks import (
     format_split, format_station_hours, read_summary, summarize_rows, write_summary,
 )
 from pm25.console_output import (
-    band_change_lines, exploration_headline, feature_headline, missing_target_lines, profile_sections,
+    band_change_lines, exploration_headline, feature_headline, holdout_count_lines, missing_target_lines,
+    profile_sections,
     residual_autocorrelation_lines, station_change_lines, target_lines,
 )
 from pm25.exploration import ExplorationSummary, explore_pm25, read_exploration, write_exploration
@@ -76,7 +77,7 @@ def print_data_summary(archive_path: Path, summary: DataSummary) -> None:
 
     runs = summary["development_pm25_runs"]
     print()
-    print(*format_missing_runs(summary)[:2 + len(runs["by_duration"])], sep="\n")
+    print(*format_missing_runs(summary)[:3 + len(runs["by_duration"])], sep="\n")
     print(f"\n{'Station':<16} {'Runs':>7} {'Hours':>8} {'Max (h)':>8}")
     for station, counts in runs["by_station"].items():
         longest = counts["longest"]
@@ -194,11 +195,7 @@ def print_holdout(summary: HoldoutSummary) -> None:
         f"First test forecast: {summary['first_forecast']}; last training target: {summary['last_training_target']}"
     )
     print(f"Training: {summary['training_rows']} rows; observed labels held back: {summary['embargoed_targets']}")
-    print(
-        f"Test: {summary['candidates']} candidates; {summary['observed_targets']} observed targets; "
-        f"{summary['missing_target_values']} missing readings and {summary['missing_target_rows']} missing rows"
-    )
-    print(f"Cases shared with persistence: {summary['common_rows']}")
+    print(*holdout_count_lines(summary), sep="\n")
     for label in ("ridge", "boosting"):
         scores = summary[label]
         for sample in ("overall", "common"):

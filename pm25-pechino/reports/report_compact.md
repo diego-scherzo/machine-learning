@@ -6,6 +6,12 @@ Si tratta di una **regressione supervisionata su serie temporali**: il modello r
 
 Nel dataset [Beijing Multi-Site Air Quality](https://doi.org/10.24432/C5RK5G) ogni riga identifica una stazione e un'ora. Per associare in modo univoco la misura futura ci serve una riga per ciascuna coppia. Il controllo sull'archivio trova tutte le coppie attese nelle **${station_count} stazioni**, senza duplicati. La presenza di una riga lascia comunque aperta la disponibilità della misura al suo interno, che contiamo a parte.
 
+${evidence_overview}
+
+${evidence_missing_columns}
+
+${evidence_dev_missing}
+
 | Controllo | Esito |
 | :--- | ---: |
 | Righe × colonne lette | ${evidence_dimensions} |
@@ -21,9 +27,23 @@ ${figure_station_missingness}
 
 **Figura 1.** Quota di misure di PM₂.₅ mancanti per stazione e mese di sviluppo. Ogni quota usa le righe della propria combinazione di stazione e mese.
 
+${evidence_runs}
+
 ${missing_run_findings} Le assenze consecutive possono rendere indisponibili più ritardi locali nello stesso esempio.
 
-**Cause delle assenze.** Il dataset non indica perché una misura manca, quindi non ne conosciamo le cause. Non possiamo assumere che le assenze siano completamente casuali: la quota cambia molto tra stazioni e mesi (Figura 1) e una parte forma sequenze di ore consecutive. Resta ignoto se l'assenza dipenda dal valore stesso, per esempio da un fermo dello strumento quando la concentrazione è molto alta. Non inventiamo il target mancante: gli esempi senza target sono esclusi dall'addestramento e dal calcolo dell'errore. Per gli ingressi mancanti Ridge usa la mediana dell'addestramento e il boosting accetta direttamente i valori mancanti. Gli errori sono quindi misurati sulle sole ore con target disponibile.
+**Cause delle assenze.** Il dataset non indica perché una misura manca, quindi non ne conosciamo le cause. Non possiamo assumere che le assenze siano completamente casuali: la quota cambia molto tra stazioni e mesi (Figura 1) e una parte forma sequenze di ore consecutive. Resta ignoto se l'assenza dipenda dal valore stesso, per esempio da un fermo dello strumento quando la concentrazione è molto alta.
+
+Direttamente non si può controllare, perché la misura mancante non la vediamo. Possiamo però guardare, per la stessa ora, che cosa misuravano le altre stazioni. Lo abbiamo fatto sulle ore del test in cui manca il valore da prevedere, confrontandole con quelle in cui c'è. È un controllo aggiunto dopo la valutazione finale: non ha cambiato modelli né scelte.
+
+${evidence_missing_targets}
+
+Nel blocco, `missing` sono le ore senza target e `observed` quelle con target; `Context` conta le ore in cui almeno un'altra stazione era misurata. La soglia di ${missing_target_p90_limit} µg/m³ è il valore sotto cui cade il 90 per cento delle misure di addestramento.
+
+Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che le misure manchino soprattutto nei momenti più inquinati.
+
+Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione.
+
+Non inventiamo il target mancante: gli esempi senza target sono esclusi dall'addestramento e dal calcolo dell'errore. Per gli ingressi mancanti Ridge usa la mediana dell'addestramento e il boosting accetta direttamente i valori mancanti. Gli errori sono quindi misurati sulle sole ore con target disponibile.
 
 **Tabella di analisi.** I modelli non leggono le righe dei CSV ma una **Analytics Base Table (ABT)**: una riga per esempio, cioè per stazione e ora di emissione <i>t</i>, con le colonne di identificazione (stazione, ora di emissione e ora del target), il **target** (il PM₂.₅ della stessa stazione a <i>t</i> + ${horizon_hours}) e le **feature**: ${local_feature_count} per la configurazione locale (4 di calendario, 4 ritardi del PM₂.₅ e 6 meteorologiche) e ${network_feature_count} con le altre stazioni (più 3 di rete). Nello sviluppo la ABT ha ${feature_rows} righe, ${targets_available} con il target disponibile. È un file derivato e i CSV originali restano invariati.
 
@@ -64,6 +84,8 @@ Questa ridondanza si chiama multicollinearità: in un modello lineare rende inst
 # 2. Protocollo e modelli
 
 ## 2.1 Target e separazione temporale
+
+${evidence_split}
 
 Per una previsione emessa all'ora <i>t</i> cerchiamo il PM₂.₅ della stessa stazione esattamente **${horizon_hours} ore dopo**. Distinguiamo **${target_candidates} candidati nello sviluppo** e **${targets_available} target osservati**. Solo questi ultimi hanno una misura con cui confrontare una previsione.
 
@@ -158,6 +180,8 @@ La combinazione migliore riduce il MAE di validazione di **${search_gain_network
 Il test copre i target dal **${holdout_first_target}** al **${holdout_last_target}**.
 
 La prima emissione è del **${holdout_first_forecast}**, mentre l'ultimo target usato per addestrare è del **${holdout_last_training_target}**. Addestriamo una volta ogni configurazione su **${holdout_training_rows} esempi** e teniamo fuori **${holdout_embargoed_targets} target osservati** a ridosso del confine. Durante il test i modelli restano fissi.
+
+${evidence_test_counts}
 
 Su **${holdout_candidates} candidati**, **${holdout_observed}** hanno target osservato. Mancano ${holdout_missing_values} misure future e ${holdout_missing_rows} righe. Il guadagno della rete si legge su tutti i target osservati (**${holdout_ridge_mae_change} µg/m³ per Ridge** e **${holdout_boosting_mae_change} µg/m³ per il boosting**); la persistenza si confronta sui **${holdout_common} casi comuni (${holdout_common_share})**.
 
@@ -255,12 +279,6 @@ In risposta alla domanda iniziale, sulla rete e nel periodo osservati le misure 
 - **Disponibilità delle misure** all'ora di emissione assunta, senza ritardi di trasmissione.
 - **Modelli**: ricerca degli iperparametri limitata a α e a tre parametri del boosting, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test.
 - **Ambito**: dati di Pechino dal 2013 al 2017, non trasferibili ad altre città o anni senza una nuova verifica.
-
-**Controllo sui target mancanti.** Le ore con target mancante potrebbero essere le più inquinate, e in quel caso l'errore che riportiamo sarebbe ottimistico. Il valore mancante non lo conosciamo, ma per la stessa ora possiamo guardare la mediana del PM₂.₅ misurato dalle altre stazioni, e confrontarla con quella delle ore in cui il target c'è.
-
-${evidence_missing_targets}
-
-Nelle ore con target mancante la mediana delle altre stazioni è ${missing_target_median} µg/m³, contro ${observed_target_median} nelle ore con target. La quota di ore da ${missing_target_p90_limit} µg/m³ in su è ${missing_target_share_p90}, contro ${observed_target_share_p90}. Non emergono quindi indizi che i buchi cadano soprattutto nei momenti più inquinati. Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_target_cases} casi mancano anche le misure di tutte le altre stazioni, e su questi non possiamo dire nulla. Per gli altri descriviamo le condizioni generali di quell'ora, non il valore della stazione. È una verifica aggiunta dopo aver visto il test: non cambia modelli né scelte.
 
 I passi successivi sarebbero una valutazione su più anni, un addestramento con perdita assoluta o quantile per i picchi e una soglia di allarme valutata con mancate segnalazioni e falsi allarmi.
 

@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from pm25.baselines import read_baseline
 from pm25.config import ProjectConfig, load_config
 from pm25.console_output import exploration_headline, feature_headline, profile_sections, target_lines
-from pm25.data_checks import format_development_missing, format_missing_runs, format_split, read_summary
+from pm25.data_checks import read_summary
 from pm25.exploration import read_exploration
 from pm25.features import read_features
 from pm25.holdout import read_holdout
@@ -66,9 +66,6 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
         "wind": "Direzione del vento", "bivariate": "Casi dei grafici a densità",
     }
     return {
-        "evidence_split": console_block("Divisione cronologica (pm25 inspect-data)", format_split(quality)),
-        "evidence_dev_missing": console_block("Mancanti nello sviluppo (pm25 inspect-data)", format_development_missing(quality)),
-        "evidence_runs": console_block("Sequenze di ore mancanti (pm25 inspect-data)", format_missing_runs(quality)),
         "evidence_exploration": console_block("PM2.5 di sviluppo (pm25 explore-data)", exploration_headline(exploration)),
         "evidence_targets": console_block("Allineamento dei target (pm25 build-targets)", target_lines(targets)),
         "evidence_features": console_block("Ingressi condivisi (pm25 build-features)", feature_headline(features)),
