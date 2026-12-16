@@ -16,6 +16,7 @@ from pm25.boosting import predict_boosting
 from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_SHA256, STATION_CALENDAR_END
 from pm25.features import FeatureSummary, collect_observations, write_feature_table
+from pm25.forest import predict_forest
 from pm25.preprocessing import read_feature_table
 from pm25.ridge import predict_ridge
 from pm25.targets import ForecastExample, TargetSummary
@@ -33,6 +34,7 @@ class HoldoutSummary(TypedDict):
     horizon_hours: int
     pm25_lags: list[int]
     ridge_alpha: float
+    forest_parameters: dict[str, int | float]
     boosting_parameters: dict[str, int | float]
     candidates: int
     missing_target_rows: int
@@ -48,6 +50,7 @@ class HoldoutSummary(TypedDict):
     embargoed_targets: int
     persistence: ErrorMetrics
     ridge: HoldoutModelScores
+    forest: HoldoutModelScores
     boosting: HoldoutModelScores
 
 
@@ -141,10 +144,14 @@ def evaluate_holdout(
     ridge_local, ridge_network = predict_holdout(
         partial(predict_ridge, alpha=config.ridge_alpha), training, test, features,
     )
+    forest_local, forest_network = predict_holdout(
+        partial(predict_forest, config=config.forest), training, test, features,
+    )
     boosting_local, boosting_network = predict_holdout(
         partial(predict_boosting, config=config.boosting), training, test, features,
     )
     ridge = ridge_local - truth, ridge_network - truth
+    forest = forest_local - truth, forest_network - truth
     boosting = boosting_local - truth, boosting_network - truth
     summary: HoldoutSummary = {
         "archive_sha256": STATION_ARCHIVE_SHA256,
@@ -152,6 +159,7 @@ def evaluate_holdout(
         "horizon_hours": config.horizon_hours,
         "pm25_lags": list(config.pm25_lags),
         "ridge_alpha": config.ridge_alpha,
+        "forest_parameters": asdict(config.forest),
         "boosting_parameters": asdict(config.boosting),
         "candidates": len(test),
         "missing_target_rows": targets["test_missing_rows"],
@@ -167,14 +175,17 @@ def evaluate_holdout(
         "embargoed_targets": int(development["target_pm25"].count()) - len(training),
         "persistence": persistence,
         "ridge": score_model(ridge, observed, common),
+        "forest": score_model(forest, observed, common),
         "boosting": score_model(boosting, observed, common),
     }
     paired = test.loc[observed, ["station", "target_time"]].assign(
         ridge=np.abs(ridge[1][observed]) - np.abs(ridge[0][observed]),
+        forest=np.abs(forest[1][observed]) - np.abs(forest[0][observed]),
         boosting=np.abs(boosting[1][observed]) - np.abs(boosting[0][observed]),
     )
     predictions = test[["station", "forecast_time", "target_time", "target_pm25"]].assign(
         persistence=local_pm25, ridge_local=ridge_local, ridge_network=ridge_network,
+        forest_local=forest_local, forest_network=forest_network,
         boosting_local=boosting_local, boosting_network=boosting_network,
     )
     return HoldoutEvaluation(summary, paired, predictions)
@@ -193,6 +204,7 @@ def read_holdout(config: ProjectConfig) -> HoldoutSummary:
         "horizon_hours": config.horizon_hours,
         "pm25_lags": list(config.pm25_lags),
         "ridge_alpha": config.ridge_alpha,
+        "forest_parameters": asdict(config.forest),
         "boosting_parameters": asdict(config.boosting),
     }
     if not isinstance(summary, dict) or any(summary.get(name) != value for name, value in expected.items()):

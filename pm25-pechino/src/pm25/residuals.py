@@ -12,7 +12,7 @@ from pm25.analysis import checksum
 from pm25.holdout import HoldoutSummary, holdout_digest
 
 
-MODELS = ("ridge_network", "boosting_network")
+MODELS = ("ridge_network", "forest_network", "boosting_network")
 QUANTILE_LEVELS = tuple(np.round(np.concatenate((
     [0.0005, 0.001, 0.0025, 0.005, 0.01], np.linspace(0.02, 0.98, 49), [0.99, 0.995, 0.9975, 0.999, 0.9995],
 )), 5))

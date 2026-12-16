@@ -9,6 +9,12 @@
     24
   ],
   "ridge_alpha": 1.0,
+  "forest_parameters": {
+    "n_estimators": 100,
+    "max_features": 0.3333333333333333,
+    "min_samples_leaf": 20,
+    "random_state": 42
+  },
   "boosting_parameters": {
     "max_iter": 100,
     "learning_rate": 0.1,
@@ -53,6 +59,30 @@
         "rmse": 58.36826904507585
       },
       "mae_change": -1.4967762914482634
+    }
+  },
+  "forest": {
+    "overall": {
+      "local": {
+        "mae": 34.89020116844795,
+        "rmse": 59.0873438443884
+      },
+      "network": {
+        "mae": 33.70970556330183,
+        "rmse": 57.268734395765755
+      },
+      "mae_change": -1.1804956051461204
+    },
+    "common": {
+      "local": {
+        "mae": 34.847973452555706,
+        "rmse": 59.162674297040574
+      },
+      "network": {
+        "mae": 33.60226821586581,
+        "rmse": 57.27734982108241
+      },
+      "mae_change": -1.2457052366898935
     }
   },
   "boosting": {

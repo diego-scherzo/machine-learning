@@ -60,6 +60,9 @@ def output_blocks(
         "evidence_ridge_validation": printed(
             "Ridge in validazione (pm25 evaluate-ridge)", print_validation, results.ridge
         ),
+        "evidence_forest_validation": printed(
+            "Random Forest in validazione (pm25 evaluate-forest)", print_validation, results.forest
+        ),
         "evidence_boosting_validation": printed(
             "Boosting in validazione (pm25 evaluate-boosting)", print_validation, results.boosting
         ),

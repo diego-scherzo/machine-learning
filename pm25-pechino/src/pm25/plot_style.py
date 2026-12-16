@@ -8,6 +8,7 @@ from matplotlib.ticker import FuncFormatter, ScalarFormatter
 
 
 NAVY = "#172A4A"
+GREEN = "#2F7D4F"
 INK = "#233149"
 MUTED_INK = "#4D5C70"
 RULE = "#CCD7E4"
@@ -20,6 +21,7 @@ MISSING = "#DCE3EA"
 
 MODEL_STYLE = {
     "ridge": {"label": "Ridge", "color": BLUE, "marker": "o"},
+    "forest": {"label": "Random Forest", "color": GREEN, "marker": "s"},
     "boosting": {"label": "Boosting", "color": AMBER, "marker": "D"},
 }
 SCOPE_STYLE = {

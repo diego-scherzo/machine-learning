@@ -27,8 +27,10 @@ def presentation_evidence(config: ProjectConfig) -> dict[str, str]:
     return {
         **output_blocks(config, results, profile, diagnostics, residuals),
         **profile_evidence(profile),
-        **training_validation_evidence(results.ridge, results.boosting),
-        "evidence_ablation_rows": format_ablation(ridge, boosting, sensitivity),
+        **training_validation_evidence(results.ridge, results.forest, results.boosting),
+        "forest_trees": str(results.forest["parameters"]["n_estimators"]),
+        "forest_leaf_rows": str(results.forest["parameters"]["min_samples_leaf"]),
+        "evidence_ablation_rows": format_ablation(ridge, results.forest, boosting, sensitivity),
         "evidence_bounds_rows": bounds_table(sensitivity["nonnegative_predictions"]),
         **search_evidence(search),
         "interval_rows": interval_rows(config, results.holdout),

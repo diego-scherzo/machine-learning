@@ -30,6 +30,7 @@ uv run --locked pm25 build-features
 uv run --locked pm25 analyze-data
 uv run --locked pm25 audit-preprocessing
 uv run --locked pm25 evaluate-ridge
+uv run --locked pm25 evaluate-forest
 uv run --locked pm25 evaluate-boosting
 uv run --locked pm25 analyze-validation
 uv run --locked pm25 tune-models
@@ -44,7 +45,7 @@ uv run --locked python -m pm25.presentation
 
 L'ordine è quello dell'analisi ed è lo stesso di `pm25 --help`. Ogni comando legge solo ciò che i precedenti hanno scritto, e le sezioni qui sotto lo seguono.
 
-I comandi salvano tabelle, metriche e previsioni in `outputs/`. I tre comandi finali scrivono `reports/relazione.pdf`, `reports/relazione_estesa.pdf` e `reports/discorso.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e il seme del boosting. Le due relazioni e il copione leggono i risultati di tutti i passaggi precedenti: se ne manca uno, il messaggio di errore indica il comando da rieseguire.
+I comandi salvano tabelle, metriche e previsioni in `outputs/`. I tre comandi finali scrivono `reports/relazione.pdf`, `reports/relazione_estesa.pdf` e `reports/discorso.pdf`. Nel file `config.toml` trovi l'orizzonte, le date dei blocchi, gli iperparametri e i semi della Random Forest e del boosting. Le due relazioni e il copione leggono i risultati di tutti i passaggi precedenti: se ne manca uno, il messaggio di errore indica il comando da rieseguire.
 
 ## Prima ispezione dei dati
 
@@ -129,19 +130,29 @@ Il comando addestra due modelli Ridge per blocco, con il valore di `evaluation.r
 
 Nella dispensa, studia le pp. 184–186 per Ridge e le pp. 142–144 per MAE e RMSE. Le pp. 133–136 introducono la separazione fra addestramento e validazione.
 
+## Confrontare le due configurazioni con Random Forest
+
+```text
+uv run --locked pm25 evaluate-forest
+```
+
+Il comando usa le stesse righe, gli stessi blocchi e le stesse metriche di Ridge. Ogni modello è la media di alberi indipendenti, ciascuno addestrato su un campione di righe estratto con ripetizione e con una parte delle variabili a ogni divisione. Il vento ha una colonna binaria per categoria e i mancanti numerici sono gestiti dagli alberi. Numero di alberi, quota di variabili, righe minime per foglia e seme sono in `[evaluation.forest]`.
+
+Nella dispensa, studia le sezioni 5.4 e 5.5 su bagging e foreste casuali.
+
 ## Confrontare le due configurazioni con gradient boosting
 
 ```text
 uv run --locked pm25 evaluate-boosting
 ```
 
-Il comando usa le stesse righe, gli stessi blocchi e le stesse metriche di Ridge. La variante a istogrammi gestisce i mancanti numerici e la direzione del vento come categoria. Le categorie sono ricavate dall'addestramento di ciascun blocco. Il numero di iterazioni, il tasso di apprendimento, il limite di foglie e il seme sono fissati in `[evaluation.boosting]`. L'arresto anticipato è disattivato per evitare una partizione interna casuale.
+Il comando usa le stesse righe, gli stessi blocchi e le stesse metriche degli altri due modelli. La variante a istogrammi gestisce i mancanti numerici e la direzione del vento come categoria. Le categorie sono ricavate dall'addestramento di ciascun blocco. Il numero di iterazioni, il tasso di apprendimento, il limite di foglie e il seme sono fissati in `[evaluation.boosting]`. L'arresto anticipato è disattivato per evitare una partizione interna casuale.
 
 Nella dispensa, parti dalle pp. 93–94 per capire come ogni albero corregge i residui. Usa le pp. 142–143 per interpretare insieme MAE e RMSE.
 
 ### Confrontare addestramento e validazione
 
-Entrambi i comandi usano lo stesso modello stimato nel blocco per prevedere le righe di addestramento e quelle di validazione. Il campo `training_mae` salva il MAE sul train per blocco e il suo valore aggregato in `outputs/ridge_validation.json` e `outputs/boosting_validation.json`. L'aggregazione pesa il MAE di ciascun blocco per il numero di righe della sua partizione. Una riga di train che ricorre in più finestre contribuisce una volta per ogni modello che la usa. Il MAE di validazione aggrega target di blocchi distinti. Leggi il divario insieme ai risultati per periodo, perché train e validazione contengono ore diverse.
+I tre comandi usano lo stesso modello stimato nel blocco per prevedere le righe di addestramento e quelle di validazione. Il campo `training_mae` salva il MAE sul train per blocco e il suo valore aggregato in `outputs/ridge_validation.json`, `outputs/forest_validation.json` e `outputs/boosting_validation.json`. L'aggregazione pesa il MAE di ciascun blocco per il numero di righe della sua partizione. Una riga di train che ricorre in più finestre contribuisce una volta per ogni modello che la usa. Il MAE di validazione aggrega target di blocchi distinti. Leggi il divario insieme ai risultati per periodo, perché train e validazione contengono ore diverse.
 
 ## Studiare le impostazioni in validazione
 
@@ -150,7 +161,7 @@ uv run --locked pm25 analyze-validation
 uv run --locked pm25 tune-models
 ```
 
-`analyze-validation` aggiunge una configurazione con la sola mediana delle altre stazioni, varia α di Ridge o il limite di foglie del boosting e confronta le previsioni originali con quelle rese non negative. Le prove sono eseguite sui blocchi cronologici di sviluppo, a parità di casi. La correzione a zero è un esperimento di validazione. Le metriche finali si riferiscono alle configurazioni originali.
+`analyze-validation` aggiunge una configurazione con la sola mediana delle altre stazioni, varia α di Ridge o il limite di foglie del boosting (la foresta resta con le sue impostazioni) e confronta le previsioni originali con quelle rese non negative. Le prove sono eseguite sui blocchi cronologici di sviluppo, a parità di casi. La correzione a zero è un esperimento di validazione. Le metriche finali si riferiscono alle configurazioni originali.
 
 `tune-models` cerca le impostazioni sui soli blocchi di validazione: sette valori di α per Ridge e 63 combinazioni di tasso di apprendimento, foglie e iterazioni per il boosting. Ogni modello è stimato una volta per blocco e le iterazioni si leggono dalle previsioni intermedie. Il comando controlla che la griglia riproduca i risultati salvati per le impostazioni iniziali. Non cambia le impostazioni di `config.toml` e non usa il test.
 
@@ -174,7 +185,7 @@ uv run --locked pm25 diagnose-residuals
 
 `estimate-uncertainty` ricostruisce gli errori appaiati del test, controlla che coincidano con quelli salvati e ricampiona blocchi di giorni consecutivi a modelli fermi. Numero di repliche, durata dei blocchi e seme sono in `[evaluation.bootstrap]`. Il riepilogo è `outputs/holdout_uncertainty.json`.
 
-`diagnose-test` riproduce le quattro previsioni con le configurazioni del test già fissate. Salva previsioni e target per tutti i candidati, con i valori mancanti preservati. La diagnostica raggruppa gli errori per stazione, mese e fascia di PM₂.₅ e conta le previsioni negative. I confini delle fasce sono P90 e P99 stimati sui target di addestramento. La persistenza si confronta con gli altri metodi sui casi comuni. Per i target osservati e mancanti riassume anche la mediana del PM₂.₅ delle altre stazioni alla stessa ora del target, e stampa il confronto. Stampa anche, per stazione e per fascia, la variazione di MAE e il residuo medio.
+`diagnose-test` riproduce le sei previsioni con le configurazioni del test già fissate. Salva previsioni e target per tutti i candidati, con i valori mancanti preservati. La diagnostica raggruppa gli errori per stazione, mese e fascia di PM₂.₅ e conta le previsioni negative. I confini delle fasce sono P90 e P99 stimati sui target di addestramento. La persistenza si confronta con gli altri metodi sui casi comuni. Per i target osservati e mancanti riassume anche la mediana del PM₂.₅ delle altre stazioni alla stessa ora del target, e stampa il confronto. Stampa anche, per stazione e per fascia, la variazione di MAE e il residuo medio.
 
 `diagnose-residuals` legge le previsioni salvate dal test e riassume i residui (previsto meno osservato): momenti, quantili, dispersione per quinto di previsione, densità rispetto alla previsione e autocorrelazione per stazione fino a 48 ore. Va eseguito dopo `diagnose-test`.
 
@@ -193,7 +204,7 @@ I dati del frontespizio, compresi i nomi degli autori, si modificano in `[report
 
 Il generatore incorpora Times New Roman dal sistema. Se i quattro stili (regolare, grassetto, corsivo e grassetto corsivo) si trovano in una cartella diversa da quelle standard, indica il percorso in `font_dir` sotto `[report]`. Il PDF risultante si può leggere anche su un computer privo del font.
 
-Tutti i grafici usano il tema comune di `plot_style.py`. Nei confronti, il blu con simbolo circolare identifica Ridge e il terracotta con simbolo a rombo identifica il boosting. Quando i due ingressi compaiono nello stesso pannello, la linea tratteggiata indica la configurazione locale e la linea continua quella con le altre stazioni.
+Tutti i grafici usano il tema comune di `plot_style.py`. Nei confronti, il blu con simbolo circolare identifica Ridge, il verde con simbolo quadrato la Random Forest e il terracotta con simbolo a rombo il boosting. Quando i due ingressi compaiono nello stesso pannello, la linea tratteggiata indica la configurazione locale e la linea continua quella con le altre stazioni.
 
 ## Preparare la discussione orale
 
@@ -231,8 +242,10 @@ Il comando genera `reports/discorso.pdf`.
 | `outputs/preprocessing_audit.json` | Date e conteggi di addestramento e validazione, con dati prima e dopo le trasformazioni. |
 | `src/pm25/ridge.py` | Addestra Ridge e confronta le previsioni delle due configurazioni. |
 | `outputs/ridge_validation.json` | Metriche di validazione per blocco e complessive, con il confronto con la persistenza sui casi comuni. |
+| `src/pm25/forest.py` | Addestra la Random Forest per le due configurazioni. |
+| `outputs/forest_validation.json` | Parametri della foresta e metriche di validazione per blocco e complessive. |
 | `src/pm25/boosting.py` | Addestra gradient boosting a istogrammi per le due configurazioni. |
-| `src/pm25/validation.py` | Applica l'identico confronto cronologico a Ridge e boosting e calcola le metriche sugli stessi esempi. |
+| `src/pm25/validation.py` | Applica l'identico confronto cronologico ai modelli e calcola le metriche sugli stessi esempi. |
 | `outputs/boosting_validation.json` | Parametri del boosting e metriche di validazione per blocco e complessive. |
 | `src/pm25/sensitivity.py` | Gruppi di ingressi, impostazioni e previsioni non negative in validazione. |
 | `src/pm25/tuning.py` | Ricerca di α e degli iperparametri del boosting sui blocchi di validazione. |

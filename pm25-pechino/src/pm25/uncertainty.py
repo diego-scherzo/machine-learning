@@ -11,7 +11,7 @@ from pm25.config import BootstrapConfig, ProjectConfig
 from pm25.holdout import HoldoutEvaluation, HoldoutSummary, holdout_digest
 
 
-MODEL_NAMES = ("ridge", "boosting")
+MODEL_NAMES = ("ridge", "forest", "boosting")
 
 
 class Interval(TypedDict):
@@ -22,6 +22,7 @@ class Interval(TypedDict):
 class BlockIntervals(TypedDict):
     block_days: int
     ridge: Interval
+    forest: Interval
     boosting: Interval
 
 
@@ -106,8 +107,7 @@ def estimate_uncertainty(
         lower, upper = np.quantile(samples, (tail, 1 - tail), axis=0)
         intervals.append({
             "block_days": block_days,
-            "ridge": {"lower": float(lower[0]), "upper": float(upper[0])},
-            "boosting": {"lower": float(lower[1]), "upper": float(upper[1])},
+            **{name: {"lower": float(lower[i]), "upper": float(upper[i])} for i, name in enumerate(MODEL_NAMES)},
         })
     return {
         "holdout_sha256": holdout_digest(holdout),

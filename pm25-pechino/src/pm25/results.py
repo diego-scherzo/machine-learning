@@ -8,6 +8,7 @@ from pm25.config import ProjectConfig
 from pm25.data_checks import DataSummary, read_summary
 from pm25.exploration import ExplorationSummary, read_exploration
 from pm25.features import FeatureSummary, read_features
+from pm25.forest import ForestSummary, read_forest
 from pm25.holdout import HoldoutSummary, read_holdout
 from pm25.preprocessing import PreprocessingSummary, read_preprocessing
 from pm25.ridge import RidgeSummary, read_ridge
@@ -24,20 +25,25 @@ class SavedResults(NamedTuple):
     features: FeatureSummary
     preprocessing: PreprocessingSummary
     ridge: RidgeSummary
+    forest: ForestSummary
     boosting: BoostingSummary
     holdout: HoldoutSummary
 
 
-def read_model_validation(config: ProjectConfig) -> tuple[RidgeSummary, BoostingSummary]:
+def read_model_validation(config: ProjectConfig) -> tuple[RidgeSummary, ForestSummary, BoostingSummary]:
     ridge = read_ridge(
         config.ridge_summary, alpha=config.ridge_alpha, horizon_hours=config.horizon_hours,
+        test_start=config.test_start, validation_starts=config.validation_starts, pm25_lags=config.pm25_lags,
+    )
+    forest = read_forest(
+        config.forest_summary, config=config.forest, horizon_hours=config.horizon_hours,
         test_start=config.test_start, validation_starts=config.validation_starts, pm25_lags=config.pm25_lags,
     )
     boosting = read_boosting(
         config.boosting_summary, config=config.boosting, horizon_hours=config.horizon_hours,
         test_start=config.test_start, validation_starts=config.validation_starts, pm25_lags=config.pm25_lags,
     )
-    return ridge, boosting
+    return ridge, forest, boosting
 
 
 def read_results(config: ProjectConfig) -> SavedResults:
@@ -50,7 +56,7 @@ def read_results(config: ProjectConfig) -> SavedResults:
     baseline = read_baseline(config.persistence_summary, **folds)
     features = read_features(config.feature_summary, **forecast, pm25_lags=config.pm25_lags)
     preprocessing = read_preprocessing(config.preprocessing_summary, **folds, pm25_lags=config.pm25_lags)
-    ridge, boosting = read_model_validation(config)
+    ridge, forest, boosting = read_model_validation(config)
     return SavedResults(
-        quality, exploration, targets, baseline, features, preprocessing, ridge, boosting, read_holdout(config)
+        quality, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, read_holdout(config)
     )

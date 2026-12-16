@@ -23,6 +23,7 @@ from pm25.data import (
 from pm25.data_checks import read_summary, summarize_rows, write_summary
 from pm25.exploration import explore_pm25, read_exploration, write_exploration
 from pm25.features import FeatureSummary, read_features, write_features
+from pm25.forest import evaluate_forest
 from pm25.holdout import build_holdout_features, evaluate_holdout, read_holdout
 from pm25.preprocessing import audit_preprocessing, load_development_features, write_preprocessing
 from pm25.residuals import diagnose_residuals
@@ -64,6 +65,7 @@ def main() -> None:
     subcommands.add_parser("analyze-data", help="Summarize development distributions and bivariate diagnostics.")
     subcommands.add_parser("audit-preprocessing", help="Fit and verify Ridge preprocessing within each training block.")
     subcommands.add_parser("evaluate-ridge", help="Compare both Ridge configurations on development validation data.")
+    subcommands.add_parser("evaluate-forest", help="Compare both random forest configurations on validation data.")
     subcommands.add_parser("evaluate-boosting", help="Compare both gradient boosting configurations on validation data.")
     subcommands.add_parser("analyze-validation", help="Explore input groups and model settings on development folds.")
     subcommands.add_parser("tune-models", help="Search Ridge and boosting settings on the validation blocks only.")
@@ -166,7 +168,7 @@ def main() -> None:
             write_preprocessing(config.preprocessing_summary, preprocessing)
             print_preprocessing(preprocessing)
             print(f"Preprocessing audit written to {config.preprocessing_summary}")
-        elif args.command in ("evaluate-ridge", "evaluate-boosting"):
+        elif args.command in ("evaluate-ridge", "evaluate-forest", "evaluate-boosting"):
             features, frame = read_development(config)
             if args.command == "evaluate-ridge":
                 print(f"Ridge alpha: {config.ridge_alpha:g} for both configurations", flush=True)
@@ -175,6 +177,18 @@ def main() -> None:
                     validation_starts=config.validation_starts, test_start=config.test_start,
                 )
                 output = config.ridge_summary
+            elif args.command == "evaluate-forest":
+                print(
+                    f"Random forest: {config.forest.n_estimators} trees, "
+                    f"{config.forest.max_features:.0%} of the inputs tried at each split, "
+                    f"at least {config.forest.min_samples_leaf} rows per leaf, seed {config.forest.random_state}",
+                    flush=True,
+                )
+                validation_summary = evaluate_forest(
+                    frame, features, config=config.forest,
+                    validation_starts=config.validation_starts, test_start=config.test_start,
+                )
+                output = config.forest_summary
             else:
                 print(
                     f"Histogram gradient boosting: {config.boosting.max_iter} rounds, "
@@ -193,8 +207,8 @@ def main() -> None:
             print(f"Validation summary written to {output}")
         elif args.command == "analyze-validation":
             features, frame = read_development(config)
-            ridge, boosting = read_model_validation(config)
-            result = analyze_validation(frame, features, config, ridge, boosting)
+            ridge, forest, boosting = read_model_validation(config)
+            result = analyze_validation(frame, features, config, ridge, forest, boosting)
             print(f"Matched validation rows per configuration: {result['validation_rows']}.")
             for model, bounds in result["nonnegative_predictions"].items():
                 print(
@@ -207,7 +221,7 @@ def main() -> None:
             print(f"Analysis written to {output}")
         elif args.command == "tune-models":
             features, frame = read_development(config)
-            ridge, boosting = read_model_validation(config)
+            ridge, _, boosting = read_model_validation(config)
             result = search_settings(frame, features, config, ridge, boosting)
             output = config.analysis_dir / "hyperparameter_search.json"
             write_evaluation(output, result)

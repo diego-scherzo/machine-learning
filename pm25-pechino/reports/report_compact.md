@@ -117,39 +117,43 @@ La prima emissione della validazione è il **${first_preprocess_issue}** e l'ult
 
 # 9. I modelli
 
-Confrontiamo due famiglie con ipotesi diverse: **Ridge**, lineare e leggibile, adatto a ingressi correlati, e il **gradient boosting**, che può rappresentare soglie e interazioni, per esempio tra vento e concentrazione.
+Confrontiamo tre modelli con ipotesi diverse: **Ridge**, lineare e leggibile, adatto a ingressi correlati; la **Random Forest**, media di molti alberi indipendenti; il **gradient boosting**, alberi costruiti in sequenza per correggere gli errori. I modelli ad alberi possono rappresentare soglie e interazioni, per esempio tra vento e concentrazione. Se le altre stazioni aiutano con tutti e tre, il risultato non dipende da una sola famiglia.
 
 **Ridge** usa una regressione lineare con penalità quadratica sui coefficienti. Fissiamo α = ${ridge_alpha}. Per ogni blocco stimiamo mediana, scala e codifica del vento sulle righe di addestramento. Imputiamo i valori numerici mancanti con la mediana e standardizziamo le variabili. La direzione del vento ha una colonna binaria per categoria.
 
 Σ<sub>i</sub> (y<sub>i</sub> − ŷ<sub>i</sub>)² + α Σ<sub>j</sub> w<sub>j</sub>²
 
+La **Random Forest** fa la media di ${forest_trees} alberi, ciascuno addestrato su un campione di righe estratto con ripetizione e con un terzo delle variabili a ogni divisione, per avere alberi diversi; ogni foglia contiene almeno ${forest_leaf_rows} righe e il seme è fisso. Il vento ha una colonna binaria per categoria e i valori numerici mancanti restano tali.
+
 Il **gradient boosting a istogrammi** aggiunge alberi che correggono i residui del modello corrente. Fissiamo ${boosting_rounds} iterazioni, un tasso di apprendimento pari a ${boosting_learning_rate} e ${boosting_leaves} foglie al massimo per albero. Gli alberi gestiscono i mancanti e trattano il vento come categoria. Il numero di iterazioni è fisso per evitare una partizione interna casuale. L'addestramento minimizza l'errore quadratico, mentre il confronto principale usa il MAE.
 
-**Scelta degli iperparametri.** Partiamo dai valori predefiniti di scikit-learn, uguali per le due configurazioni e per tutti i blocchi, perché la domanda riguarda gli ingressi a parità di modello. La sezione 10.3 li confronta con una ricerca a griglia sui blocchi di validazione.
+**Scelta degli iperparametri.** Per Ridge e boosting partiamo dai valori predefiniti di scikit-learn; per la foresta limitiamo variabili per divisione e righe per foglia. Le impostazioni sono uguali per le due configurazioni e per tutti i blocchi, perché la domanda riguarda gli ingressi a parità di modello. La sezione 10.3 confronta quelle di Ridge e boosting con una ricerca a griglia sui blocchi di validazione.
+
+**Perché non altri modelli.** La regressione senza penalità darebbe con questi dati risultati vicini a Ridge; Lasso ed Elastic Net servono a scartare ingressi, che qui sono pochi e scelti; un albero singolo è instabile e il bagging è superato dalla sua variante, la foresta; k vicini e SVR con kernel sono costosi con centinaia di migliaia di righe; le reti neurali richiedono molta messa a punto e cambierebbero il disegno; i modelli di classificazione prevedono classi. Non li abbiamo addestrati: la scelta è motivata, non è un risultato.
 
 # 10. Validazione: risultati e prove
 
 ## 10.1 Il confronto sui quattro blocchi
 
-Nei confronti appaiati **Δ MAE = MAE con le altre stazioni − MAE locale**, sui medesimi **${ridge_validation_rows} casi** per entrambi i modelli. Un valore sotto zero indica una riduzione dell'errore.
+Nei confronti appaiati **Δ MAE = MAE con le altre stazioni − MAE locale**, sui medesimi **${ridge_validation_rows} casi** per i tre modelli. Un valore sotto zero indica una riduzione dell'errore.
 
 | Modello | MAE locale | MAE altre | Δ MAE | RMSE locale | RMSE altre |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 ${validation_comparison}
 
-Nel boosting la variazione di RMSE è **${boosting_rmse_change} µg/m³**. Nei **${ridge_common_rows} casi comuni**, la persistenza ha MAE **${persistence_mae}**, il boosting locale **${boosting_local_common_mae}** e quello con le altre stazioni **${boosting_network_common_mae} µg/m³**.
+Nel boosting la variazione di RMSE è **${boosting_rmse_change} µg/m³**. Per la Random Forest il Δ MAE è **${forest_mae_change} µg/m³**. Nei **${ridge_common_rows} casi comuni**, la persistenza ha MAE **${persistence_mae}**, il boosting locale **${boosting_local_common_mae}** e quello con le altre stazioni **${boosting_network_common_mae} µg/m³**.
 
-Per confrontare adattamento e previsione fuori campione, ogni modello stimato produce anche previsioni sul train del proprio blocco. Ponderiamo il MAE per il numero di casi, contando ogni uso delle righe nelle finestre di train sovrapposte. Il MAE di validazione aggregato è più basso in tutti e quattro i casi, ma per il boosting sale nei primi due blocchi. Il divario risente anche dei periodi osservati.
+Per confrontare adattamento e previsione fuori campione, ogni modello stimato produce anche previsioni sul train del proprio blocco. Ponderiamo il MAE per il numero di casi, contando ogni uso delle righe nelle finestre di train sovrapposte. Per Ridge e boosting il MAE di validazione aggregato è più basso di quello di addestramento, anche se per il boosting sale nei primi due blocchi; per la foresta è più alto. Il divario risente anche dei periodi osservati.
 
 | Configurazione | MAE addestramento | MAE validazione | Validazione − train |
 | :--- | ---: | ---: | ---: |
 ${training_validation_rows}
 
-Un errore di addestramento molto più basso di quello di validazione indicherebbe sovradattamento. In aggregato non accade, ma nei primi due blocchi il boosting peggiora fuori campione: non possiamo escludere un sovradattamento moderato, che la sezione 10.3 verifica. Il boosting ha errori di addestramento più bassi di Ridge, che con la sola forma lineare si adatta meno ai dati. I modelli restano comunque lontani dalle concentrazioni estreme, come mostra la sezione 11.4.
+Un errore di addestramento molto più basso di quello di validazione indica sovradattamento. Succede alla foresta, che con alberi profondi si adatta molto ai dati visti; il suo errore di validazione resta comunque fra quello di Ridge e quello del boosting. Nel boosting non accade in aggregato, ma nei primi due blocchi peggiora fuori campione: non possiamo escludere un sovradattamento moderato, che la sezione 10.3 verifica. I modelli restano lontani dalle concentrazioni estreme, come mostra la sezione 11.4.
 
 ## 10.2 Contributo degli ingressi
 
-Quanto del guadagno si ottiene già con la mediana? Aggiungiamo prima la mediana e poi IQR e conteggio, sugli stessi casi. Il primo passaggio riduce il MAE di **${ridge_median_gain} µg/m³ in Ridge** e **${boosting_median_gain} µg/m³ nel boosting**.
+Quanto del guadagno si ottiene già con la mediana? Aggiungiamo prima la mediana e poi IQR e conteggio, sugli stessi casi. Il primo passaggio riduce il MAE di **${ridge_median_gain} µg/m³ in Ridge**, **${forest_median_gain} µg/m³ nella foresta** e **${boosting_median_gain} µg/m³ nel boosting**.
 
 | Modello | Locale | + mediana | + tutti e tre | Δ primo passo | Δ secondo passo |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -157,7 +161,7 @@ ${ablation_rows}
 
 ## 10.3 Ricerca degli iperparametri
 
-Gli iperparametri non si apprendono dai dati di addestramento: si scelgono su dati diversi. Usiamo i blocchi cronologici di validazione e mai il test. Confrontiamo **${search_candidates} combinazioni di boosting** (tasso di apprendimento ${search_rates}, foglie ${search_leaves}, da ${search_iterations_min} a ${search_iterations_max} iterazioni) e **${search_ridge_count} valori di α** per Ridge, da ${search_ridge_alpha_min} a ${search_ridge_alpha_max}. Il criterio è il MAE di validazione aggregato. Il codice controlla che la griglia riproduca i risultati già salvati per le impostazioni iniziali.
+Gli iperparametri non si apprendono dai dati di addestramento: si scelgono su dati diversi. Usiamo i blocchi cronologici di validazione e mai il test. Confrontiamo **${search_candidates} combinazioni di boosting** (tasso di apprendimento ${search_rates}, foglie ${search_leaves}, da ${search_iterations_min} a ${search_iterations_max} iterazioni) e **${search_ridge_count} valori di α** per Ridge, da ${search_ridge_alpha_min} a ${search_ridge_alpha_max}. Il criterio è il MAE di validazione aggregato. Il codice controlla che la griglia riproduca i risultati già salvati per le impostazioni iniziali. La Random Forest non entra nella ricerca.
 
 | Ingressi | Posizione | η | Foglie | Iterazioni | MAE validazione | MAE addestramento |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -183,7 +187,7 @@ La prima emissione è del **${holdout_first_forecast}**, mentre l'ultimo target 
 
 ${evidence_test_counts}
 
-Su **${holdout_candidates} candidati**, **${holdout_observed}** hanno target osservato. Mancano ${holdout_missing_values} misure future e ${holdout_missing_rows} righe. Il guadagno della rete si legge su tutti i target osservati (**${holdout_ridge_mae_change} µg/m³ per Ridge** e **${holdout_boosting_mae_change} µg/m³ per il boosting**); la persistenza si confronta sui **${holdout_common} casi comuni (${holdout_common_share})**.
+Su **${holdout_candidates} candidati**, **${holdout_observed}** hanno target osservato. Mancano ${holdout_missing_values} misure future e ${holdout_missing_rows} righe. Il guadagno della rete si legge su tutti i target osservati (**${holdout_ridge_mae_change} µg/m³ per Ridge**, **${holdout_forest_mae_change} µg/m³ per la Random Forest** e **${holdout_boosting_mae_change} µg/m³ per il boosting**); la persistenza si confronta sui **${holdout_common} casi comuni (${holdout_common_share})**.
 
 | Metodo | MAE, tutti | RMSE, tutti | MAE, comuni | RMSE, comuni |
 | :--- | ---: | ---: | ---: | ---: |
@@ -223,15 +227,15 @@ Per separare gli episodi a concentrazione elevata usiamo soglie di **${intensity
 | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
 ${holdout_band_rows}
 
-${holdout_tail_note} Il residuo medio (previsto meno osservato) è **${peak_bias_ridge} µg/m³** per Ridge e **${peak_bias_boosting} µg/m³** per il boosting: entrambi sottostimano sistematicamente i picchi. In questa fascia il boosting ha anche un MAE peggiore di Ridge, pur essendo migliore in media. Cause plausibili, che non abbiamo verificato, sono la rarità di questi casi nell'addestramento e l'assenza di informazioni sull'evoluzione futura del meteo. **Con questi errori i modelli non sono adatti, da soli, a un sistema di allerta.** La fascia si assegna con la misura futura: per valutare un allarme servirebbero soglie, mancate segnalazioni e falsi allarmi.
+${holdout_tail_note} Il residuo medio (previsto meno osservato) è **${peak_bias_ridge} µg/m³** per Ridge, **${peak_bias_forest} µg/m³** per la foresta e **${peak_bias_boosting} µg/m³** per il boosting: tutti sottostimano sistematicamente i picchi. In questa fascia i modelli ad alberi hanno anche un MAE peggiore di Ridge, pur essendo migliori in media. Cause plausibili, che non abbiamo verificato, sono la rarità di questi casi nell'addestramento e l'assenza di informazioni sull'evoluzione futura del meteo. **Con questi errori i modelli non sono adatti, da soli, a un sistema di allerta.** La fascia si assegna con la misura futura: per valutare un allarme servirebbero soglie, mancate segnalazioni e falsi allarmi.
 
-Per stazione, aggiungere le altre riduce il MAE in **${ridge_improved_stations} siti su ${station_count}** con Ridge e in **${boosting_improved_stations} su ${station_count}** con il boosting. L'eccezione più sfavorevole per Ridge è **${ridge_worst_station}** (Δ MAE **${ridge_worst_station_delta} µg/m³**).
+Per stazione, aggiungere le altre riduce il MAE in **${ridge_improved_stations} siti su ${station_count}** con Ridge, **${forest_improved_stations} su ${station_count}** con la foresta e **${boosting_improved_stations} su ${station_count}** con il boosting. L'eccezione più sfavorevole per Ridge è **${ridge_worst_station}** (Δ MAE **${ridge_worst_station_delta} µg/m³**).
 
 Per leggere gli errori con il segno, la Figura 7 mostra i residui (previsto meno osservato) rispetto alla previsione e ai quantili di una normale, per le configurazioni con le altre stazioni.
 
 ${figure_residual_diagnostics}
 
-**Figura 7.** Residui del test. A sinistra, residuo contro previsione, con il numero di casi per cella in scala logaritmica. A destra, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
+**Figura 7.** Residui del test. Nei primi tre pannelli, residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel quarto, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
 
 | Modello | Residuo medio | Mediana | DS | Asimmetria | Curtosi in eccesso | R² |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -273,9 +277,9 @@ Il controllo ha due limiti. Per ${missing_target_without_context} dei ${missing_
 
 # 12. Discussione e conclusioni
 
-Nel test, aggiungendo le misure delle altre stazioni, la variazione relativa di MAE è **${holdout_ridge_relative_change} con Ridge** e **${holdout_boosting_relative_change} con il boosting**. Sui casi comuni il boosting con le altre stazioni ottiene **${holdout_boosting_network_common_mae} µg/m³**, rispetto a **${holdout_persistence_mae} µg/m³** della persistenza.
+Nel test, aggiungendo le misure delle altre stazioni, la variazione relativa di MAE è **${holdout_ridge_relative_change} con Ridge**, **${holdout_forest_relative_change} con la Random Forest** e **${holdout_boosting_relative_change} con il boosting**. Sui casi comuni il boosting con le altre stazioni ottiene **${holdout_boosting_network_common_mae} µg/m³**, rispetto a **${holdout_persistence_mae} µg/m³** della persistenza.
 
-In risposta alla domanda iniziale, sulla rete e nel periodo osservati le misure delle altre stazioni riducono l'errore medio con entrambi i modelli. La riduzione è piccola rispetto all'errore che resta, e la scelta del modello e il periodo pesano di più. Gli intervalli della sezione 11.2 sostengono il segno del guadagno, non la sua utilità operativa.
+In risposta alla domanda iniziale, sulla rete e nel periodo osservati le misure delle altre stazioni riducono l'errore medio con tutti e tre i modelli. La riduzione è piccola rispetto all'errore che resta, e la scelta del modello e il periodo pesano di più. Gli intervalli della sezione 11.2 sostengono il segno del guadagno, non la sua utilità operativa.
 
 ## 12.1 Che cosa si può concludere
 
@@ -291,7 +295,7 @@ In risposta alla domanda iniziale, sulla rete e nel periodo osservati le misure 
 - **Anomalie e ritardi**: alcune misure molto alte non hanno sostegno nelle misure vicine e non sono state verificate con una fonte indipendente. I ritardi sono stati fissati prima dell'analisi: l'autocorrelazione non mostra un picco a 24 ore e non abbiamo confrontato altre combinazioni.
 - **Stesse stazioni** in addestramento e test: non valutiamo una stazione nuova.
 - **Disponibilità delle misure** all'ora di emissione assunta, senza ritardi di trasmissione.
-- **Modelli**: ricerca degli iperparametri limitata a α e a tre parametri del boosting, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test.
+- **Modelli**: ricerca degli iperparametri limitata a α e a tre parametri del boosting, nessuna per la Random Forest, addestramento sull'errore quadratico, nessuna previsione meteorologica tra gli ingressi, modelli non aggiornati durante i sei mesi di test.
 - **Ambito**: dati di Pechino dal 2013 al 2017, non trasferibili ad altre città o anni senza una nuova verifica.
 
 I passi successivi sarebbero una valutazione su più anni, un addestramento con perdita assoluta o quantile per i picchi e una soglia di allarme valutata con mancate segnalazioni e falsi allarmi.

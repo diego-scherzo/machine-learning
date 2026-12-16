@@ -14,6 +14,7 @@ from pm25.data_checks import DataSummary
 from pm25.evidence import output_blocks
 from pm25.exploration import ExplorationSummary
 from pm25.features import FeatureSummary
+from pm25.forest import ForestSummary
 from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
 from pm25.report_details import image, load_report_analysis, report_analysis, training_validation_evidence
@@ -128,9 +129,9 @@ def format_ridge_comparison(ridge: RidgeSummary) -> str:
     return "\n".join(rows)
 
 
-def format_validation_comparison(ridge: RidgeSummary, boosting: BoostingSummary) -> str:
+def format_validation_comparison(ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary) -> str:
     rows = []
-    for label, summary in (("Ridge", ridge), ("Gradient boosting", boosting)):
+    for label, summary in (("Ridge", ridge), ("Random Forest", forest), ("Gradient boosting", boosting)):
         local = summary["overall"]["local"]
         network = summary["overall"]["network"]
         metrics = (
@@ -143,7 +144,9 @@ def format_validation_comparison(ridge: RidgeSummary, boosting: BoostingSummary)
 
 def format_holdout_comparison(holdout: HoldoutSummary) -> str:
     rows = []
-    for label, scores in (("Ridge", holdout["ridge"]), ("Boosting", holdout["boosting"])):
+    for label, scores in (
+        ("Ridge", holdout["ridge"]), ("Random Forest", holdout["forest"]), ("Boosting", holdout["boosting"]),
+    ):
         for inputs, configuration in (("locale", "local"), ("con altre stazioni", "network")):
             overall = scores["overall"][configuration]
             common = scores["common"][configuration]
@@ -158,7 +161,8 @@ def format_holdout_comparison(holdout: HoldoutSummary) -> str:
 def build_report(
     config: ProjectConfig, summary: DataSummary, exploration: ExplorationSummary,
     targets: TargetSummary, baseline: BaselineSummary, features: FeatureSummary,
-    preprocessing: PreprocessingSummary, ridge: RidgeSummary, boosting: BoostingSummary, holdout: HoldoutSummary,
+    preprocessing: PreprocessingSummary, ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary,
+    holdout: HoldoutSummary,
     *, edition: str = "compact",
 ) -> Path:
     """Build the PDF and publish it only after rendering succeeds."""
@@ -212,7 +216,7 @@ def build_report(
     fold_fields = ("start", "end_exclusive", "training_rows", "validation_rows")
     training_and_validation = [tuple(fold[key] for key in fold_fields) for fold in preprocessing["folds"]]
     persistence_counts = [block["scored"] for block in baseline["blocks"]]
-    for name, result in (("Ridge", ridge), ("Gradient boosting", boosting)):
+    for name, result in (("Ridge", ridge), ("Random forest", forest), ("Gradient boosting", boosting)):
         common = result["common_with_persistence"]
         if (
             result["feature_rows"] != features["rows"]
@@ -266,7 +270,7 @@ def build_report(
     source_text = source_path.read_text(encoding="utf-8")
     analysis = load_report_analysis(config, holdout)
     development_analysis, diagnostics, _, _, residuals = analysis
-    figures, analysis_values = report_analysis(analysis, exploration, ridge, boosting)
+    figures, analysis_values = report_analysis(analysis, exploration, ridge, forest, boosting)
     monthly_image = image(
         figures, "monthly_pm25", "Mediana e novantesimo percentile mensile del PM₂.₅ nello sviluppo",
         width=390 if edition == "compact" else 430,
@@ -278,11 +282,11 @@ def build_report(
         source_text = f"{source_text.rstrip()}\n{references_title}{references}"
     source = Template(source_text)
     results = SavedResults(
-        summary, exploration, targets, baseline, features, preprocessing, ridge, boosting, holdout
+        summary, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, holdout
     )
     evidence = {
         **output_blocks(config, results, development_analysis, diagnostics, residuals),
-        **training_validation_evidence(ridge, boosting),
+        **training_validation_evidence(ridge, forest, boosting),
         "period_shift_rows": period_shift_rows(config, baseline, holdout, analysis_values["intensity_p90_value"]),
         "interval_rows": interval_rows(config, holdout),
     }
@@ -362,7 +366,14 @@ def build_report(
             boosting_leaves=boosting["parameters"]["max_leaf_nodes"],
             boosting_learning_rate=f"{boosting['parameters']['learning_rate']:g}".replace(".", ","),
             boosting_blocks=format_model_blocks(boosting),
-            validation_comparison=format_validation_comparison(ridge, boosting),
+            validation_comparison=format_validation_comparison(ridge, forest, boosting),
+            forest_trees=forest["parameters"]["n_estimators"],
+            forest_leaf_rows=forest["parameters"]["min_samples_leaf"],
+            forest_mae_change=f"{forest['overall']['mae_change']:+.2f}".replace(".", ","),
+            holdout_forest_mae_change=f"{holdout['forest']['overall']['mae_change']:+.2f}".replace(".", ","),
+            holdout_forest_relative_change=format_share(
+                holdout["forest"]["overall"]["mae_change"] / holdout["forest"]["overall"]["local"]["mae"]
+            ),
             boosting_rmse_change=f"{boosting_network['rmse'] - boosting_local['rmse']:+.2f}".replace(".", ","),
             boosting_local_common_mae=f"{boosting_common['local']['mae']:.2f}".replace(".", ","),
             boosting_network_common_mae=f"{boosting_common['network']['mae']:.2f}".replace(".", ","),

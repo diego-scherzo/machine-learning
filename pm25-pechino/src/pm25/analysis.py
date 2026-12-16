@@ -22,7 +22,9 @@ from pm25.holdout import HoldoutEvaluation, HoldoutSummary, holdout_digest, sele
 from pm25.validation import score_errors, write_evaluation
 
 
-MODEL_COLUMNS = ("ridge_local", "ridge_network", "boosting_local", "boosting_network")
+MODEL_COLUMNS = (
+    "ridge_local", "ridge_network", "forest_local", "forest_network", "boosting_local", "boosting_network",
+)
 OBSERVED_COLUMN = "target_pm25"
 BANDS = ("below_p90", "p90_to_p99", "at_least_p99")
 HISTOGRAM_BINS = 48

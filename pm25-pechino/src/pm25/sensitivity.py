@@ -10,6 +10,7 @@ import pandas as pd
 from pm25.boosting import BoostingSummary, evaluate_boosting, predict_boosting
 from pm25.config import ProjectConfig
 from pm25.features import FeatureSummary
+from pm25.forest import ForestSummary, predict_forest
 from pm25.preprocessing import iter_chronological_folds
 from pm25.ridge import RidgeSummary, evaluate_ridge, predict_ridge
 from pm25.validation import Predict, ValidationForecast, ValidationSummary, score_errors, score_validation
@@ -33,6 +34,7 @@ def validation_settings(config: ProjectConfig) -> dict:
         "horizon_hours": config.horizon_hours,
         "pm25_lags": list(config.pm25_lags),
         "ridge_alpha": config.ridge_alpha,
+        "forest_parameters": asdict(config.forest),
         "boosting_parameters": asdict(config.boosting),
     }
 
@@ -97,11 +99,11 @@ def analyze_reference_predictions(
 
 def analyze_validation(
     frame: pd.DataFrame, features: FeatureSummary, config: ProjectConfig,
-    ridge: RidgeSummary, boosting: BoostingSummary,
+    ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary,
 ) -> dict:
     settings = {"validation_starts": config.validation_starts, "test_start": config.test_start}
     support = fold_support(ridge)
-    if support != fold_support(boosting) or not frame["target_time"].lt(pd.Timestamp(config.test_start)).all():
+    if support != fold_support(forest) or support != fold_support(boosting) or not frame["target_time"].lt(pd.Timestamp(config.test_start)).all():
         raise ValueError("Exploratory comparisons require matched development-only validation blocks.")
 
     ridge_runs = {}
@@ -129,10 +131,13 @@ def analyze_validation(
     median_ridge, ridge_bounds = analyze_reference_predictions(
         frame, features, config, partial(predict_ridge, alpha=config.ridge_alpha), ridge,
     )
+    median_forest, forest_bounds = analyze_reference_predictions(
+        frame, features, config, partial(predict_forest, config=config.forest), forest,
+    )
     median_boosting, boosting_bounds = analyze_reference_predictions(
         frame, features, config, partial(predict_boosting, config=config.boosting), boosting,
     )
-    for full, median_only in ((ridge, median_ridge), (boosting, median_boosting)):
+    for full, median_only in ((ridge, median_ridge), (forest, median_forest), (boosting, median_boosting)):
         if fold_support(median_only) != support or not isclose(
             full["overall"]["local"]["mae"], median_only["overall"]["local"]["mae"], abs_tol=1e-8,
         ):
@@ -145,10 +150,12 @@ def analyze_validation(
         "ridge": ridge_runs, "boosting": boosting_runs,
         "median_only": {
             "ridge": {**median_ridge, "alpha": config.ridge_alpha},
+            "forest": {**median_forest, "parameters": asdict(config.forest)},
             "boosting": {**median_boosting, "parameters": asdict(config.boosting)},
         },
         "nonnegative_predictions": {
             **{f"ridge_{scope}": result for scope, result in ridge_bounds.items()},
+            **{f"forest_{scope}": result for scope, result in forest_bounds.items()},
             **{f"boosting_{scope}": result for scope, result in boosting_bounds.items()},
         },
     }

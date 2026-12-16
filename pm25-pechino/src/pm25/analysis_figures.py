@@ -323,37 +323,38 @@ def holdout_figures(diagnostics: dict) -> dict[str, bytes]:
 
 def residual_figure(residuals: dict) -> bytes:
     """Plot residuals against predictions and against normal quantiles for the network configurations."""
-    figure = new_figure(3.1, width=8)
-    axes = figure.subplots(1, 3)
+    figure = new_figure(6, width=8)
+    axes = figure.subplots(2, 2).flatten()
     x_edges, y_edges = residuals["x_edges"], residuals["y_edges"]
     peak = max(np.max(item["density"]["counts"]) for item in residuals["models"].values())
     image = None
-    for axis, (model, details) in zip(axes[:2], residuals["models"].items(), strict=True):
+    for axis, (model, details) in zip(axes[:3], residuals["models"].items(), strict=True):
         counts = np.asarray(details["density"]["counts"]).T
         image = axis.pcolormesh(x_edges, y_edges, np.ma.masked_equal(counts, 0),
                                 cmap=BLUE_SCALE.with_extremes(bad=PANEL), norm=LogNorm(vmin=1, vmax=peak))
         axis.axhline(0, **REFERENCE_LINE)
         axis.set(title=MODEL_STYLE[model.split("_")[0]]["label"], xlabel=f"Previsto ({UNIT})")
-    axes[0].set_ylabel(f"Previsto − osservato ({UNIT})")
+    for axis in (axes[0], axes[2]):
+        axis.set_ylabel(f"Previsto − osservato ({UNIT})")
     for model, details in residuals["models"].items():
         style = MODEL_STYLE[model.split("_")[0]]
         quantiles = details["quantiles"]
-        axes[2].plot(quantiles["normal"], quantiles["empirical"], color=style["color"], marker=style["marker"],
+        axes[3].plot(quantiles["normal"], quantiles["empirical"], color=style["color"], marker=style["marker"],
                      markersize=2.5, linewidth=.9, label=style["label"])
-    low, high = axes[2].get_xlim()
-    axes[2].plot([low, high], [low, high], **REFERENCE_LINE)
-    axes[2].set(title="Quantili", xlabel=f"Normale ({UNIT})", ylabel=f"Residui ({UNIT})")
-    axes[2].legend()
-    label_colorbar(figure, image, axes[:2], "Casi per cella (scala log)")
+    low, high = axes[3].get_xlim()
+    axes[3].plot([low, high], [low, high], **REFERENCE_LINE)
+    axes[3].set(title="Quantili", xlabel=f"Normale ({UNIT})", ylabel=f"Residui ({UNIT})")
+    axes[3].legend()
+    label_colorbar(figure, image, axes[:3], "Casi per cella (scala log)")
     return save_figure(figure)
 
 
 def render_report_figures(
     exploration: ExplorationSummary, development: dict, diagnostics: dict,
-    ridge: dict, boosting: dict, sensitivity: dict, search: dict, residuals: dict,
+    ridge: dict, forest: dict, boosting: dict, sensitivity: dict, search: dict, residuals: dict,
 ) -> dict[str, bytes]:
     """Render every figure under one local plotting style."""
-    models = {"ridge": ridge, "boosting": boosting}
+    models = {"ridge": ridge, "forest": forest, "boosting": boosting}
     with rc_context(CHART_STYLE):
         return {
             "monthly_pm25": monthly_pm25(exploration),

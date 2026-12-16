@@ -303,7 +303,7 @@ def print_holdout(summary: HoldoutSummary) -> None:
     )
     print(f"Training: {summary['training_rows']} rows; observed labels held back: {summary['embargoed_targets']}")
     print(*holdout_count_lines(summary), sep="\n")
-    for label in ("ridge", "boosting"):
+    for label in ("ridge", "forest", "boosting"):
         scores = summary[label]
         for sample in ("overall", "common"):
             comparison = scores[sample]
@@ -348,15 +348,15 @@ def missing_target_lines(diagnostics: dict) -> list[str]:
 def station_change_lines(diagnostics: dict) -> list[str]:
     """Compare local and network errors and mean residuals station by station."""
     lines = [
-        "Test by station: MAE change and mean residual (prediction - observation)",
-        f"{'':<15} {'---------- Ridge ----------':>28} {'-------- Boosting ---------':>28}",
-        f"{'Station':<15} {'dMAE':>8} {'bias loc':>9} {'bias net':>9} {'dMAE':>8} {'bias loc':>9} {'bias net':>9}",
+        "Test by station: MAE change (dMAE) and mean residual, local (bL) and with other stations (bN)",
+        f"{'':<14}{'------ Ridge ------':>21}{'----- Forest ------':>21}{'---- Boosting -----':>21}",
+        f"{'Station':<14}" + f"{'dMAE':>7}{'bL':>7}{'bN':>7}" * 3,
     ]
     for group in diagnostics["groups"]["station"]:
-        values = f"{group['group']:<15}"
-        for family in ("ridge", "boosting"):
+        values = f"{group['group']:<14}"
+        for family in ("ridge", "forest", "boosting"):
             local, network = (group["metrics"][f"{family}_{scope}"] for scope in ("local", "network"))
-            values += f" {network['mae'] - local['mae']:>+8.2f} {local['bias']:>+9.2f} {network['bias']:>+9.2f}"
+            values += f"{network['mae'] - local['mae']:>+7.2f}{local['bias']:>+7.2f}{network['bias']:>+7.2f}"
         lines.append(values)
     return lines
 
@@ -369,7 +369,7 @@ def band_change_lines(diagnostics: dict) -> list[str]:
         f"{'bias loc':>9} {'bias net':>9}",
     ]
     for group in diagnostics["groups"]["band"]:
-        for family in ("ridge", "boosting"):
+        for family in ("ridge", "forest", "boosting"):
             local, network = (group["metrics"][f"{family}_{scope}"] for scope in ("local", "network"))
             change = network["mae"] - local["mae"]
             lines.append(
@@ -384,11 +384,13 @@ def residual_autocorrelation_lines(residuals: dict) -> list[str]:
     models = residuals["models"]
     lines = [
         "Residual autocorrelation on the test, mean of the stations (network models)",
-        f"{'Lag':<6} {'Ridge':>7} {'Boosting':>9}",
+        f"{'Lag':<6} {'Ridge':>7} {'Forest':>7} {'Boosting':>9}",
     ]
     for lag in (1, 2, 3, 5, 6, 7, 12, 24, 48):
-        ridge, boosting = (models[f"{family}_network"]["autocorrelation"]["mean"][lag] for family in ("ridge", "boosting"))
-        lines.append(f"{str(lag) + ' h':<6} {ridge:>7.3f} {boosting:>9.3f}")
+        ridge, forest, boosting = (
+            models[f"{family}_network"]["autocorrelation"]["mean"][lag] for family in ("ridge", "forest", "boosting")
+        )
+        lines.append(f"{str(lag) + ' h':<6} {ridge:>7.3f} {forest:>7.3f} {boosting:>9.3f}")
     return lines
 
 
@@ -409,7 +411,7 @@ def print_uncertainty(summary: UncertaintySummary) -> None:
         days = result["block_days"]
         label = "primary" if days == protocol["block_days"] else "sensitivity"
         print(f"  {days}-day blocks ({label})")
-        for model in ("ridge", "boosting"):
+        for model in ("ridge", "forest", "boosting"):
             interval = result[model]
             estimate = summary["mae_changes"][model]
             print(f"    {model}: {estimate:+.2f} [{interval['lower']:+.2f}, {interval['upper']:+.2f}]")

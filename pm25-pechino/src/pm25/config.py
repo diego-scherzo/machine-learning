@@ -29,6 +29,14 @@ class ReportConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class ForestConfig:
+    n_estimators: int
+    max_features: float
+    min_samples_leaf: int
+    random_state: int
+
+
+@dataclass(frozen=True, slots=True)
 class BoostingConfig:
     max_iter: int
     learning_rate: float
@@ -60,6 +68,8 @@ class ProjectConfig:
     preprocessing_summary: Path
     ridge_alpha: float
     ridge_summary: Path
+    forest: ForestConfig
+    forest_summary: Path
     boosting: BoostingConfig
     boosting_summary: Path
     holdout_summary: Path
@@ -97,6 +107,16 @@ def load_config(path: Path) -> ProjectConfig:
         preprocessing_summary = root / evaluation.get("preprocessing_summary", "outputs/preprocessing_audit.json")
         ridge_alpha = evaluation.get("ridge_alpha", 1.0)
         ridge_summary = root / evaluation.get("ridge_summary", "outputs/ridge_validation.json")
+        forest_settings = evaluation.get("forest", {})
+        if not isinstance(forest_settings, dict):
+            raise ValueError("evaluation.forest must be a table.")
+        forest = ForestConfig(
+            n_estimators=forest_settings.get("n_estimators", 100),
+            max_features=forest_settings.get("max_features", 1 / 3),
+            min_samples_leaf=forest_settings.get("min_samples_leaf", 20),
+            random_state=forest_settings.get("random_state", 42),
+        )
+        forest_summary = root / forest_settings.get("summary", "outputs/forest_validation.json")
         boosting_settings = evaluation.get("boosting", {})
         if not isinstance(boosting_settings, dict):
             raise ValueError("evaluation.boosting must be a table.")
@@ -164,6 +184,14 @@ def load_config(path: Path) -> ProjectConfig:
         raise ValueError("evaluation.primary_metric must be a non-empty string.")
     if type(ridge_alpha) not in (int, float) or not isfinite(ridge_alpha) or ridge_alpha <= 0:
         raise ValueError("evaluation.ridge_alpha must be a finite positive number.")
+    if type(forest.n_estimators) is not int or forest.n_estimators < 1:
+        raise ValueError("evaluation.forest.n_estimators must be a positive integer.")
+    if type(forest.max_features) not in (int, float) or not 0 < forest.max_features <= 1:
+        raise ValueError("evaluation.forest.max_features must be a share above zero and at most one.")
+    if type(forest.min_samples_leaf) is not int or forest.min_samples_leaf < 1:
+        raise ValueError("evaluation.forest.min_samples_leaf must be a positive integer.")
+    if type(forest.random_state) is not int or not 0 <= forest.random_state < 2**32:
+        raise ValueError("evaluation.forest.random_state must be an unsigned 32-bit integer.")
     if type(boosting.max_iter) is not int or boosting.max_iter < 1:
         raise ValueError("evaluation.boosting.max_iter must be a positive integer.")
     if (
@@ -219,6 +247,12 @@ def load_config(path: Path) -> ProjectConfig:
         ridge_summary.resolve(),
     }:
         raise ValueError("evaluation.boosting.summary must be a separate JSON file.")
+    if forest_summary.suffix.lower() != ".json" or forest_summary.resolve() in {
+        quality_summary.resolve(), exploration_summary.resolve(), target_summary.resolve(),
+        persistence_summary.resolve(), feature_summary.resolve(), preprocessing_summary.resolve(),
+        ridge_summary.resolve(), boosting_summary.resolve(), holdout_summary.resolve(),
+    }:
+        raise ValueError("evaluation.forest.summary must be a separate JSON file.")
     if holdout_summary.suffix.lower() != ".json" or holdout_summary.resolve() in {
         quality_summary.resolve(), exploration_summary.resolve(), target_summary.resolve(),
         persistence_summary.resolve(), feature_summary.resolve(), preprocessing_summary.resolve(),
@@ -241,5 +275,5 @@ def load_config(path: Path) -> ProjectConfig:
     return ProjectConfig(
         raw_dir, quality_summary, exploration_summary, target_summary, feature_summary, tuple(pm25_lags), horizon_hours, test_start,
         tuple(validation_starts), persistence_summary, preprocessing_summary, float(ridge_alpha), ridge_summary,
-        boosting, boosting_summary, holdout_summary, bootstrap, uncertainty_summary, primary_metric, report_config,
+        forest, forest_summary, boosting, boosting_summary, holdout_summary, bootstrap, uncertainty_summary, primary_metric, report_config,
     )

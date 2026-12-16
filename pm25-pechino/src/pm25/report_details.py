@@ -15,6 +15,7 @@ from pm25.boosting import fit_boosting
 from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_SHA256
 from pm25.exploration import ExplorationSummary
+from pm25.forest import fit_forest
 from pm25.holdout import HoldoutSummary, holdout_digest, score_model
 from pm25.preprocessing import iter_chronological_folds, make_preprocessor
 from pm25.residuals import read_residuals
@@ -26,6 +27,7 @@ from pm25.validation import ValidationSummary
 
 MODEL_NAMES = {
     "ridge_local": "Ridge locale", "ridge_network": "Ridge con altre stazioni",
+    "forest_local": "Random Forest locale", "forest_network": "Random Forest con altre stazioni",
     "boosting_local": "Boosting locale", "boosting_network": "Boosting con altre stazioni",
     "persistence": "Persistenza",
 }
@@ -43,14 +45,16 @@ def row(*cells) -> str:
     return "| " + " | ".join(str(cell) for cell in cells) + " |"
 
 
-def training_validation_evidence(ridge: ValidationSummary, boosting: ValidationSummary) -> dict[str, str]:
+def training_validation_evidence(
+    ridge: ValidationSummary, forest: ValidationSummary, boosting: ValidationSummary,
+) -> dict[str, str]:
     """Present comparable train and validation MAE from the saved model fits."""
-    models = (("ridge", ridge), ("boosting", boosting))
+    models = (("ridge", ridge), ("forest", forest), ("boosting", boosting))
     if any(
         "training_mae" not in result or any("training_mae" not in fold for fold in result["folds"])
         for _, result in models
     ):
-        raise ValueError("Missing training MAE. Rerun 'evaluate-ridge', 'evaluate-boosting' and 'analyze-validation'.")
+        raise ValueError("Missing training MAE. Rerun the three model evaluations and 'analyze-validation'.")
 
     overall_rows = []
     for family, result in models:
@@ -63,15 +67,15 @@ def training_validation_evidence(ridge: ValidationSummary, boosting: ValidationS
             ))
 
     fold_rows = []
-    for ridge_fold, boosting_fold in zip(ridge["folds"], boosting["folds"], strict=True):
+    for folds in zip(ridge["folds"], forest["folds"], boosting["folds"], strict=True):
         support = ("start", "end_exclusive", "training_rows", "validation_rows")
-        if any(ridge_fold[key] != boosting_fold[key] for key in support):
+        if any(folds[0][key] != fold[key] for fold in folds[1:] for key in support):
             raise ValueError("Training and validation tables require matching chronological folds.")
         values = [
             f"{number(fold['training_mae'][scope])} → {number(fold[scope]['mae'])}"
-            for fold in (ridge_fold, boosting_fold) for scope in ("local", "network")
+            for fold in folds for scope in ("local", "network")
         ]
-        fold_rows.append(row(date.fromisoformat(ridge_fold["start"]).strftime("%d/%m/%Y"), *values))
+        fold_rows.append(row(date.fromisoformat(folds[0]["start"]).strftime("%d/%m/%Y"), *values))
     return {
         "training_row_uses": number(sum(fold["training_rows"] for fold in ridge["folds"])),
         "training_validation_rows": "\n".join(overall_rows),
@@ -98,7 +102,7 @@ def format_group_rows(groups: list[dict]) -> str:
     output = []
     for group in groups:
         label = BAND_LABELS.get(group["group"], group["group"])
-        for family, model in (("ridge", "Ridge"), ("boosting", "Boosting")):
+        for family, model in (("ridge", "Ridge"), ("forest", "Random Forest"), ("boosting", "Boosting")):
             local = group["metrics"][f"{family}_local"]
             network = group["metrics"][f"{family}_network"]
             output.append(row(label, number(group["n"]), model, number(local["mae"]), number(network["mae"]),
@@ -107,9 +111,11 @@ def format_group_rows(groups: list[dict]) -> str:
     return "\n".join(output)
 
 
-def format_ablation(ridge: dict, boosting: dict, sensitivity: dict) -> str:
+def format_ablation(ridge: dict, forest: dict, boosting: dict, sensitivity: dict) -> str:
     rows = []
-    for family, model, reference in (("ridge", "Ridge", ridge), ("boosting", "Boosting", boosting)):
+    for family, model, reference in (
+        ("ridge", "Ridge", ridge), ("forest", "Random Forest", forest), ("boosting", "Boosting", boosting),
+    ):
         local = reference["overall"]["local"]["mae"]
         median = sensitivity["median_only"][family]["overall"]["network"]["mae"]
         network = reference["overall"]["network"]["mae"]
@@ -314,6 +320,7 @@ def code_excerpts() -> dict[str, str]:
         "folds": ("preprocessing.py", getsource(iter_chronological_folds)),
         "preprocessor": ("preprocessing.py", getsource(make_preprocessor)),
         "ridge": ("ridge.py", getsource(fit_ridge)),
+        "forest": ("forest.py", getsource(fit_forest)),
         "boosting": ("boosting.py", getsource(fit_boosting)),
         "bounds": ("sensitivity.py", dedent("\n".join(bounds[bound_start:bound_start + 5]))),
         "test_scores": ("holdout.py", getsource(score_model)),
@@ -346,11 +353,14 @@ def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tupl
 
 
 def report_analysis(
-    analysis: tuple[dict, dict, dict, dict, dict], exploration: ExplorationSummary, ridge: dict, boosting: dict,
+    analysis: tuple[dict, dict, dict, dict, dict], exploration: ExplorationSummary,
+    ridge: dict, forest: dict, boosting: dict,
 ) -> tuple[dict[str, bytes], dict]:
     development, diagnostics, sensitivity, search, residuals = analysis
     monthly = diagnostics["groups"]["month"]
-    figures = render_report_figures(exploration, development, diagnostics, ridge, boosting, sensitivity, search, residuals)
+    figures = render_report_figures(
+        exploration, development, diagnostics, ridge, forest, boosting, sensitivity, search, residuals,
+    )
     stats = development["numeric"]
     pm25 = stats["pm25"]
     tail = next((group for group in diagnostics["groups"]["band"] if group["group"] == "at_least_p99"), None)
@@ -359,7 +369,8 @@ def report_analysis(
         scores = tail["metrics"]
         tail_note = (
             f"Nella fascia da P99 in su ({number(tail['n'])} casi), il MAE con le altre stazioni è "
-            f"**{number(scores['ridge_network']['mae'])} µg/m<sup>3</sup>** per Ridge e "
+            f"**{number(scores['ridge_network']['mae'])} µg/m<sup>3</sup>** per Ridge, "
+            f"**{number(scores['forest_network']['mae'])} µg/m<sup>3</sup>** per la Random Forest e "
             f"**{number(scores['boosting_network']['mae'])} µg/m<sup>3</sup>** per il boosting."
         )
     ridge_worst_station = max(diagnostics["groups"]["station"], key=lambda group: group_mae_change(group, "ridge"))
@@ -367,20 +378,21 @@ def report_analysis(
     worst_month = max(monthly, key=lambda group: group_mae_change(group, "boosting"))
     median_gain = {
         model: reference["overall"]["local"]["mae"] - sensitivity["median_only"][model]["overall"]["network"]["mae"]
-        for model, reference in (("ridge", ridge), ("boosting", boosting))
+        for model, reference in (("ridge", ridge), ("forest", forest), ("boosting", boosting))
     }
     bounds = sensitivity["nonnegative_predictions"]
     improved = {
         model: sum(group_mae_change(group, model) < 0 for group in diagnostics["groups"]["station"])
-        for model in ("ridge", "boosting")
+        for model in ("ridge", "forest", "boosting")
     }
     result = {
         "intensity_p90_value": diagnostics["thresholds"]["p90"],
         "ridge_improved_stations": number(improved["ridge"]),
+        "forest_improved_stations": number(improved["forest"]),
         "boosting_improved_stations": number(improved["boosting"]),
         **{
             f"peak_bias_{model}": number(tail["metrics"][f"{model}_network"]["bias"]) if tail else "—"
-            for model in ("ridge", "boosting")
+            for model in ("ridge", "forest", "boosting")
         },
         **{f"figure_{key}": image(figures, key, key.replace("_", " "),
                                   {"development_histograms": 355, "station_correlations": 355, "feature_correlations": 390}.get(key, 430))
@@ -400,10 +412,11 @@ def report_analysis(
         "boosting_best_month_delta": number(group_mae_change(best_month, "boosting"), signed=True),
         "boosting_worst_month_delta": number(group_mae_change(worst_month, "boosting"), signed=True),
         "ridge_median_gain": number(median_gain["ridge"]),
+        "forest_median_gain": number(median_gain["forest"]),
         "boosting_median_gain": number(median_gain["boosting"]),
         "diagnostic_all_rows": format_scores(diagnostics["overall"]),
         "diagnostic_common_rows": format_scores(diagnostics["common"]),
-        "ablation_rows": format_ablation(ridge, boosting, sensitivity),
+        "ablation_rows": format_ablation(ridge, forest, boosting, sensitivity),
         "sensitivity_rows": format_sensitivity(sensitivity),
         "sensitivity_folds_table": format_sensitivity_folds(sensitivity),
         "bounds_rows": bounds_table(bounds),
@@ -415,7 +428,7 @@ def report_analysis(
         ),
         "monthly_delta_rows": "\n".join(
             row(group["group"], number(group["n"]),
-                *(number(group_mae_change(group, model), signed=True) for model in ("ridge", "boosting")))
+                *(number(group_mae_change(group, model), signed=True) for model in ("ridge", "forest", "boosting")))
             for group in monthly
         ),
         **profile_evidence(development),

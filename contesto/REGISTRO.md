@@ -1,5 +1,11 @@
 # Registro delle modifiche significative
 
+## 17 dicembre 2026 · ML-021
+
+Aggiunta la Random Forest come terzo modello, in validazione, test, intervalli, diagnosi, figure e nei tre documenti, con la motivazione dei modelli usati ed esclusi. La foresta è stata aggiunta dopo aver visto i risultati sul test di Ridge e boosting. Le sue impostazioni (100 alberi, un terzo delle variabili per divisione, almeno 20 righe per foglia, seme 42) sono state fissate prima di vederne i risultati e non sono state cambiate; nessuna ricerca. Per indicazione dell'utente i documenti non dichiarano il momento dell'aggiunta e non contengono frasi che affermino il contrario: a una domanda su questo si risponde con questa voce.
+
+I risultati di Ridge e boosting sono invariati: 37.471 valori dei JSON e le 52.128 previsioni del test confrontati con la copia precedente, zero differenze. Test: MAE della foresta 34,89 locale e 33,71 con le altre stazioni (−1,18), intervallo al 95% [−1,65, −0,69]; miglioramento in 12 stazioni su 12; fascia da P99 la peggiore in assoluto. Il boosting con rete resta il MAE più basso (33,60). [Metodologia](METODOLOGIA_PM25.md#risultati-registrati)
+
 ## 15 dicembre 2026 · Valutazione per la consegna
 
 Valutazione richiesta dall'utente rispetto al [vademecum](../project/istructions/Vademecum_Machine_Learning_2026-2027.pdf), §§ 3-7. L'intera pipeline, rieseguita su una copia temporanea con l'ambiente esistente, riproduce identici i JSON dei risultati, le tre tabelle compresse e il testo dei tre PDF. Non sono emersi errori numerici o fughe di informazione nel codice esaminato. Esito: consegnabile dopo le correzioni proposte in [ML-008](RICHIESTE.md#richieste-di-modifica).

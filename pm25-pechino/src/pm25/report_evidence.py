@@ -131,7 +131,10 @@ def prediction_evidence(path: Path) -> str:
         raise ValueError(f"No cases shared with persistence in {path}.")
     truth = float(case["target_pm25"])
     rows = []
-    for key in ("persistence", "ridge_local", "ridge_network", "boosting_local", "boosting_network"):
+    for key in (
+        "persistence", "ridge_local", "ridge_network", "forest_local", "forest_network",
+        "boosting_local", "boosting_network",
+    ):
         prediction = float(case[key])
         residual = prediction - truth
         rows.append((MODEL_NAMES[key], number(prediction), number(residual, signed=True), number(abs(residual))))
@@ -168,7 +171,7 @@ def interval_rows(config: ProjectConfig, holdout: HoldoutSummary) -> str:
     rows = [row(
         "Modello", "Δ MAE", *(f"Blocchi di {item['block_days']} giorni" for item in intervals),
     ), row(":---", "---:", *("---:" for _ in intervals))]
-    for name, key in (("Ridge", "ridge"), ("Boosting", "boosting")):
+    for name, key in (("Ridge", "ridge"), ("Random Forest", "forest"), ("Boosting", "boosting")):
         rows.append(row(
             name, number(result["mae_changes"][key], signed=True),
             *(f"{number(item[key]['lower'], signed=True)} ; {number(item[key]['upper'], signed=True)}"
@@ -194,7 +197,7 @@ def followup_evidence(development: dict, diagnostics: dict, residuals: dict, hol
     }
     stations = {group["group"]: group["metrics"] for group in diagnostics["groups"]["station"]}
     dingling = stations["Dingling"]
-    for family in ("ridge", "boosting"):
+    for family in ("ridge", "forest", "boosting"):
         local, network = dingling[f"{family}_local"], dingling[f"{family}_network"]
         result[f"dingling_{family}_change"] = number(network["mae"] - local["mae"], signed=True)
         result[f"dingling_{family}_bias_local"] = number(local["bias"], signed=True)
