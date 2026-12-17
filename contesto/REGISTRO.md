@@ -1,5 +1,13 @@
 # Registro delle modifiche significative
 
+## 17 dicembre 2026 · ML-022
+
+Aggiunte undici figure, ciascuna nel passo dell'analisi a cui appartiene: sequenze mancanti, protocollo nel tempo, errore di addestramento e di validazione, ablazione, importanza per permutazione, MAE sul test, intervalli del Δ MAE, due settimane di previsioni, autocorrelazione dei residui, Δ MAE per stazione, errore per fascia. La relazione estesa e il copione le contengono tutte; la compatta solo il protocollo nel tempo e il MAE sul test, per non allungarla. Nuovo comando `analyze-importance`, con output stampato nei documenti.
+
+L'importanza è calcolata sui blocchi di validazione ed è stata aggiunta quando il test era già stato valutato; non cambia modelli, impostazioni o scelte. La finestra delle due settimane è scelta attorno al massimo misurato ad Aotizhongxin nel test, e la didascalia lo dichiara. Le spiegazioni sul picco mancato e sul ritardo zero in Ridge sono scritte come interpretazioni.
+
+Riscontri: il comando riproduce i MAE di validazione salvati; i file di output tracciati da Git sono invariati; figure numerate in sequenza e controllo «output prima della citazione» senza nuovi casi. Compatta 19 pagine e 10 figure, estesa 55 pagine e 27 figure. Su richiesta dell'utente il copione è stato poi reso meno dettagliato, con tutte le sezioni, i 27 grafici, i blocchi di output e i segnaposto invariati e nessun numero nuovo: da circa 16.500 a 12.800 parole e da 61 a 54 pagine. Nessun commit né push.
+
 ## 17 dicembre 2026 · ML-021
 
 Aggiunta la Random Forest come terzo modello, in validazione, test, intervalli, diagnosi, figure e nei tre documenti, con la motivazione dei modelli usati ed esclusi. La foresta è stata aggiunta dopo aver visto i risultati sul test di Ridge e boosting. Le sue impostazioni (100 alberi, un terzo delle variabili per divisione, almeno 20 righe per foglia, seme 42) sono state fissate prima di vederne i risultati e non sono state cambiate; nessuna ricerca. Per indicazione dell'utente i documenti non dichiarano il momento dell'aggiunta e non contengono frasi che affermino il contrario: a una domanda su questo si risponde con questa voce.

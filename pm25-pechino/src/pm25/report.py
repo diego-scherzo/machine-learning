@@ -17,6 +17,8 @@ from pm25.features import FeatureSummary
 from pm25.forest import ForestSummary
 from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
+from pm25.importance import read_importance
+from pm25.overview_figures import render_overview_figures
 from pm25.report_details import image, load_report_analysis, report_analysis, training_validation_evidence
 from pm25.report_evidence import interval_rows, period_shift_rows
 from pm25.report_layout import write_report_pdf
@@ -269,8 +271,14 @@ def build_report(
     source_path = report.compact_source if edition == "compact" and report.compact_source else report.source
     source_text = source_path.read_text(encoding="utf-8")
     analysis = load_report_analysis(config, holdout)
-    development_analysis, diagnostics, _, _, residuals = analysis
-    figures, analysis_values = report_analysis(analysis, exploration, ridge, forest, boosting)
+    development_analysis, diagnostics, sensitivity, _, residuals = analysis
+    results = SavedResults(
+        summary, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, holdout
+    )
+    overview = render_overview_figures(
+        config, results, sensitivity, diagnostics, residuals, read_importance(config),
+    )
+    figures, analysis_values = report_analysis(analysis, exploration, ridge, forest, boosting, overview)
     monthly_image = image(
         figures, "monthly_pm25", "Mediana e novantesimo percentile mensile del PM₂.₅ nello sviluppo",
         width=390 if edition == "compact" else 430,
@@ -281,9 +289,6 @@ def build_report(
         _, references = report.source.read_text(encoding="utf-8").rsplit(references_title, 1)
         source_text = f"{source_text.rstrip()}\n{references_title}{references}"
     source = Template(source_text)
-    results = SavedResults(
-        summary, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, holdout
-    )
     evidence = {
         **output_blocks(config, results, development_analysis, diagnostics, residuals),
         **training_validation_evidence(ridge, forest, boosting),

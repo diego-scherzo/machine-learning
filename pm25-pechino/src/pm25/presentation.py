@@ -55,7 +55,7 @@ def build_presentation(config_path: Path) -> Path:
         alt, relative_path = match.groups()
         path = source.parent / relative_path
         width = 365 if path.stem in {"development_histograms", "station_correlations"} else 430
-        width = 390 if path.stem == "feature_correlations" else width
+        width = 390 if path.stem in {"feature_correlations", "permutation_importance"} else width
         return image({path.stem: path.read_bytes()}, path.stem, alt, width=width)
 
     source_text = Template(source.read_text(encoding="utf-8")).substitute(presentation_evidence(config))

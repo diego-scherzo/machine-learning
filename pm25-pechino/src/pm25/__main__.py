@@ -25,6 +25,7 @@ from pm25.exploration import explore_pm25, read_exploration, write_exploration
 from pm25.features import FeatureSummary, read_features, write_features
 from pm25.forest import evaluate_forest
 from pm25.holdout import build_holdout_features, evaluate_holdout, read_holdout
+from pm25.importance import FILE_NAME as IMPORTANCE_FILE, analyze_importance, importance_lines
 from pm25.preprocessing import audit_preprocessing, load_development_features, write_preprocessing
 from pm25.residuals import diagnose_residuals
 from pm25.results import read_model_validation, read_results
@@ -68,6 +69,7 @@ def main() -> None:
     subcommands.add_parser("evaluate-forest", help="Compare both random forest configurations on validation data.")
     subcommands.add_parser("evaluate-boosting", help="Compare both gradient boosting configurations on validation data.")
     subcommands.add_parser("analyze-validation", help="Explore input groups and model settings on development folds.")
+    subcommands.add_parser("analyze-importance", help="Measure which inputs the fitted models rely on, on validation data.")
     subcommands.add_parser("tune-models", help="Search Ridge and boosting settings on the validation blocks only.")
     subcommands.add_parser("evaluate-test", help="Evaluate the validated model configurations on the final chronological test.")
     subcommands.add_parser("estimate-uncertainty", help="Bootstrap paired final-test MAE changes in blocks of days.")
@@ -218,6 +220,16 @@ def main() -> None:
                 )
             output = config.analysis_dir / "validation_sensitivity.json"
             write_evaluation(output, result)
+            print(f"Analysis written to {output}")
+        elif args.command == "analyze-importance":
+            features, frame = read_development(config)
+            ridge, forest, boosting = read_model_validation(config)
+            result = analyze_importance(
+                frame, features, config, {"ridge": ridge, "forest": forest, "boosting": boosting},
+            )
+            output = config.analysis_dir / IMPORTANCE_FILE
+            write_evaluation(output, result)
+            print(*importance_lines(result), sep="\n")
             print(f"Analysis written to {output}")
         elif args.command == "tune-models":
             features, frame = read_development(config)

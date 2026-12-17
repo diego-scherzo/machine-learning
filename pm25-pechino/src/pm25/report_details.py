@@ -354,13 +354,14 @@ def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tupl
 
 def report_analysis(
     analysis: tuple[dict, dict, dict, dict, dict], exploration: ExplorationSummary,
-    ridge: dict, forest: dict, boosting: dict,
+    ridge: dict, forest: dict, boosting: dict, overview: dict[str, bytes],
 ) -> tuple[dict[str, bytes], dict]:
     development, diagnostics, sensitivity, search, residuals = analysis
     monthly = diagnostics["groups"]["month"]
     figures = render_report_figures(
         exploration, development, diagnostics, ridge, forest, boosting, sensitivity, search, residuals,
     )
+    figures.update(overview)
     stats = development["numeric"]
     pm25 = stats["pm25"]
     tail = next((group for group in diagnostics["groups"]["band"] if group["group"] == "at_least_p99"), None)
@@ -395,7 +396,7 @@ def report_analysis(
             for model in ("ridge", "forest", "boosting")
         },
         **{f"figure_{key}": image(figures, key, key.replace("_", " "),
-                                  {"development_histograms": 355, "station_correlations": 355, "feature_correlations": 390}.get(key, 430))
+                                  {"development_histograms": 355, "station_correlations": 355, "feature_correlations": 390, "permutation_importance": 390}.get(key, 430))
            for key in figures if key != "monthly_pm25"},
         "pm25_max": number(pm25["max"]),
         "pm25_p99": number(pm25["p99"]),

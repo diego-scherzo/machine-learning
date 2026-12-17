@@ -8,6 +8,7 @@ from pm25.console_output import (
     console_block, diagnosis_lines, exploration_headline, feature_headline, print_baseline, print_feature_summary,
     print_holdout, print_preprocessing, print_validation, profile_sections, target_lines,
 )
+from pm25.importance import importance_lines, read_importance
 from pm25.report_evidence import (
     development_evidence, followup_evidence, missing_target_evidence, prediction_evidence, quality_evidence,
 )
@@ -65,6 +66,9 @@ def output_blocks(
         ),
         "evidence_boosting_validation": printed(
             "Boosting in validazione (pm25 evaluate-boosting)", print_validation, results.boosting
+        ),
+        "evidence_importance": console_block(
+            "Importanza per permutazione (pm25 analyze-importance)", importance_lines(read_importance(config))
         ),
         "evidence_holdout": printed("Test finale (pm25 evaluate-test)", print_holdout, results.holdout),
         "evidence_test_record": prediction_evidence(config.analysis_dir / "holdout_predictions.csv.gz"),

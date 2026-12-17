@@ -33,6 +33,7 @@ uv run --locked pm25 evaluate-ridge
 uv run --locked pm25 evaluate-forest
 uv run --locked pm25 evaluate-boosting
 uv run --locked pm25 analyze-validation
+uv run --locked pm25 analyze-importance
 uv run --locked pm25 tune-models
 uv run --locked pm25 evaluate-test
 uv run --locked pm25 estimate-uncertainty
@@ -158,10 +159,13 @@ I tre comandi usano lo stesso modello stimato nel blocco per prevedere le righe 
 
 ```text
 uv run --locked pm25 analyze-validation
+uv run --locked pm25 analyze-importance
 uv run --locked pm25 tune-models
 ```
 
 `analyze-validation` aggiunge una configurazione con la sola mediana delle altre stazioni, varia α di Ridge o il limite di foglie del boosting (la foresta resta con le sue impostazioni) e confronta le previsioni originali con quelle rese non negative. Le prove sono eseguite sui blocchi cronologici di sviluppo, a parità di casi. La correzione a zero è un esperimento di validazione. Le metriche finali si riferiscono alle configurazioni originali.
+
+`analyze-importance` misura a quali ingressi si appoggiano i modelli con le altre stazioni. In ciascun blocco di validazione rimescola i valori di un ingresso, o di una famiglia di ingressi, e ricalcola il MAE senza riaddestrare (importanza per permutazione, cinque rimescolamenti, seme 42). Il comando controlla di riprodurre il MAE salvato in validazione, non usa il test e scrive `outputs/analysis/permutation_importance.json`.
 
 `tune-models` cerca le impostazioni sui soli blocchi di validazione: sette valori di α per Ridge e 63 combinazioni di tasso di apprendimento, foglie e iterazioni per il boosting. Ogni modello è stimato una volta per blocco e le iterazioni si leggono dalle previsioni intermedie. Il comando controlla che la griglia riproduca i risultati salvati per le impostazioni iniziali. Non cambia le impostazioni di `config.toml` e non usa il test.
 
@@ -189,7 +193,7 @@ uv run --locked pm25 diagnose-residuals
 
 `diagnose-residuals` legge le previsioni salvate dal test e riassume i residui (previsto meno osservato): momenti, quantili, dispersione per quinto di previsione, densità rispetto alla previsione e autocorrelazione per stazione fino a 48 ore. Va eseguito dopo `diagnose-test`.
 
-Gli ultimi due comandi e `tune-models` scrivono in `outputs/analysis/`, insieme ad `analyze-data` e `analyze-validation`. Il generatore dei PDF salva le figure in `outputs/analysis/figures/`.
+Gli ultimi due comandi e `tune-models` scrivono in `outputs/analysis/`, insieme ad `analyze-data`, `analyze-validation` e `analyze-importance`. Il generatore dei PDF salva le figure in `outputs/analysis/figures/`.
 
 ## Generare le due versioni della relazione
 
@@ -248,6 +252,7 @@ Il comando genera `reports/discorso.pdf`.
 | `src/pm25/validation.py` | Applica l'identico confronto cronologico ai modelli e calcola le metriche sugli stessi esempi. |
 | `outputs/boosting_validation.json` | Parametri del boosting e metriche di validazione per blocco e complessive. |
 | `src/pm25/sensitivity.py` | Gruppi di ingressi, impostazioni e previsioni non negative in validazione. |
+| `src/pm25/importance.py` | Importanza per permutazione degli ingressi sui blocchi di validazione. |
 | `src/pm25/tuning.py` | Ricerca di α e degli iperparametri del boosting sui blocchi di validazione. |
 | `src/pm25/holdout.py` | Costruisce gli ingressi del test finale, riaddestra i modelli e li valuta. |
 | `outputs/holdout_evaluation.json` | Finestra di addestramento, copertura e metriche del test finale. |
@@ -257,7 +262,7 @@ Il comando genera `reports/discorso.pdf`.
 | `outputs/analysis/` | Diagnostiche, previsioni individuali, sensibilità e ricerca in validazione, residui e figure. |
 | `src/pm25/results.py` | Legge i riepiloghi salvati e li controlla rispetto alla configurazione, per relazioni e copione. |
 | `src/pm25/report_evidence.py`, `report_details.py` e `report_code.py` | Tabelle, blocchi di output ed estratti di codice inseriti nei PDF. |
-| `src/pm25/analysis_figures.py` e `plot_style.py` | Generano le figure con una palette e uno stile comuni. |
+| `src/pm25/analysis_figures.py`, `overview_figures.py` e `plot_style.py` | Generano le figure con una palette e uno stile comuni. |
 | `src/pm25/report.py` e `report_layout.py` | Preparano il contenuto della relazione e gestiscono separatamente impaginazione, indice e pubblicazione. |
 | `src/pm25/presentation.py` | Compone il copione per la discussione orale. |
 | `reports/` | Sorgenti Markdown, due relazioni PDF e copione per la discussione orale. |

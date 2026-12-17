@@ -115,6 +115,10 @@ Usiamo blocchi cronologici con addestramento espansivo e ammettiamo in ciascun t
 
 La prima emissione della validazione è il **${first_preprocess_issue}** e l'ultimo target usato per stimare i parametri del primo blocco è del **${first_preprocess_last_label}**. I quattro blocchi iniziano a gennaio, marzo, maggio e luglio 2016.
 
+${figure_protocol_timeline}
+
+**Figura 5.** Il protocollo nel tempo. In azzurro il periodo di addestramento, in rosso mattone i quattro blocchi di validazione, in verde il test. La linea tratteggiata è l'inizio del test.
+
 # 9. I modelli
 
 Confrontiamo tre modelli con ipotesi diverse: **Ridge**, lineare e leggibile, adatto a ingressi correlati; la **Random Forest**, media di molti alberi indipendenti; il **gradient boosting**, alberi costruiti in sequenza per correggere gli errori. I modelli ad alberi possono rappresentare soglie e interazioni, per esempio tra vento e concentrazione. Se le altre stazioni aiutano con tutti e tre, il risultato non dipende da una sola famiglia.
@@ -169,7 +173,7 @@ ${search_rows}
 
 ${figure_hyperparameter_search}
 
-**Figura 5.** MAE di validazione al variare di α in Ridge e delle iterazioni nel boosting con le altre stazioni. La linea verticale segna le iterazioni scelte in partenza e la linea punteggiata è l'errore di addestramento con η = 0,1.
+**Figura 6.** MAE di validazione al variare di α in Ridge e delle iterazioni nel boosting con le altre stazioni. La linea verticale segna le iterazioni scelte in partenza e la linea punteggiata è l'errore di addestramento con η = 0,1.
 
 In Ridge il MAE di validazione cambia meno di **${search_ridge_plateau} µg/m³** tra α = ${search_ridge_alpha_min} e α = ${search_ridge_alpha_flat}. Peggiora solo con penalità molto forti (**${search_ridge_worst} µg/m³** a α = ${search_ridge_alpha_max}). Con questi ingressi la penalità conta poco.
 
@@ -195,6 +199,10 @@ ${holdout_comparison}
 
 Gli scarti sono calcolati prima dell'arrotondamento. Nel boosting il Δ RMSE è **${holdout_boosting_rmse_change} µg/m³**. Nel test scendono quindi sia il MAE sia la metrica che pesa maggiormente gli errori grandi.
 
+${figure_test_mae}
+
+**Figura 7.** MAE sul test nei casi comuni alla persistenza, con e senza le altre stazioni. L'asse non parte da zero, per rendere visibili le differenze.
+
 ## 11.2 Quanto è stabile il guadagno
 
 Per quantificare l'incertezza ricampioniamo blocchi di giorni consecutivi, tenendo insieme gli errori appaiati e i modelli fissi (10.000 repliche, intervalli percentili al 95%).
@@ -219,7 +227,7 @@ Per capire che cosa nasconde la media affianchiamo il grafico osservato-previsto
 
 ${figure_holdout_boosting_predictions}
 
-**Figura 6.** PM₂.₅ osservato e previsto dal boosting sui **${holdout_observed} target osservati** nel test. La bisettrice indica uguaglianza tra previsione e osservazione. Il colore indica il numero di casi per cella in scala logaritmica.
+**Figura 8.** PM₂.₅ osservato e previsto dal boosting sui **${holdout_observed} target osservati** nel test. La bisettrice indica uguaglianza tra previsione e osservazione. Il colore indica il numero di casi per cella in scala logaritmica.
 
 Per separare gli episodi a concentrazione elevata usiamo soglie di **${intensity_p90} e ${intensity_p99} µg/m³**, corrispondenti a P90 e P99 degli esempi di addestramento.
 
@@ -231,11 +239,11 @@ ${holdout_tail_note} Il residuo medio (previsto meno osservato) è **${peak_bias
 
 Per stazione, aggiungere le altre riduce il MAE in **${ridge_improved_stations} siti su ${station_count}** con Ridge, **${forest_improved_stations} su ${station_count}** con la foresta e **${boosting_improved_stations} su ${station_count}** con il boosting. L'eccezione più sfavorevole per Ridge è **${ridge_worst_station}** (Δ MAE **${ridge_worst_station_delta} µg/m³**).
 
-Per leggere gli errori con il segno, la Figura 7 mostra i residui (previsto meno osservato) rispetto alla previsione e ai quantili di una normale, per le configurazioni con le altre stazioni.
+Per leggere gli errori con il segno, la Figura 9 mostra i residui (previsto meno osservato) rispetto alla previsione e ai quantili di una normale, per le configurazioni con le altre stazioni.
 
 ${figure_residual_diagnostics}
 
-**Figura 7.** Residui del test. Nei primi tre pannelli, residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel quarto, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
+**Figura 9.** Residui del test. Nei primi tre pannelli, residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel quarto, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
 
 | Modello | Residuo medio | Mediana | DS | Asimmetria | Curtosi in eccesso | R² |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -249,7 +257,7 @@ Calcoliamo il **Δ MAE** sugli stessi casi per le due configurazioni, sia nei bl
 
 ${figure_period_variability}
 
-**Figura 8.** Δ MAE nei blocchi di validazione e nei mesi del test, sulla stessa scala. La fascia azzurra indica una riduzione del MAE con le altre stazioni.
+**Figura 10.** Δ MAE nei blocchi di validazione e nei mesi del test, sulla stessa scala. La fascia azzurra indica una riduzione del MAE con le altre stazioni.
 
 Il Δ MAE del boosting varia da **${boosting_best_month_delta} µg/m³** (${boosting_best_month}) a **${boosting_worst_month_delta} µg/m³** (${boosting_worst_month}). Il risultato complessivo pesa ciascun caso allo stesso modo e sintetizza mesi di diversa numerosità.
 

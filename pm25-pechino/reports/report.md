@@ -84,6 +84,12 @@ ${evidence_runs}
 
 ${missing_run_findings} La presenza di sequenze prolungate va considerata quando valuteremo se e per quanto tempo usare l'ultima misura disponibile.
 
+${figure_missing_runs}
+
+**Figura 2.** Sequenze di ore consecutive senza PM₂.₅ nello sviluppo, raggruppate per durata. A sinistra quante sono, a destra quante ore coprono in totale.
+
+Le interruzioni di una sola ora sono le più numerose, 1.459. Le 39 sequenze di almeno 24 ore, pochissime, coprono da sole 2.410 ore: contare le sequenze e contare le ore dà due quadri diversi.
+
 Una quota mensile può derivare da assenze isolate o da molte ore consecutive. Nel secondo caso una misura abbastanza recente da rappresentare l'ora di emissione può mancare per più previsioni di seguito.
 
 ## 3.3 Che cosa sappiamo delle cause delle assenze
@@ -128,7 +134,7 @@ Nelle **${exploration_observed} misure disponibili** nello sviluppo, la mediana 
 
 ${monthly_figure}
 
-**Figura 2.** Mediana e P90 mensili calcolati sulle misure di PM₂.₅ di tutte le stazioni.
+**Figura 3.** Mediana e P90 mensili calcolati sulle misure di PM₂.₅ di tutte le stazioni.
 
 Il grafico verifica quanto cambiano le concentrazioni da un periodo all'altro. A una stessa data, la linea blu mostra il livello tipico del mese e la linea tratteggiata terracotta indica il livello raggiunto nella parte alta della distribuzione. Dove la distanza fra le linee aumenta, le concentrazioni alte si allontanano dal livello tipico. Il massimo del P90 mensile segnalato sopra coincide con un mese in cui questa distanza è ampia. La validazione a blocchi permette di vedere come si comportano i modelli in periodi con distribuzioni diverse.
 
@@ -144,7 +150,7 @@ La colonna *Distinti* è la **cardinalità** di ogni variabile: quanti valori di
 
 ${figure_development_histograms}
 
-**Figura 3.** Istogrammi delle misure di sviluppo e del target futuro. La frequenza è in scala logaritmica.
+**Figura 4.** Istogrammi delle misure di sviluppo e del target futuro. La frequenza è in scala logaritmica.
 
 Gli istogrammi mostrano la forma delle distribuzioni dietro le statistiche della tabella. Ogni gradino conta le misure comprese in un intervallo dell'asse orizzontale, espresso nell'unità della variabile del pannello. Sull'asse verticale, passare da 10 a 100 ha la stessa altezza che passare da 100 a 1.000. Nel PM₂.₅ si vede una coda verso le concentrazioni elevate, coerente con una media superiore alla mediana. Nelle precipitazioni prevalgono invece le misure vicine a zero. La figura motiva il controllo separato delle code e aiuta a interpretare le differenze di scala tra gli ingressi.
 
@@ -158,7 +164,7 @@ Per il PM₂.₅ la tabella rileva **${pm25_upper_iqr_cases} misure** sopra il l
 
 ${figure_station_boxplots}
 
-**Figura 4.** Boxplot per stazione. I punti esterni ai baffi sono omessi dal disegno per rendere leggibili i quartili. Restano nel conteggio e negli istogrammi.
+**Figura 5.** Boxplot per stazione. I punti esterni ai baffi sono omessi dal disegno per rendere leggibili i quartili. Restano nel conteggio e negli istogrammi.
 
 ${evidence_stations}
 
@@ -176,7 +182,7 @@ ${evidence_wind}
 
 ${figure_wind_frequencies}
 
-**Figura 5.** Frequenze delle direzioni del vento nello sviluppo. Le misure mancanti sono conteggiate a parte.
+**Figura 6.** Frequenze delle direzioni del vento nello sviluppo. Le misure mancanti sono conteggiate a parte.
 
 Il grafico a barre mostra la disponibilità delle categorie di vento che il modello dovrà rappresentare. La barra più alta è quella di NE, con **34.581 righe**. La barra terracotta raccoglie le **812 righe senza direzione registrata**. La sua presenza rende visibile il gruppo di osservazioni a cui daremo una categoria dedicata.
 
@@ -188,7 +194,7 @@ Un coefficiente positivo elevato indica che, nelle ore comuni, le due serie tend
 
 ${figure_station_correlations}
 
-**Figura 6.** Correlazioni di Pearson tra stazioni. Il triangolo inferiore mostra ciascuna coppia una volta, usando le ore in cui entrambe le stazioni hanno una misura.
+**Figura 7.** Correlazioni di Pearson tra stazioni. Il triangolo inferiore mostra ciascuna coppia una volta, usando le ore in cui entrambe le stazioni hanno una misura.
 
 Incrociando una riga e una colonna si legge il valore per una coppia precisa. Le tonalità più scure corrispondono ai coefficienti più vicini a 1. La scala cromatica è concentrata sui valori positivi osservati, così rimangono distinguibili anche differenze piccole. ${station_associations}
 
@@ -198,7 +204,7 @@ ${evidence_bivariate}
 
 ${figure_development_associations}
 
-**Figura 7.** PM₂.₅ futuro rispetto alla misura locale e alla mediana delle altre stazioni all'emissione. Entrambi i pannelli usano gli stessi **${development_pair_count} casi completi**. Il colore indica la frequenza per cella in scala logaritmica.
+**Figura 8.** PM₂.₅ futuro rispetto alla misura locale e alla mediana delle altre stazioni all'emissione. Entrambi i pannelli usano gli stessi **${development_pair_count} casi completi**. Il colore indica la frequenza per cella in scala logaritmica.
 
 Il grafico passa dall'accordo tra stazioni alla relazione con il target a ${horizon_hours} ore. Ogni cella conta i casi con un valore all'emissione e un target futuro nei due intervalli indicati dagli assi. Nei due pannelli cambiano soltanto gli ingressi sull'asse orizzontale, mentre casi e scala cromatica sono comuni. In entrambi la zona più scura è in basso a sinistra, dove sia l'ingresso sia il target hanno concentrazioni basse.
 
@@ -210,7 +216,7 @@ Un ritardo è il valore di alcune ore prima. I ritardi che useremo come ingressi
 
 ${figure_pm25_autocorrelation}
 
-**Figura 8.** Autocorrelazione del PM₂.₅ nello sviluppo, da 0 a 48 ore. Ogni linea blu è una stazione, la linea arancione è la media delle stazioni e le linee tratteggiate segnano i ritardi usati come ingressi (1, 6 e 24 ore).
+**Figura 9.** Autocorrelazione del PM₂.₅ nello sviluppo, da 0 a 48 ore. Ogni linea blu è una stazione, la linea arancione è la media delle stazioni e le linee tratteggiate segnano i ritardi usati come ingressi (1, 6 e 24 ore).
 
 **Come leggere il grafico.** L'asse orizzontale è il ritardo in ore e quello verticale l'autocorrelazione. Le dodici linee blu quasi si sovrappongono: stazioni diverse hanno lo stesso andamento. La curva parte da 1 al ritardo 0 e scende in modo regolare. Più la curva è alta a un certo ritardo, più la misura di quell'ora passata somiglia a quella attuale.
 
@@ -328,7 +334,7 @@ ${evidence_correlations}
 
 ${figure_feature_correlations}
 
-**Figura 9.** Correlazioni di Pearson tra le feature numeriche dello sviluppo (triangolo inferiore). Il blu indica una correlazione positiva e l'arancione una negativa. «Rete» indica le variabili calcolate sulle altre stazioni.
+**Figura 10.** Correlazioni di Pearson tra le feature numeriche dello sviluppo (triangolo inferiore). Il blu indica una correlazione positiva e l'arancione una negativa. «Rete» indica le variabili calcolate sulle altre stazioni.
 
 **Come leggere il grafico.** Incrociando una riga e una colonna si legge il coefficiente della coppia. Le celle più scure, blu o arancioni, sono le coppie con una relazione lineare forte: due variabili con |r| vicino a 1 portano quasi la stessa informazione. Le celle chiare indicano una relazione lineare debole. Le coppie con |r| almeno 0,7 sono ${correlation_strong_count} su ${correlation_pair_count}.
 
@@ -347,6 +353,12 @@ Per confrontare scelte diverse senza toccare il test dividiamo lo sviluppo in qu
 Per capire il vincolo, pensiamo alla prima previsione di gennaio. Il primo target del blocco è a mezzanotte del primo gennaio 2016, quindi la sua previsione parte il 31 dicembre alle 18, sei ore prima. Il modello può usare solo risposte il cui valore era già noto alle 18 del 31 dicembre. Un confine fissato a mezzanotte lascerebbe entrare valori delle ultime ore del 31 dicembre, che a quell'ora erano ancora futuri. Per questo fissiamo il confine sull'ora di emissione effettiva.
 
 Se mescolassimo le righe a caso, ore vicine finirebbero sia nell'addestramento sia nella validazione. Due ore vicine hanno ingressi in comune e concentrazioni simili, quindi il modello vedrebbe in anticipo quasi la risposta. La validazione cronologica evita questo problema, e la stessa regola temporale vale per tutti i modelli e per entrambe le configurazioni.
+
+${figure_protocol_timeline}
+
+**Figura 11.** Il protocollo nel tempo. In azzurro il periodo di addestramento, in rosso mattone i quattro blocchi di validazione, in verde il test. La linea tratteggiata è l'inizio del test.
+
+Ogni riga del disegno è un addestramento: il tratto colorato che segue la parte azzurra è il periodo su cui il modello viene valutato. L'ultima riga è il test.
 
 I blocchi di addestramento si espandono nel tempo. Quando si passa al blocco successivo, possono entrare nell'addestramento anche target di precedenti blocchi di validazione, una volta trascorsa la loro ora di osservazione. Ogni validazione usa un intervallo distinto definito dalle date del target.
 
@@ -485,6 +497,12 @@ Il Δ MAE è sotto zero in tutti i blocchi per tutti e tre i modelli: sull'insie
 
 Per distinguere quanto bene il modello si adatta ai dati che ha visto da come prevede nei periodi successivi, calcoliamo il MAE su entrambi gli insiemi. In ciascun blocco e per ogni configurazione, `evaluate-ridge`, `evaluate-forest` ed `evaluate-boosting` stimano il modello una volta sulle righe di addestramento e lo usano per prevedere su entrambe le partizioni. I punteggi sono nelle righe «Training MAE» dei tre blocchi di output qui sopra.
 
+${figure_training_validation}
+
+**Figura 12.** MAE di addestramento (cerchio vuoto) e di validazione (cerchio pieno) per i tre modelli, con e senza le altre stazioni.
+
+La lunghezza di ogni segmento è il divario tra i due errori, e la posizione del cerchio pieno rispetto a quello vuoto ne dice il verso.
+
 Per Ridge e boosting il MAE di validazione complessivo è inferiore a quello di addestramento; per la Random Forest è superiore. Le righe di addestramento contate sono **${training_row_uses}**, perché una riga che ricorre in più finestre conta ogni volta. La foresta ha alberi profondi, che riproducono molto bene i dati visti: il suo errore di addestramento è il più basso dei tre e il divario si vede soprattutto nei primi due blocchi. Anche il riepilogo del boosting nasconde un cambio di segno: il suo MAE aumenta passando dall'addestramento ai primi due blocchi di validazione, poi diminuisce negli ultimi due. Ridge ha un MAE di validazione più basso dell'addestramento in tutti i blocchi.
 
 La persistenza, che non stima parametri, registra anch'essa errori più bassi negli ultimi due blocchi (sezione 6). Questo mostra che l'errore può cambiare da un periodo all'altro anche per una regola fissa. Il divario osservato tra train e validazione combina la capacità di adattamento del modello con la diversa composizione temporale dei campioni. Per giudicare la generalizzazione consideriamo quindi anche i singoli blocchi e il test finale.
@@ -501,11 +519,31 @@ ${ablation_rows}
 
 La sola mediana riduce l'errore di **${ridge_median_gain} µg/m³** in Ridge, di **${forest_median_gain} µg/m³** nella Random Forest e di **${boosting_median_gain} µg/m³** nel boosting: è la parte maggiore del guadagno. Il secondo scarto della tabella misura il contributo congiunto di IQR e conteggio una volta inclusa la mediana. Il suo valore dipende dall'ordine in cui entrano le variabili.
 
+${figure_ablation_steps}
+
+**Figura 13.** MAE di validazione aggiungendo gli ingressi di rete in due tappe. Ogni pannello ha la propria scala verticale.
+
+Le scale verticali sono diverse, quindi tra un pannello e l'altro si confrontano i numeri scritti sui punti e non le altezze.
+
+L'ablazione dice quanto vale aggiungere le misure di rete riaddestrando il modello. Resta una seconda domanda: a quali ingressi si appoggia il modello già stimato? La misuriamo con l'**importanza per permutazione** (permutation importance). Sui casi di validazione rimescoliamo a caso i valori di un ingresso tra le righe dello stesso blocco, così il legame tra quell'ingresso e il target si rompe, e ricalcoliamo il MAE senza riaddestrare. Più il MAE sale, più le previsioni dipendevano da quell'ingresso. `analyze-importance` lo fa per i modelli con le altre stazioni, ripete il rimescolamento cinque volte e riporta l'aumento medio. Oltre ai singoli ingressi rimescoliamo quattro famiglie intere: il PM₂.₅ della stazione (i ritardi), le altre stazioni (mediana, IQR e conteggio), il meteo e il calendario.
+
+${evidence_importance}
+
+${figure_permutation_importance}
+
+**Figura 14.** Aumento del MAE di validazione quando un ingresso, o una famiglia di ingressi, viene rimescolato. Barre più lunghe indicano che il modello si appoggia di più a quell'ingresso.
+
+Le due famiglie di PM₂.₅ sono le più importanti. Rimescolando le altre stazioni il MAE sale di 9,98 µg/m³ in Ridge, 10,10 nella foresta e 9,29 nel boosting; rimescolando i ritardi della stazione sale di 7,85, 9,84 e 7,73. Il meteo viene dopo e il calendario pesa poco. Tra i singoli ingressi spiccano la mediana delle altre stazioni e il PM₂.₅ all'ora di emissione (ritardo zero).
+
+Questi aumenti sono molto più grandi del guadagno di circa 1 µg/m³ visto nell'ablazione, e non c'è contraddizione. Nell'ablazione il modello viene riaddestrato senza la rete e recupera buona parte dell'informazione dagli altri ingressi. Qui il modello resta quello stimato con la rete e riceve valori sbagliati.
+
+Due avvertenze. In Ridge rimescolare il solo ritardo zero pesa più che rimescolare tutti i ritardi insieme (12,98 contro 7,85): la nostra interpretazione è che il rimescolamento di un solo ritardo crei righe in cui la misura attuale è incompatibile con quelle delle ore precedenti. Per questo gli aumenti non si sommano e gli ingressi molto correlati vanno letti per famiglie. Inoltre l'importanza descrive come il modello usa gli ingressi, non che cosa causa il PM₂.₅.
+
 ## 10.4 Quanto dipende dalle impostazioni
 
 ${figure_validation_sensitivity}
 
-**Figura 10.** Sensibilità del MAE di validazione alla penalità di Ridge e al limite di foglie per albero nel boosting. Ogni prova varia un parametro e riusa gli stessi blocchi per entrambe le configurazioni.
+**Figura 15.** Sensibilità del MAE di validazione alla penalità di Ridge e al limite di foglie per albero nel boosting. Ogni prova varia un parametro e riusa gli stessi blocchi per entrambe le configurazioni.
 
 Il grafico verifica se il vantaggio degli ingressi di rete resta visibile al variare della complessità del modello. In ciascun pannello si leggono le due tracce alla stessa impostazione. La distanza verticale fra la linea tratteggiata locale e quella continua con le altre stazioni misura lo scarto di MAE. Le ordinate dei due pannelli hanno scale diverse. Conviene quindi leggere i valori sull'asse prima di confrontare l'ampiezza delle variazioni fra Ridge e boosting.
 
@@ -523,7 +561,7 @@ ${search_rows}
 
 ${figure_hyperparameter_search}
 
-**Figura 11.** MAE di validazione al variare di α in Ridge (pannello sinistro, scala logaritmica) e delle iterazioni nel boosting con le altre stazioni (pannello destro). La linea verticale segna le iterazioni scelte in partenza. La linea punteggiata è l'errore di addestramento con η = 0,1.
+**Figura 16.** MAE di validazione al variare di α in Ridge (pannello sinistro, scala logaritmica) e delle iterazioni nel boosting con le altre stazioni (pannello destro). La linea verticale segna le iterazioni scelte in partenza. La linea punteggiata è l'errore di addestramento con η = 0,1.
 
 **Pannello di Ridge.** L'asse orizzontale è α in scala logaritmica e quello verticale il MAE di validazione; le due linee sono le configurazioni locale e con le altre stazioni. La curva è piatta per quasi tutta la scala: il MAE cambia meno di **${search_ridge_plateau} µg/m³** tra α = ${search_ridge_alpha_min} e α = ${search_ridge_alpha_flat} e peggiora solo con una penalità molto forte (**${search_ridge_worst} µg/m³** a α = ${search_ridge_alpha_max}). Con ingressi standardizzati e decine di migliaia di righe la penalità incide poco sulla stima, quindi α = ${ridge_alpha} non è una scelta critica.
 
@@ -579,6 +617,12 @@ In µg/m<sup>3</sup>, la variazione di MAE con le altre stazioni è **${holdout_
 
 La persistenza compare solo sui casi comuni, perché solo lì è valutabile. I risultati sui casi comuni e quelli su tutti i target descrivono insiemi diversi di ore, perciò i metodi vanno confrontati sullo stesso insieme.
 
+${figure_test_mae}
+
+**Figura 17.** MAE sul test nei casi comuni alla persistenza, con e senza le altre stazioni. L'asse non parte da zero, per rendere visibili le differenze.
+
+Nel disegno il salto tra Ridge e i due modelli ad alberi è più grande del guadagno che ciascun modello ottiene dalle altre stazioni.
+
 ## 11.2 Quanto è stabile il guadagno
 
 Il Δ MAE è una media su un solo periodo. Per capire quanto dipenda dai giorni osservati ricampioniamo blocchi di giorni consecutivi, tenendo insieme i due errori di ogni caso e lasciando i modelli fissi.
@@ -586,6 +630,12 @@ Il Δ MAE è una media su un solo periodo. Per capire quanto dipenda dai giorni 
 Il procedimento dipende dalla durata del blocco: blocchi corti trattano i giorni come più indipendenti, blocchi lunghi preservano una correlazione più estesa. Ripetiamo quindi il calcolo con tre durate (3, 7 e 14 giorni) e con 10.000 repliche. La tabella riporta il Δ MAE e l'intervallo percentile al 95% per ciascuna.
 
 ${interval_rows}
+
+${figure_mae_intervals}
+
+**Figura 18.** Δ MAE sul test (punto) e intervallo al 95% per blocchi di 3, 7 e 14 giorni. La linea spessa è la durata principale, 7 giorni.
+
+Gli intervalli dei tre modelli si sovrappongono: il disegno sostiene il segno del guadagno di ciascuno, non una classifica tra i tre guadagni.
 
 Con tutte e tre le durate gli intervalli di tutti e tre i modelli stanno sotto lo zero: nel periodo di test il segno del guadagno non dipende da pochi giorni. Gli intervalli non includono l'incertezza dovuta alla stima dei modelli, che qui sono fissi, né quella verso altri anni o altre stazioni. Dicono che il guadagno è stabile nei giorni osservati, non che sarà uguale in un altro inverno.
 
@@ -611,23 +661,29 @@ In questo caso Ridge produce residui negativi, la foresta e il boosting residui 
 
 Residui positivi e negativi possono compensarsi nella media. Per esempio, un residuo medio vicino a zero è compatibile con sovrastime e sottostime individuali molto ampie. Il MAE conta la grandezza di entrambe. Il riferimento di R² usa la media dei target del gruppo per costruire il denominatore. R² pari a uno indica previsioni esatte, pari a zero indica lo stesso errore quadratico di quel riferimento e un valore negativo indica un errore quadratico maggiore.
 
+${figure_forecast_example}
+
+**Figura 19.** PM₂.₅ misurato e previsioni con le altre stazioni ad Aotizhongxin, nelle due settimane attorno al valore più alto misurato in quella stazione nel test.
+
+La finestra è scelta attorno a un massimo, quindi mostra un momento difficile e non un campione rappresentativo del test. Le tre previsioni seguono le salite e le discese lente. Sul picco più alto arrivano dopo e restano molto più basse: a sei ore di distanza gli ingressi non contengono ancora quella salita in tutta la sua ampiezza. Questa spiegazione è una lettura del disegno, non una prova.
+
 I grafici osservato-previsto mostrano in quali intervalli di concentrazione si concentrano gli scarti sintetizzati dal MAE. L'asse orizzontale riporta il PM₂.₅ misurato e quello verticale la previsione. Sopra la diagonale il modello sovrastima la misura e sotto la diagonale la sottostima. Un colore più scuro rappresenta più casi nella stessa cella. In ogni figura, i pannelli affiancati permettono di confrontare la configurazione locale e quella con le altre stazioni a parità di scala.
 
 ${figure_holdout_ridge_predictions}
 
-**Figura 12.** Osservato contro previsto per Ridge. La bisettrice indica una previsione uguale alla misura.
+**Figura 20.** Osservato contro previsto per Ridge. La bisettrice indica una previsione uguale alla misura.
 
 Per Ridge, la cella più popolata si trova appena sopra la diagonale in entrambi i pannelli. Corrisponde a misure osservate di circa 3–20 µg/m³ e a previsioni di circa 20–37 µg/m³. A destra, dove l'osservato è più alto, si vedono anche celle sotto la diagonale. Il grafico permette quindi di localizzare sovrastime e sottostime che la media dei residui riassume insieme.
 
 ${figure_holdout_forest_predictions}
 
-**Figura 13.** Osservato contro previsto per la Random Forest, con gli stessi assi e target.
+**Figura 21.** Osservato contro previsto per la Random Forest, con gli stessi assi e target.
 
 La foresta concentra i casi più numerosi sulla diagonale, fra circa 3 e 20 µg/m³ sia osservati sia previsti, e non ha previsioni negative.
 
 ${figure_holdout_boosting_predictions}
 
-**Figura 14.** Osservato contro previsto per il boosting. Le figure dei tre modelli condividono assi, scala logaritmica dei conteggi e gli stessi ${holdout_observed} target.
+**Figura 22.** Osservato contro previsto per il boosting. Le figure dei tre modelli condividono assi, scala logaritmica dei conteggi e gli stessi ${holdout_observed} target.
 
 Per il boosting, la cella più popolata è quella attraversata dalla diagonale in cui misure e previsioni ricadono entrambe fra circa 3 e 20 µg/m³. Le celle più chiare e più lontane dalla diagonale mostrano errori meno frequenti. Questa lettura aiuta a capire perché va affiancato il confronto per fasce della sezione 11.10. Una fitta concentrazione di casi a basso PM₂.₅ rende infatti meno visibili gli scarti durante i picchi.
 
@@ -637,7 +693,7 @@ I grafici osservato-previsto mostrano dove stanno gli scarti, ma non dicono se i
 
 ${figure_residual_diagnostics}
 
-**Figura 15.** Residui del test. Nei primi tre pannelli (Ridge, Random Forest e boosting), residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel quarto, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
+**Figura 23.** Residui del test. Nei primi tre pannelli (Ridge, Random Forest e boosting), residuo contro previsione, con il numero di casi per cella in scala logaritmica. Nel quarto, quantili dei residui contro quantili di una normale con la stessa media e deviazione standard.
 
 **Come leggere i primi tre pannelli.** In orizzontale c'è la previsione, in verticale il residuo. Se gli errori fossero della stessa grandezza a ogni livello, vedremmo una banda di larghezza costante attorno allo zero. La nuvola si allarga invece verso destra: quando il modello prevede concentrazioni alte, sbaglia di più. Questa dispersione crescente si chiama **eteroschedasticità**. Con il boosting la deviazione standard dei residui è **${residual_sd_low} µg/m³** nel quinto più basso delle previsioni e **${residual_sd_high} µg/m³** nel più alto, circa ${residual_sd_ratio} volte. Le conseguenze sono pratiche: un unico numero di errore tipico non vale a ogni livello di concentrazione, e un intervallo di previsione di larghezza fissa sarebbe sbagliato.
 
@@ -654,6 +710,10 @@ La tabella lo conferma con numeri. Il residuo medio è vicino a zero, ma la medi
 L'**autocorrelazione dei residui** misura quanto l'errore a una certa ora somiglia all'errore di alcune ore prima nella stessa stazione; il numero di ore si chiama ritardo. Non è l'autocorrelazione del PM₂.₅ vista nell'esplorazione, che riguarda le concentrazioni: qui guardiamo gli errori che restano dopo la previsione. Per ogni stazione calcoliamo la correlazione di Pearson sulle ore in cui ci sono entrambi i residui, poi facciamo la media delle dodici stazioni.
 
 ${evidence_residual_acf}
+
+${figure_residual_autocorrelation}
+
+**Figura 24.** Autocorrelazione dei residui sul test per ritardi da 1 a 48 ore, media delle dodici stazioni, modelli con le altre stazioni.
 
 A un'ora di ritardo la correlazione è alta, ${acf_ridge_1} per Ridge, ${acf_forest_1} per la foresta e ${acf_boosting_1} per il boosting. Era atteso: prevediamo a 6 ore, quindi quando facciamo una previsione non conosciamo ancora gli errori delle cinque precedenti, e un evento imprevisto colpisce più previsioni consecutive. Anche un buon modello mostrerebbe questa somiglianza fino a 5 ore.
 
@@ -675,6 +735,10 @@ ${evidence_station_change}
 
 Nel blocco, `dMAE` è il MAE con le altre stazioni meno quello locale; `bL` e `bN` sono il residuo medio (previsione meno osservazione) delle due configurazioni.
 
+${figure_station_change}
+
+**Figura 25.** Δ MAE sul test per stazione. Un punto a sinistra dello zero indica che le altre stazioni aiutano.
+
 Per stazione, aggiungere le altre riduce il MAE in **${ridge_improved_stations} siti su ${station_count}** con Ridge, **${forest_improved_stations} su ${station_count}** con la foresta e **${boosting_improved_stations} su ${station_count}** con il boosting. Le stazioni con più target osservati pesano di più nel MAE complessivo, calcolato sui singoli casi.
 
 **Il caso Dingling.** È l'unica stazione in cui Ridge peggiora con le altre stazioni (Δ MAE ${dingling_ridge_change} µg/m³), mentre la foresta e il boosting migliorano (${dingling_forest_change} e ${dingling_boosting_change}). Nello sviluppo ha la mediana del PM₂.₅ più bassa, ${dingling_median} µg/m³, e la correlazione media più bassa con le altre stazioni, ${dingling_correlation} (colonna «Mean r» del blocco nella sezione 5.2).
@@ -689,7 +753,7 @@ Per ogni target osservato calcoliamo la differenza tra l'errore assoluto con le 
 
 ${figure_period_variability}
 
-**Figura 16.** Δ MAE su una scala comune per i blocchi di validazione e i mesi del test. La fascia azzurra sotto lo zero indica una riduzione del MAE con le altre stazioni.
+**Figura 26.** Δ MAE su una scala comune per i blocchi di validazione e i mesi del test. La fascia azzurra sotto lo zero indica una riduzione del MAE con le altre stazioni.
 
 Il confronto affiancato mostra se l'andamento osservato in validazione si ritrova nel periodo successivo. Nel pannello di sinistra ogni punto riguarda un blocco e un modello stimato prima di quel blocco. Nel pannello di destra ogni punto riguarda un mese del target e i modelli rimangono fissi. La scala verticale comune rende confrontabile la distanza dallo zero, mentre i due assi orizzontali usano unità temporali diverse. Le tre linee restano nella fascia del miglioramento anche nel test, con un'ampiezza che varia da un mese all'altro.
 
@@ -706,6 +770,10 @@ Separiamo i casi per concentrazione osservata per capire come si comportano i mo
 Il Δ MAE in microgrammi non basta per confrontare fasce con errori molto diversi: quattro microgrammi contano di più su un errore di 30 che su uno di 150. Il **miglioramento percentuale** è il Δ MAE diviso per il MAE locale della stessa fascia. Il **residuo medio** è la media di previsione meno osservazione: positivo indica sovrastima, negativo sottostima.
 
 ${evidence_band_change}
+
+${figure_band_errors}
+
+**Figura 27.** Errore assoluto medio e residuo medio sul test per fascia di concentrazione osservata, modelli con le altre stazioni.
 
 Le soglie P90 = ${intensity_p90} e P99 = ${intensity_p99} µg/m³ sono stimate sui ${intensity_training} target di addestramento, e la fascia di ogni caso dipende dal valore osservato.
 
