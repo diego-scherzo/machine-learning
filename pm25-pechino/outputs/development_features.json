@@ -41,9 +41,18 @@
     "rain",
     "wspm",
     "wind_direction",
-    "other_pm25_median",
-    "other_pm25_iqr",
-    "other_pm25_count"
+    "pm25_at_Aotizhongxin",
+    "pm25_at_Changping",
+    "pm25_at_Dingling",
+    "pm25_at_Dongsi",
+    "pm25_at_Guanyuan",
+    "pm25_at_Gucheng",
+    "pm25_at_Huairou",
+    "pm25_at_Nongzhanguan",
+    "pm25_at_Shunyi",
+    "pm25_at_Tiantan",
+    "pm25_at_Wanliu",
+    "pm25_at_Wanshouxigong"
   ],
   "missing_by_column": {
     "hour_sin": 0,
@@ -60,9 +69,18 @@
     "rain": 176,
     "wspm": 178,
     "wind_direction": 812,
-    "other_pm25_median": 688,
-    "other_pm25_iqr": 732,
-    "other_pm25_count": 0
+    "pm25_at_Aotizhongxin": 10476,
+    "pm25_at_Changping": 8724,
+    "pm25_at_Dingling": 6936,
+    "pm25_at_Dongsi": 7680,
+    "pm25_at_Guanyuan": 6240,
+    "pm25_at_Gucheng": 6636,
+    "pm25_at_Huairou": 10668,
+    "pm25_at_Nongzhanguan": 6528,
+    "pm25_at_Shunyi": 9348,
+    "pm25_at_Tiantan": 7404,
+    "pm25_at_Wanliu": 3912,
+    "pm25_at_Wanshouxigong": 7536
   },
   "other_station_count_distribution": {
     "0": 688,

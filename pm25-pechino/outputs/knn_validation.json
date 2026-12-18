@@ -1,0 +1,141 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "test_start": "2016-09-01",
+  "horizon_hours": 6,
+  "pm25_lags": [
+    0,
+    1,
+    6,
+    24
+  ],
+  "validation_starts": [
+    "2016-01-01",
+    "2016-03-01",
+    "2016-05-01",
+    "2016-07-01"
+  ],
+  "feature_rows": 368568,
+  "folds": [
+    {
+      "start": "2016-01-01",
+      "end_exclusive": "2016-03-01",
+      "training_rows": 292008,
+      "validation_rows": 17126,
+      "common_rows": 16976,
+      "local": {
+        "mae": 28.73059271114785,
+        "rmse": 58.47707331804886
+      },
+      "network": {
+        "mae": 27.45763104260422,
+        "rmse": 58.93239214129902
+      },
+      "mae_change": -1.2729616685436298
+    },
+    {
+      "start": "2016-03-01",
+      "end_exclusive": "2016-05-01",
+      "training_rows": 309134,
+      "validation_rows": 17076,
+      "common_rows": 16688,
+      "local": {
+        "mae": 31.859496987565585,
+        "rmse": 47.87453613904453
+      },
+      "network": {
+        "mae": 30.44962967709954,
+        "rmse": 46.413947192539894
+      },
+      "mae_change": -1.4098673104660442
+    },
+    {
+      "start": "2016-05-01",
+      "end_exclusive": "2016-07-01",
+      "training_rows": 326212,
+      "validation_rows": 17141,
+      "common_rows": 16883,
+      "local": {
+        "mae": 24.358747367099152,
+        "rmse": 34.18968425083073
+      },
+      "network": {
+        "mae": 23.42598939624187,
+        "rmse": 34.030790261038945
+      },
+      "mae_change": -0.9327579708572813
+    },
+    {
+      "start": "2016-07-01",
+      "end_exclusive": "2016-09-01",
+      "training_rows": 343349,
+      "validation_rows": 17473,
+      "common_rows": 17266,
+      "local": {
+        "mae": 22.01855018523598,
+        "rmse": 29.899513565660826
+      },
+      "network": {
+        "mae": 20.72643649846841,
+        "rmse": 28.873282101128314
+      },
+      "mae_change": -1.2921136867675713
+    }
+  ],
+  "overall": {
+    "local": {
+      "mae": 26.713792102663085,
+      "rmse": 44.02157442810532
+    },
+    "network": {
+      "mae": 25.486735276396654,
+      "rmse": 43.57769684444699
+    },
+    "mae_change": -1.2270568262664305
+  },
+  "common_with_persistence": {
+    "rows": 67813,
+    "persistence": {
+      "mae": 26.59513662572073,
+      "rmse": 48.64016478676682
+    },
+    "local": {
+      "mae": 26.58724457320805,
+      "rmse": 43.784168879766696
+    },
+    "network": {
+      "mae": 25.373241338581053,
+      "rmse": 43.36435376809071
+    },
+    "mae_change": -1.2140032346269969
+  },
+  "parameters": {
+    "n_neighbors": 100
+  },
+  "neighbor_search": [
+    {
+      "n_neighbors": 10,
+      "local": 28.46637906675594,
+      "network": 27.56236852591407
+    },
+    {
+      "n_neighbors": 25,
+      "local": 27.243342463795596,
+      "network": 26.24890594373827
+    },
+    {
+      "n_neighbors": 50,
+      "local": 26.79081534311644,
+      "network": 25.723102117452477
+    },
+    {
+      "n_neighbors": 100,
+      "local": 26.713790548433835,
+      "network": 25.48673527639665
+    },
+    {
+      "n_neighbors": 200,
+      "local": 26.903222622583307,
+      "network": 25.494541343526258
+    }
+  ]
+}

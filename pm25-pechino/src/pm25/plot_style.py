@@ -17,12 +17,14 @@ PAPER = "#FFFFFF"
 PANEL = "#F5F8FC"
 BLUE = "#205992"
 AMBER = "#A34830"
+PURPLE = "#6B4E9B"
 MISSING = "#DCE3EA"
 
 MODEL_STYLE = {
     "ridge": {"label": "Ridge", "color": BLUE, "marker": "o"},
     "forest": {"label": "Random Forest", "color": GREEN, "marker": "s"},
     "boosting": {"label": "Boosting", "color": AMBER, "marker": "D"},
+    "knn": {"label": "k-NN", "color": PURPLE, "marker": "^"},
 }
 SCOPE_STYLE = {
     "local": {"label": "Locale", "linestyle": "--"},

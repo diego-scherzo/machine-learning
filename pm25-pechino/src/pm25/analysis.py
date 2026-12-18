@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from pm25.config import ProjectConfig
+from pm25.components import COMPONENT_COLUMNS, STATION_PREFIX, fit_components
 from pm25.data import STATION_ARCHIVE_SHA256, observation_time, pm25_value
 from pm25.data_checks import DataSummary
 from pm25.exploration import ExplorationSummary
@@ -24,6 +25,7 @@ from pm25.validation import score_errors, write_evaluation
 
 MODEL_COLUMNS = (
     "ridge_local", "ridge_network", "forest_local", "forest_network", "boosting_local", "boosting_network",
+    "knn_local", "knn_network",
 )
 OBSERVED_COLUMN = "target_pm25"
 BANDS = ("below_p90", "p90_to_p99", "at_least_p99")
@@ -35,7 +37,7 @@ CORRELATION_COLUMNS = (
     *("hour_sin", "hour_cos", "month_sin", "month_cos"),
     "pm25_lag_0h", "pm25_lag_1h", "pm25_lag_6h", "pm25_lag_24h",
     "temp", "pres", "dewp", "rain", "wspm",
-    "other_pm25_median", "other_pm25_iqr", "other_pm25_count",
+    *COMPONENT_COLUMNS,
 )
 
 
@@ -73,8 +75,8 @@ def pm25_box(station: str, values: pd.Series) -> dict:
     }
 
 
-def density(x: pd.Series, y: pd.Series, limits: tuple[float, float]) -> dict:
-    counts, x_edges, y_edges = np.histogram2d(x, y, bins=DENSITY_BINS, range=(limits, limits))
+def density(x: pd.Series, y: pd.Series, limits: tuple[float, float], x_limits: tuple[float, float] | None = None) -> dict:
+    counts, x_edges, y_edges = np.histogram2d(x, y, bins=DENSITY_BINS, range=(x_limits or limits, limits))
     if counts.sum() != len(x):
         raise ValueError("Density bins do not cover every scored pair.")
     return {
@@ -164,11 +166,18 @@ def analyze_development(
     if len(exploration["station_pairs"]) != len(stations) * (len(stations) - 1) // 2:
         raise ValueError("The exploration does not cover every station pair.")
 
-    predictors = ("pm25_lag_0h", "other_pm25_median")
+    # The components of the other stations, as the models receive them, estimated here on the development rows.
+    reduce = fit_components(
+        frame.dropna(subset=[OBSERVED_COLUMN]), [name for name in frame if name.startswith(STATION_PREFIX)],
+    )
+    frame = frame.assign(**reduce(frame))
+    predictors = ("pm25_lag_0h", COMPONENT_COLUMNS[0])
     pairs = frame.dropna(subset=[OBSERVED_COLUMN, *predictors])
     if pairs.empty:
         raise ValueError("No complete development pairs are available for the bivariate plots.")
-    limits = (0., max(1., float(pairs[[OBSERVED_COLUMN, *predictors]].max().max())))
+    limits = (0., max(1., float(pairs[[OBSERVED_COLUMN, predictors[0]]].max().max())))
+    component = pairs[predictors[1]]
+    component_limits = (float(component.min()), float(component.max()))
     wind_counts = raw["wind_direction"].fillna("(missing)").value_counts(sort=False).sort_index()
     numeric = {
         **{name: describe_numeric(raw[name]) for name in ("pm25", *WEATHER_COLUMNS[:-1])},
@@ -193,7 +202,10 @@ def analyze_development(
         "wind_counts": {name: int(count) for name, count in wind_counts.items()},
         "stations": stations, "months": months, "missing_cells": missing_cells,
         "station_pairs": exploration["station_pairs"],
-        "bivariate": {name: density(pairs[name], pairs[OBSERVED_COLUMN], limits) for name in predictors},
+        "bivariate": {
+            predictors[0]: density(pairs[predictors[0]], pairs[OBSERVED_COLUMN], limits),
+            predictors[1]: density(component, pairs[OBSERVED_COLUMN], limits, component_limits),
+        },
     }
 
 

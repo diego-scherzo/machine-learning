@@ -1,0 +1,71 @@
+{
+  "archive_sha256": "d1b9261c54132f04c374f762f1e5e512af19f95c95fd6bfa1e8ac7e927e3b0b8",
+  "test_start": "2016-09-01",
+  "horizon_hours": 6,
+  "validation_starts": [
+    "2016-01-01",
+    "2016-03-01",
+    "2016-05-01",
+    "2016-07-01"
+  ],
+  "pm25_lags": [
+    0,
+    1,
+    6,
+    24
+  ],
+  "parameters": {
+    "alpha": 1.0,
+    "event_quantile": 0.9
+  },
+  "rows": 68816,
+  "events": 3297,
+  "folds": [
+    {
+      "start": "2016-01-01",
+      "threshold": 187.0,
+      "validation_rows": 17126,
+      "events": 894
+    },
+    {
+      "start": "2016-03-01",
+      "threshold": 185.0,
+      "validation_rows": 17076,
+      "events": 1910
+    },
+    {
+      "start": "2016-05-01",
+      "threshold": 186.0,
+      "validation_rows": 17141,
+      "events": 344
+    },
+    {
+      "start": "2016-07-01",
+      "threshold": 182.0,
+      "validation_rows": 17473,
+      "events": 149
+    }
+  ],
+  "scopes": {
+    "local": {
+      "roc_auc": 0.9434357459108971,
+      "average_precision": 0.5785557034357994,
+      "at_half": {
+        "cut": 0.5,
+        "recall": 0.4731574158325751,
+        "precision": 0.7202216066481995,
+        "f1": 0.57111477210324
+      }
+    },
+    "network": {
+      "roc_auc": 0.9458823593568189,
+      "average_precision": 0.6027155473971412,
+      "at_half": {
+        "cut": 0.5,
+        "recall": 0.48316651501364877,
+        "precision": 0.7395543175487466,
+        "f1": 0.5844799119427628
+      }
+    }
+  }
+}

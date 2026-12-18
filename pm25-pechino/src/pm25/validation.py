@@ -17,6 +17,10 @@ from pm25.features import FeatureSummary
 from pm25.preprocessing import ChronologicalFold, iter_chronological_folds
 
 
+# The families compared in the project, in the order used by every table and figure.
+MODEL_FAMILIES = ("ridge", "forest", "boosting", "knn")
+
+
 class ErrorMetrics(TypedDict):
     mae: float
     rmse: float

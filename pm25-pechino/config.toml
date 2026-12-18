@@ -33,6 +33,10 @@ learning_rate = 0.1
 max_leaf_nodes = 31
 random_state = 42
 
+[evaluation.knn]
+summary = "outputs/knn_validation.json"
+n_neighbors = 100
+
 [evaluation.bootstrap]
 summary = "outputs/holdout_uncertainty.json"
 block_days = 7

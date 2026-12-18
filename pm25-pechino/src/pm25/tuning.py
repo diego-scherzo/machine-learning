@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from pm25.boosting import BoostingSummary
+from pm25.components import fit_inputs
 from pm25.config import ProjectConfig
 from pm25.features import FeatureSummary
 from pm25.preprocessing import WIND_DIRECTION, iter_chronological_folds
@@ -109,15 +110,19 @@ def search_boosting(frame: pd.DataFrame, features: FeatureSummary, config: Proje
         training, validation = frame.loc[fold.train], frame.loc[fold.validation]
         wind_dtype = training[WIND_DIRECTION].astype("category").dtype
         truth = {"val": validation["target_pm25"].to_numpy(), "train": training["target_pm25"].to_numpy()}
+        prepared = {}
+        for scope in SCOPES:
+            columns, prepare = fit_inputs(training, features[f"{scope}_columns"])
+            prepared[scope] = columns, {"val": prepare(validation), "train": prepare(training)}
         for scope, rate, leaf in product(SCOPES, rates, leaves):
-            columns = features[f"{scope}_columns"]
-            inputs = {"val": prepare_wind(validation, columns, wind_dtype), "train": prepare_wind(training, columns, wind_dtype)}
+            columns, parts = prepared[scope]
+            inputs = {part: prepare_wind(values, columns, wind_dtype) for part, values in parts.items()}
             model = HistGradientBoostingRegressor(
                 loss="squared_error", categorical_features="from_dtype", early_stopping=False,
                 max_iter=max(checkpoints), learning_rate=rate, max_leaf_nodes=leaf,
                 random_state=config.boosting.random_state,
             )
-            model.fit(prepare_wind(training, columns, wind_dtype), training["target_pm25"])
+            model.fit(inputs["train"], training["target_pm25"])
             for part in ("val", "train"):
                 for stage, errors in staged_errors(model, inputs[part], truth[part], checkpoints).items():
                     sums[rate, leaf, stage, scope, part].add_fold(errors)

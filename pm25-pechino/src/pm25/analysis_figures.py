@@ -26,8 +26,8 @@ FEATURE_LABELS = {
     "hour_sin": "Ora (seno)", "hour_cos": "Ora (coseno)", "month_sin": "Mese (seno)", "month_cos": "Mese (coseno)",
     "pm25_lag_0h": "PM₂.₅ a t", "pm25_lag_1h": "PM₂.₅ a t−1", "pm25_lag_6h": "PM₂.₅ a t−6",
     "pm25_lag_24h": "PM₂.₅ a t−24", "temp": "Temperatura", "pres": "Pressione", "dewp": "Punto di rugiada",
-    "rain": "Precipitazioni", "wspm": "Velocità vento", "other_pm25_median": "Rete · mediana",
-    "other_pm25_iqr": "Rete · IQR", "other_pm25_count": "Rete · conteggio",
+    "rain": "Precipitazioni", "wspm": "Velocità vento", "network_pc1": "Rete · PC1",
+    "network_pc2": "Rete · PC2",
 }
 BAND_LABELS = {"below_p90": "Sotto P90", "p90_to_p99": "Da P90 a P99", "at_least_p99": "Da P99 in su"}
 
@@ -186,9 +186,10 @@ def development_figures(development: dict) -> dict[str, bytes]:
     figures["wind_frequencies"] = save_figure(figure)
 
     figure = density_pair(
-        development["bivariate"], ("pm25_lag_0h", "other_pm25_median"),
-        ("Misura locale", "Mediana delle altre stazioni"),
+        development["bivariate"], ("pm25_lag_0h", "network_pc1"),
+        ("Misura locale", "Altre stazioni: prima componente"),
         "Misura all’emissione", "PM₂.₅ futuro", identity=False,
+        x_labels=(f"Misura all’emissione ({UNIT})", "Prima componente all’emissione"),
     )
     figures["development_associations"] = save_figure(figure)
     figures["pm25_autocorrelation"] = autocorrelation_figure(development["autocorrelation"])
@@ -198,12 +199,14 @@ def development_figures(development: dict) -> dict[str, bytes]:
 
 def density_pair(
     summaries: dict, keys: tuple[str, str], titles: tuple[str, str],
-    xlabel: str, ylabel: str, *, identity: bool,
+    xlabel: str, ylabel: str, *, identity: bool, x_labels: tuple[str, str] | None = None,
 ) -> Figure:
     figure = new_figure(3.15)
-    axes = figure.subplots(1, 2, sharex=True, sharey=True)
+    # Panels share the horizontal scale unless each has its own quantity, and therefore its own label.
+    axes = figure.subplots(1, 2, sharex=x_labels is None, sharey=True)
     vmax = max(2, *(np.max(summary["counts"]) for summary in summaries.values()))
-    for axis, key, title in zip(axes, keys, titles, strict=True):
+    labels = x_labels or (f"{xlabel} ({UNIT})",) * 2
+    for axis, key, title, label in zip(axes, keys, titles, labels, strict=True):
         counts = summaries[key]
         x_edges, y_edges = counts["x_edges"], counts["y_edges"]
         z = np.asarray(counts["counts"]).T
@@ -213,7 +216,7 @@ def density_pair(
             axis.set_aspect("equal", adjustable="box")
             line, = axis.plot(x_edges, x_edges, **REFERENCE_LINE)
             line.set_path_effects([withStroke(linewidth=2.5, foreground=PAPER)])
-        axis.set(title=title, xlabel=f"{xlabel} ({UNIT})")
+        axis.set(title=title, xlabel=label)
     axes[0].xaxis.set_major_locator(MaxNLocator(nbins=5))
     axes[0].yaxis.set_major_locator(MaxNLocator(nbins=5))
     axes[0].set_ylabel(f"{ylabel} ({UNIT})")
@@ -323,12 +326,12 @@ def holdout_figures(diagnostics: dict) -> dict[str, bytes]:
 
 def residual_figure(residuals: dict) -> bytes:
     """Plot residuals against predictions and against normal quantiles for the network configurations."""
-    figure = new_figure(6, width=8)
-    axes = figure.subplots(2, 2).flatten()
+    figure = new_figure(8.4, width=8)
+    axes = figure.subplots(3, 2).flatten()
     x_edges, y_edges = residuals["x_edges"], residuals["y_edges"]
     peak = max(np.max(item["density"]["counts"]) for item in residuals["models"].values())
     image = None
-    for axis, (model, details) in zip(axes[:3], residuals["models"].items(), strict=True):
+    for axis, (model, details) in zip(axes[:4], residuals["models"].items(), strict=True):
         counts = np.asarray(details["density"]["counts"]).T
         image = axis.pcolormesh(x_edges, y_edges, np.ma.masked_equal(counts, 0),
                                 cmap=BLUE_SCALE.with_extremes(bad=PANEL), norm=LogNorm(vmin=1, vmax=peak))
@@ -339,22 +342,23 @@ def residual_figure(residuals: dict) -> bytes:
     for model, details in residuals["models"].items():
         style = MODEL_STYLE[model.split("_")[0]]
         quantiles = details["quantiles"]
-        axes[3].plot(quantiles["normal"], quantiles["empirical"], color=style["color"], marker=style["marker"],
+        axes[4].plot(quantiles["normal"], quantiles["empirical"], color=style["color"], marker=style["marker"],
                      markersize=2.5, linewidth=.9, label=style["label"])
-    low, high = axes[3].get_xlim()
-    axes[3].plot([low, high], [low, high], **REFERENCE_LINE)
-    axes[3].set(title="Quantili", xlabel=f"Normale ({UNIT})", ylabel=f"Residui ({UNIT})")
-    axes[3].legend()
-    label_colorbar(figure, image, axes[:3], "Casi per cella (scala log)")
+    low, high = axes[4].get_xlim()
+    axes[4].plot([low, high], [low, high], **REFERENCE_LINE)
+    axes[4].set(title="Quantili", xlabel=f"Normale ({UNIT})", ylabel=f"Residui ({UNIT})")
+    axes[4].legend()
+    axes[5].set_axis_off()
+    label_colorbar(figure, image, axes[:4], "Casi per cella (scala log)")
     return save_figure(figure)
 
 
 def render_report_figures(
     exploration: ExplorationSummary, development: dict, diagnostics: dict,
-    ridge: dict, forest: dict, boosting: dict, sensitivity: dict, search: dict, residuals: dict,
+    ridge: dict, forest: dict, boosting: dict, knn: dict, sensitivity: dict, search: dict, residuals: dict,
 ) -> dict[str, bytes]:
     """Render every figure under one local plotting style."""
-    models = {"ridge": ridge, "forest": forest, "boosting": boosting}
+    models = {"ridge": ridge, "forest": forest, "boosting": boosting, "knn": knn}
     with rc_context(CHART_STYLE):
         return {
             "monthly_pm25": monthly_pm25(exploration),

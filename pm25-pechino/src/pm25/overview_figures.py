@@ -18,7 +18,9 @@ from pm25.plot_style import (
 from pm25.report_evidence import read_uncertainty
 from pm25.results import SavedResults
 
-MODELS = ("ridge", "forest", "boosting")
+MODELS = ("ridge", "forest", "boosting", "knn")
+# The k-NN has no training error: each training row is its own neighbour.
+TRAINED_MODELS = ("ridge", "forest", "boosting")
 TRAIN_COLOR = BLUE_SCALE(.22)
 EXAMPLE_STATION = "Aotizhongxin"
 EXAMPLE_HALF_WINDOW = timedelta(days=7)
@@ -80,7 +82,7 @@ def training_validation(results: SavedResults) -> bytes:
     figure = new_figure(2.6)
     axes = figure.subplots(1, 2, sharex=True, sharey=True)
     for axis, scope, title in zip(axes, ("local", "network"), ("Solo la stazione", "Con le altre stazioni"), strict=True):
-        for y, (model, summary) in enumerate(zip(MODELS, summaries, strict=True)):
+        for y, (model, summary) in enumerate(zip(TRAINED_MODELS, summaries, strict=True)):
             train, validation = summary["training_mae"][scope], summary["overall"][scope]["mae"]
             color = MODEL_STYLE[model]["color"]
             axis.plot([train, validation], [y, y], color=color, linewidth=1.4)
@@ -88,34 +90,11 @@ def training_validation(results: SavedResults) -> bytes:
             axis.plot(validation, y, marker="o", color=color, markersize=7, linestyle="")
         axis.set(title=title, xlabel=f"MAE ({UNIT})")
         axis.grid(axis="x")
-    axes[0].set_yticks(range(3), [MODEL_STYLE[model]["label"] for model in MODELS])
+    axes[0].set_yticks(range(3), [MODEL_STYLE[model]["label"] for model in TRAINED_MODELS])
     axes[0].set_ylim(2.5, -.5)
     axes[1].plot([], [], marker="o", markerfacecolor="white", color=INK, linestyle="", label="Addestramento")
     axes[1].plot([], [], marker="o", color=INK, linestyle="", label="Validazione")
     figure.legend(loc="outside upper center", ncol=2)
-    return save_figure(figure)
-
-
-def ablation_figure(results: SavedResults, sensitivity: dict) -> bytes:
-    """Show how the validation MAE moves when the median and then the other two summaries are added."""
-    summaries = (results.ridge, results.forest, results.boosting)
-    steps = ("Solo stazione", "+ mediana", "+ IQR e conteggio")
-    figure = new_figure(2.7)
-    for axis, model, summary in zip(figure.subplots(1, 3), MODELS, summaries, strict=True):
-        values = [summary["overall"]["local"]["mae"],
-                  sensitivity["median_only"][model]["overall"]["network"]["mae"],
-                  summary["overall"]["network"]["mae"]]
-        style = MODEL_STYLE[model]
-        axis.plot(range(3), values, color=style["color"], marker=style["marker"])
-        for x, value in enumerate(values):
-            axis.annotate(comma(value), (x, value), textcoords="offset points", xytext=(5, 5), ha="left", fontsize=8)
-        span = max(values) - min(values)
-        axis.set_ylim(min(values) - .2 * span - .05, max(values) + .35 * span + .05)
-        axis.set_xlim(-.4, 2.8)
-        axis.set_xticks(range(3), steps, rotation=30, ha="right", fontsize=7.5)
-        axis.set_title(style["label"])
-        axis.grid(axis="y")
-    figure.axes[0].set_ylabel(f"MAE di validazione ({UNIT})")
     return save_figure(figure)
 
 
@@ -127,16 +106,16 @@ def importance_figure(importance: dict) -> bytes:
     columns = sorted(models["ridge"]["columns"],
                      key=lambda name: -sum(models[m]["columns"][name]["increase"] for m in MODELS))
     labels = {**FEATURE_LABELS, "wind_direction": "Direzione vento"}
-    figure = new_figure(7.4)
+    figure = new_figure(8.6)
     top, bottom = figure.subplots(2, 1, height_ratios=(1, 2.7))
     for axis, keys, names, section, title in (
         (top, groups, group_names, "groups", "Famiglie di ingressi"),
         (bottom, columns, [labels[name] for name in columns], "columns", "Ingressi singoli"),
     ):
         positions = np.arange(len(keys))
-        for offset, model in zip((-.27, 0, .27), MODELS, strict=True):
+        for offset, model in zip((-.3, -.1, .1, .3), MODELS, strict=True):
             axis.barh(positions + offset, [models[model][section][key]["increase"] for key in keys],
-                      height=.26, color=MODEL_STYLE[model]["color"], label=MODEL_STYLE[model]["label"])
+                      height=.19, color=MODEL_STYLE[model]["color"], label=MODEL_STYLE[model]["label"])
         axis.set_yticks(positions, names, fontsize=8)
         axis.invert_yaxis()
         axis.set_title(title)
@@ -151,7 +130,7 @@ def test_mae_figure(results: SavedResults) -> bytes:
     """Put the final MAE of every method side by side on the cases that all of them can score."""
     holdout = results.holdout
     persistence = holdout["persistence"]["mae"]
-    figure = new_figure(2.6)
+    figure = new_figure(3)
     axis = figure.subplots()
     for y, model in enumerate(MODELS):
         scores = holdout[model]["common"]
@@ -166,8 +145,8 @@ def test_mae_figure(results: SavedResults) -> bytes:
     axis.axvline(persistence, **REFERENCE_LINE)
     axis.annotate(f"Persistenza {comma(persistence)}", (persistence, -.35), textcoords="offset points",
                   xytext=(-5, 0), ha="right", fontsize=8.5, color=MUTED_INK)
-    axis.set_yticks(range(3), [MODEL_STYLE[model]["label"] for model in MODELS])
-    axis.set_ylim(2.5, -.6)
+    axis.set_yticks(range(len(MODELS)), [MODEL_STYLE[model]["label"] for model in MODELS])
+    axis.set_ylim(len(MODELS) - .5, -.6)
     lowest = min(holdout[model]["common"]["network"]["mae"] for model in MODELS)
     axis.set_xlim(lowest - 1.3, persistence + .3)
     cases = f"{holdout['common_rows']:,}".replace(",", ".")
@@ -198,8 +177,8 @@ def interval_figure(uncertainty: dict) -> bytes:
         axis.plot(change, y, marker=MODEL_STYLE[model]["marker"], color=color, markersize=7,
                   markerfacecolor="white", linestyle="", zorder=3)
     axis.axvline(0, **REFERENCE_LINE)
-    axis.set_yticks(range(3), [MODEL_STYLE[model]["label"] for model in MODELS])
-    axis.set_ylim(2.5, -.5)
+    axis.set_yticks(range(len(MODELS)), [MODEL_STYLE[model]["label"] for model in MODELS])
+    axis.set_ylim(len(MODELS) - .5, -.5)
     axis.set_xlim(min(item[m]["lower"] for item in intervals for m in MODELS) - .15, .15)
     axis.set_xlabel(f"Δ MAE sul test ({UNIT}), intervallo al 95%")
     axis.grid(axis="x")
@@ -230,7 +209,7 @@ def forecast_example(predictions: Path) -> bytes:
     axis.set_xlim(window[0], window[-1])
     axis.set(ylabel=f"PM₂.₅ ({UNIT})", xlabel=f"{EXAMPLE_STATION}, ora del target ({peak.year})")
     axis.grid(axis="y")
-    axis.legend(loc="lower center", bbox_to_anchor=(.5, 1.01), ncol=4)
+    axis.legend(loc="lower center", bbox_to_anchor=(.5, 1.01), ncol=5)
     return save_figure(figure)
 
 
@@ -256,7 +235,7 @@ def station_change(diagnostics: dict) -> bytes:
     stations = diagnostics["groups"]["station"]
     figure = new_figure(3.9)
     axis = figure.subplots()
-    for offset, model in zip((-.2, 0, .2), MODELS, strict=True):
+    for offset, model in zip((-.27, -.09, .09, .27), MODELS, strict=True):
         style = MODEL_STYLE[model]
         axis.plot([group_mae_change(row, model) for row in stations], np.arange(len(stations)) + offset,
                   marker=style["marker"], color=style["color"], linestyle="", label=style["label"])
@@ -267,7 +246,7 @@ def station_change(diagnostics: dict) -> bytes:
     axis.set_ylim(len(stations) - .5, -.5)
     axis.set_xlabel(f"Δ MAE ({UNIT}): a sinistra dello zero le altre stazioni aiutano")
     axis.grid(axis="x")
-    axis.legend(loc="lower center", bbox_to_anchor=(.5, 1.01), ncol=3)
+    axis.legend(loc="lower center", bbox_to_anchor=(.5, 1.01), ncol=4)
     return save_figure(figure)
 
 
@@ -279,9 +258,9 @@ def band_errors(diagnostics: dict) -> bytes:
     left, right = figure.subplots(1, 2)
     positions = np.arange(len(bands))
     for axis, metric, title in ((left, "mae", "Errore assoluto medio"), (right, "bias", "Residuo medio")):
-        for offset, model in zip((-.27, 0, .27), MODELS, strict=True):
+        for offset, model in zip((-.3, -.1, .1, .3), MODELS, strict=True):
             axis.bar(positions + offset, [row["metrics"][f"{model}_network"][metric] for row in bands],
-                     width=.26, color=MODEL_STYLE[model]["color"], label=MODEL_STYLE[model]["label"])
+                     width=.19, color=MODEL_STYLE[model]["color"], label=MODEL_STYLE[model]["label"])
         axis.set_xticks(positions, labels, fontsize=8)
         axis.set(title=title, ylabel=UNIT)
         axis.axhline(0, **REFERENCE_LINE)
@@ -291,16 +270,117 @@ def band_errors(diagnostics: dict) -> bytes:
     return save_figure(figure)
 
 
+def alert_figure(alerts: dict) -> bytes:
+    """Compare the events each method catches and the share of its alerts that are right, by type of event."""
+    labels = {
+        "persistence": "Persistenza",
+        "ridge_local": "Ridge locale", "ridge_network": "Ridge rete",
+        "forest_local": "Foresta locale", "forest_network": "Foresta rete",
+        "boosting_local": "Boosting locale", "boosting_network": "Boosting rete",
+        "knn_local": "k-NN locale", "knn_network": "k-NN rete",
+        "logistic_local": "Logistica locale", "logistic_network": "Logistica rete",
+    }
+    methods = tuple(alerts["methods"])
+    positions = np.arange(len(methods))
+    figure = new_figure(5.6)
+    left, right = figure.subplots(1, 2, sharey=True)
+    for offset, key, color, label in (
+        (-.19, "recall", GREEN, "Recall"), (.19, "precision", BLUE, "Precisione"),
+    ):
+        values = [100 * alerts["methods"][method][key] for method in methods]
+        left.barh(positions + offset, values, height=.36, color=color, label=label)
+        for y, value in zip(positions + offset, values, strict=True):
+            left.annotate(f"{comma(value, 1)}%", (value, y), textcoords="offset points", xytext=(3, 0),
+                          va="center", fontsize=7)
+    for offset, key, color, label in ((-.19, "ongoing", BLUE, "A soglia o sopra"), (.19, "new", AMBER, "Sotto soglia")):
+        values = [100 * alerts["methods"][method][key]["hits"] / alerts["methods"][method][key]["events"]
+                  for method in methods]
+        right.barh(positions + offset, values, height=.36, color=color, label=label)
+        for y, value in zip(positions + offset, values, strict=True):
+            right.annotate(f"{comma(value, 1)}%", (value, y), textcoords="offset points", xytext=(3, 0),
+                           va="center", fontsize=7)
+    left.set_yticks(positions, [labels[method] for method in methods], fontsize=8)
+    left.invert_yaxis()
+    for axis, title in ((left, "Eventi al P90, tutti i casi"), (right, "Recall per livello iniziale")):
+        axis.set_xlim(0, 118)
+        axis.set_title(title)
+        axis.set_xlabel("Quota (%)")
+        axis.grid(axis="x")
+        axis.legend(loc="upper center", bbox_to_anchor=(.5, -.13), ncol=2, fontsize=7.5)
+    return save_figure(figure)
+
+
+def alert_curve_figure(alerts: dict) -> bytes:
+    """Draw recall and precision against the event threshold, and the precision-recall trade-off at P90."""
+    figure = new_figure(6.4, width=8.6)
+    grid = figure.add_gridspec(2, 2, height_ratios=(1, 1.35))
+    by_recall, by_precision = figure.add_subplot(grid[0, 0]), figure.add_subplot(grid[0, 1])
+    trade_off = figure.add_subplot(grid[1, :])
+    series = [("persistence", "Persistenza", MUTED_INK, "--")] + [
+        (f"{model}_network", MODEL_STYLE[model]["label"], MODEL_STYLE[model]["color"], "-") for model in MODELS
+    ]
+    for axis, key, title in ((by_recall, "recall", "Recall per soglia dell'evento"),
+                             (by_precision, "precision", "Precisione per soglia dell'evento")):
+        for method, label, color, style in series:
+            points = [item for item in alerts["sweep"][method] if item[key] is not None]
+            axis.plot([item["threshold"] for item in points], [100 * item[key] for item in points],
+                      color=color, linewidth=1.3, linestyle=style, label=label)
+        axis.axvline(alerts["threshold"], color=MUTED_INK, linewidth=.8, linestyle=":")
+        axis.set_title(title, fontsize=10)
+        axis.set_xlabel("Soglia dell'evento (µg/m³)")
+        axis.set_ylabel("%")
+        axis.grid()
+    for method, label, color, style in series + [("logistic_network", "Logistica", "#C08A1E", "-")]:
+        points = [item for item in alerts["curves"][method] if item["precision"] is not None]
+        trade_off.plot([100 * item["recall"] for item in points], [100 * item["precision"] for item in points],
+                       color=color, linewidth=1.4, linestyle=style, label=label)
+        scores = alerts["methods"][method]
+        trade_off.plot(100 * scores["recall"], 100 * scores["precision"], marker="D", markersize=6, color=color,
+                       markeredgecolor="white", linestyle="")
+    trade_off.set_title("Evento al P90: ogni livello di segnalazione", fontsize=10)
+    trade_off.set_xlabel("Recall (%)")
+    trade_off.set_ylabel("Precisione (%)")
+    trade_off.grid()
+    trade_off.legend(loc="lower left", fontsize=7.5, ncol=2)
+    return save_figure(figure)
+
+
+def components_figure(components: dict) -> bytes:
+    """Show the variance explained by each component and the station weights of the first two."""
+    figure = new_figure(3.4, width=8.4)
+    left, right = figure.subplots(1, 2, width_ratios=(1, 1.25))
+    ratios = [100 * value for value in components["explained_ratio"]]
+    left.bar(range(1, len(ratios) + 1), ratios, color=BLUE)
+    for x, value in enumerate(ratios[:2], start=1):
+        left.annotate(f"{comma(value, 1)}%", (x, value), textcoords="offset points", xytext=(0, 3),
+                      ha="center", fontsize=8)
+    left.set(title="Varianza per componente", xlabel="Componente", ylabel="Quota (%)", ylim=(0, 100))
+    left.set_xticks(range(1, len(ratios) + 1))
+    left.grid(axis="y")
+    positions = np.arange(len(components["stations"]))
+    for offset, row, color, label in (
+        (-.19, components["loadings"][0], BLUE, "PC1"), (.19, components["loadings"][1], AMBER, "PC2"),
+    ):
+        right.barh(positions + offset, row, height=.36, color=color, label=label)
+    right.set_yticks(positions, components["stations"], fontsize=7.5)
+    right.invert_yaxis()
+    right.axvline(0, **REFERENCE_LINE)
+    right.set(title="Peso delle stazioni", xlabel="Peso")
+    right.grid(axis="x")
+    right.legend(fontsize=7.5)
+    return save_figure(figure)
+
+
 def render_overview_figures(
     config: ProjectConfig, results: SavedResults, sensitivity: dict, diagnostics: dict, residuals: dict,
-    importance: dict,
+    importance: dict, alerts: dict, components: dict,
 ) -> dict[str, bytes]:
     with rc_context(CHART_STYLE):
         return {
+            "station_components": components_figure(components),
             "protocol_timeline": protocol_timeline(config, results),
             "missing_runs": missing_runs(results),
             "training_validation": training_validation(results),
-            "ablation_steps": ablation_figure(results, sensitivity),
             "permutation_importance": importance_figure(importance),
             "test_mae": test_mae_figure(results),
             "forecast_example": forecast_example(config.analysis_dir / "holdout_predictions.csv.gz"),
@@ -308,4 +388,6 @@ def render_overview_figures(
             "residual_autocorrelation": autocorrelation_of_residuals(residuals, config.horizon_hours),
             "station_change": station_change(diagnostics),
             "band_errors": band_errors(diagnostics),
+            "alert_scores": alert_figure(alerts),
+            "alert_curves": alert_curve_figure(alerts),
         }

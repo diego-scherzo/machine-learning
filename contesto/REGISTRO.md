@@ -1,5 +1,63 @@
 # Registro delle modifiche significative
 
+## 18 dicembre 2026 · ML-032
+
+Sostituito il riepilogo delle altre stazioni (mediana, IQR, conteggio) con le prime due componenti principali delle altre undici, stimate per ogni stazione da prevedere sul solo addestramento. Rieseguita tutta la catena, test compreso, e riscritte le parti interessate dei tre documenti. Rimossa la prova di ablazione mediana-poi-altre. Supera la decisione di ML-031.
+
+**Cronologia reale.** La scelta è successiva alla valutazione sul test della versione con mediana, IQR e conteggio. Prima è stata fatta una prova fuori dal progetto sui soli blocchi di validazione: due componenti miglioravano il MAE in tutti e quattro i modelli (Ridge −0,38, foresta −0,55, boosting −0,31, k-NN −0,59). Nella stessa prova le undici stazioni separate davano risultati simili alle componenti per Ridge e boosting e migliori per il k-NN (MAE 24,77 contro 25,49). L'utente ha scelto le componenti e ha chiesto di non mostrare confronti nei documenti. I documenti non dichiarano quando la scelta è stata fatta.
+
+Risultati: MAE di test 35,34 (Ridge), 33,15 (foresta), 32,71 (boosting) e 35,40 (k-NN), prima 35,98, 33,71, 33,60 e 36,09. Cambiano alcune conclusioni: nella fascia estrema il boosting ha ora il MAE più basso, tutte le stazioni migliorano con tutti i modelli e le differenze di precisione rispetto alla persistenza non sono distinguibili. Nessun commit.
+
+## 18 dicembre 2026 · ML-030
+
+Armonizzate le aggiunte di ML-028 e ML-029 nei tre documenti mantenendo le rispettive funzioni: relazione accademica estesa, sintesi per la consegna e copione discorsivo. Contestualizzate PCA, k-NN pesato, regressione logistica, F1, AUC e precisione media; distinta con un esempio la soglia dell'evento dal livello di avviso. Verificati i dati citati rispetto al codice e agli output salvati. Chiarita la differenza tra prestazioni vicine ed equivalenza statistica, e la natura retrospettiva della scelta della regola F1. Esplicitati i cinque requisiti per uno sviluppo operativo. Revisione esclusivamente editoriale, nessuna nuova stima sperimentale.
+
+Rigenerati i tre PDF con il generatore del progetto: relazione compatta 32 pagine e 12 figure, estesa 58 pagine e 31 figure, copione 58 pagine e 31 figure. Verificati testo estratto, destinazioni dei collegamenti interni e impaginazione di un campione di pagine. Nessun commit.
+
+## 18 dicembre 2026 · ML-029
+
+Riordinati i tre documenti: la segnalazione dei superamenti è dichiarata come secondo compito nella domanda, le sue misure stanno accanto a MAE e RMSE, la scelta di k sta nella descrizione del k-NN, la PCA segue la matrice di correlazione, le segnalazioni hanno una sezione propria. Introdotto `select-alert-levels`: ogni metodo, persistenza compresa, avvisa al livello con F1 più alta in validazione.
+
+**Cronologia reale.** Questa regola è stata introdotta dopo aver visto sul test i conteggi con livello uguale al P90 e le curve precisione-recall. L'utente è stato avvisato che cambiava risultati già scritti e ha approvato. I livelli usano soltanto i dati di validazione. Cambia la conclusione: prima la persistenza segnalava più eventi delle regressioni (69,7% contro 59-66%), ora tutti i modelli ne segnalano più di lei (69-79% contro 67%). Nessun commit.
+
+## 18 dicembre 2026 · ML-028
+
+Aggiunti su richiesta dell'utente la PCA delle stazioni nell'esplorazione, il k-NN pesato come quarto modello di regressione e la regressione logistica per i superamenti del P90, nei passi corrispondenti di codice, tre documenti e README. Rieseguiti test, incertezza, diagnostiche, segnalazioni, sensibilità, importanza e ricerca degli iperparametri. I punteggi di validazione e di test di Ridge, foresta e boosting coincidono con quelli precedenti.
+
+**Cronologia reale.** I tre metodi sono stati aggiunti quando il test di Ridge, foresta e boosting era già stato valutato e visto. Il numero di vicini (100) e il taglio della logistica (0,30) sono scelti soltanto sui blocchi di validazione. Il livello di 155 µg/m³ citato per confrontare boosting e logistica è letto sul test ed è dichiarato tale nei testi. I documenti non indicano il momento dell'aggiunta. Cambia una conclusione già riportata: la persistenza non ha più il recall più alto nelle segnalazioni, perché la logistica di rete segnala il 79,0% dei superamenti con precisione non distinguibile. Nessun commit.
+
+Durante il lavoro i sorgenti delle relazioni risultavano modificati anche dall'esterno, con la precisazione che il progetto non è un sistema di allerta. La precisazione è conservata. Riparati i danni di quel salvataggio: il carattere ₅ spezzato in 19 punti della compatta, un «Non ?» e frasi ripetute nell'estesa.
+
+## 18 dicembre 2026 · ML-027
+
+Verificata l'analisi ML-026 richiesta dall'utente, ricalcolandola in memoria dalle previsioni salvate. Tutti i campi di `alert_diagnosis.json` coincidono con il ricalcolo e tutti i 50.435 casi comuni hanno previsioni finite. Chiarito nella sintesi e nelle sezioni pertinenti dei tre documenti che l'analisi è una simulazione retrospettiva delle segnalazioni a sei ore. Corrette le formulazioni sulla precisione, sui superamenti con misura iniziale sotto soglia (due istanti, senza stima dell'ora di inizio dell'episodio) e sulle differenze fra soglie. Il P90 è un riferimento statistico. Per un sistema operativo servirebbero soglia di intervento, costi degli errori, tempi effettivi di disponibilità e dati futuri indipendenti.
+
+Rigenerati i tre PDF e verificati indici, collegamenti e grafici. La compatta ha 27 pagine e 10 figure, l'estesa 52 pagine e 29 figure, il copione 51 pagine e 29 figure. Il confronto delle impronte degli output ha rilevato modifiche soltanto alle etichette delle due figure sulle segnalazioni. I risultati numerici sono riprodotti esattamente.
+
+## 17 dicembre 2026 · ML-026
+
+Aggiunta l'analisi delle segnalazioni nel passo delle fasce di concentrazione. `diagnose-alerts` rilegge le previsioni salvate e usa il P90 dell'addestramento per contare segnalazioni corrette, eventi mancati e falsi allarmi sui casi comuni. Distingue i superamenti a sei ore secondo il livello osservato all'emissione, esplora soglie da 50 a 350 µg/m³ e calcola al P90 intervalli a blocchi di 7 giorni (10.000 repliche) per le differenze appaiate. Due figure (28 e 29), due blocchi di output e testo nei tre documenti. `uncertainty.py` espone `block_totals` per riuso. I risultati e la correzione delle interpretazioni sono registrati nella [guida al progetto](METODOLOGIA_PM25.md#risultati-registrati) e in ML-027.
+
+**Cronologia reale.** L'analisi è stata aggiunta quando il test era già stato valutato e dopo aver visto i conteggi al P90. La griglia di soglie (50–350, passo 10) è una scelta di descrizione fatta in quel momento. Non cambia modelli, impostazioni o conclusioni sul MAE. I documenti non indicano il momento dell'aggiunta. Cambiata anche la regola in `AGENTS.md`: le migliorie si integrano subito nel passo giusto, senza attendere un'approvazione, salvo che cambino scelte già fatte, il confine del test o richiedano push. Nessun commit.
+
+## 17 dicembre 2026 · ML-025
+
+Aggiornato il generatore comune con indice gerarchico, puntinatura, numeri di pagina allineati e prosecuzione su più pagine. I capitoli iniziano su una pagina nuova. Nel copione la pagina di apertura di ogni parte introduce il relativo primo capitolo. Il testo è giustificato con un rientro di 5 mm sulla prima riga. Ripristinato il titolo esatto da cui il generatore della compatta ricava la bibliografia condivisa.
+
+La compatta ha 26 pagine e 10 figure, con un indice di una pagina. L'estesa e il copione hanno 48 pagine e 27 figure ciascuno, con indici di due pagine. Verificati i 129 collegamenti ai titoli, i numeri di pagina, l'inizio dei capitoli e il rientro tramite estrazione e anteprime. I 45 output sperimentali versionati hanno la stessa impronta prima e dopo la rigenerazione.
+
+## 17 dicembre 2026 · ML-024
+
+Su richiesta dell'utente riscritta la relazione estesa in registro accademico. La sintesi introduce domanda, disegno ed esito. Le tabelle derivate dai risultati salvati presentano il confronto in validazione e nel test. La discussione collega guadagno medio, variabilità temporale, sottostime nei picchi e condizioni di applicabilità. Conservati i dodici passaggi, le 27 figure e gli estratti di codice.
+
+Il PDF esteso passa da 55 a 41 pagine. Verificati numerazione delle figure, tabelle principali e impaginazione di pagine rappresentative. Il confronto delle impronte prima e dopo la generazione non ha rilevato modifiche nei 45 file di output versionati né nei PDF della relazione compatta e del copione.
+
+## 17 dicembre 2026 · ML-023
+
+Su richiesta dell'utente riscritto integralmente il copione orale, mantenendo le tre voci, i dodici passaggi, le 27 figure e tutti i riferimenti agli output. I passaggi «Da dire» guidano l'esposizione. Esempi, spiegazioni delle formule e domande per la discussione sono collocati vicino ai passaggi pertinenti o nel ripasso finale. Chiarita la distinzione tra l'ora del target, che assegna l'esempio al periodo, e l'ora di emissione, che determina i dati disponibili per l'addestramento.
+
+Riscontri: verificati i segnaposto rispetto ai risultati locali, rigenerato il PDF di 45 pagine e controllate la sequenza delle 27 figure e l'impaginazione di pagine rappresentative. L'intervento riguarda il copione e la memoria relativa alla richiesta. Codice, esperimenti e metriche restano invariati.
+
 ## 17 dicembre 2026 · ML-022
 
 Aggiunte undici figure, ciascuna nel passo dell'analisi a cui appartiene: sequenze mancanti, protocollo nel tempo, errore di addestramento e di validazione, ablazione, importanza per permutazione, MAE sul test, intervalli del Δ MAE, due settimane di previsioni, autocorrelazione dei residui, Δ MAE per stazione, errore per fascia. La relazione estesa e il copione le contengono tutte; la compatta solo il protocollo nel tempo e il MAE sul test, per non allungarla. Nuovo comando `analyze-importance`, con output stampato nei documenti.
@@ -7,6 +65,8 @@ Aggiunte undici figure, ciascuna nel passo dell'analisi a cui appartiene: sequen
 L'importanza è calcolata sui blocchi di validazione ed è stata aggiunta quando il test era già stato valutato; non cambia modelli, impostazioni o scelte. La finestra delle due settimane è scelta attorno al massimo misurato ad Aotizhongxin nel test, e la didascalia lo dichiara. Le spiegazioni sul picco mancato e sul ritardo zero in Ridge sono scritte come interpretazioni.
 
 Riscontri: il comando riproduce i MAE di validazione salvati; i file di output tracciati da Git sono invariati; figure numerate in sequenza e controllo «output prima della citazione» senza nuovi casi. Compatta 19 pagine e 10 figure, estesa 55 pagine e 27 figure. Su richiesta dell'utente il copione è stato poi reso meno dettagliato, con tutte le sezioni, i 27 grafici, i blocchi di output e i segnaposto invariati e nessun numero nuovo: da circa 16.500 a 12.800 parole e da 61 a 54 pagine. Nessun commit né push.
+
+Nelle sezioni sulla divisione tra sviluppo e test dei tre documenti è ora spiegato l'approccio (hold-out cronologico, perché non casuale, limiti: stesse stazioni, test di sei mesi senza estate). Solo testo: nessun confine, modello o numero è cambiato; l'estensione del test a un anno è stata valutata e non attuata.
 
 ## 17 dicembre 2026 · ML-021
 

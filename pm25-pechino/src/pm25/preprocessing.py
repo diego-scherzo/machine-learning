@@ -1,4 +1,4 @@
-"""Fit and audit the input transformations used by the Ridge models."""
+"""Chronological blocks and the input transformations fitted within each training block."""
 
 import json
 from collections.abc import Iterator, Sequence
@@ -15,6 +15,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+from pm25.components import fit_inputs, input_variance_range
 from pm25.data import STATION_ARCHIVE_SHA256
 from pm25.features import METADATA_COLUMNS, FeatureSummary
 
@@ -56,6 +57,7 @@ class PreprocessingFoldAudit(TypedDict):
     embargoed_targets: int
     local: TransformationAudit
     network: TransformationAudit
+    component_variance: list[float]
 
 
 class PreprocessingSummary(TypedDict):
@@ -147,6 +149,8 @@ def make_preprocessor(columns: Sequence[str]) -> ColumnTransformer:
 def audit_transformer(
     training: pd.DataFrame, validation: pd.DataFrame, columns: list[str]
 ) -> TransformationAudit:
+    columns, prepare = fit_inputs(training, columns)
+    training, validation = prepare(training), prepare(validation)
     numeric_columns = [column for column in columns if column != WIND_DIRECTION]
     empty_numeric = [column for column in numeric_columns if training[column].isna().all()]
     if empty_numeric:
@@ -194,6 +198,7 @@ def audit_preprocessing(
             "embargoed_targets": fold.embargoed_targets,
             "local": audit_transformer(training, validation, features["local_columns"]),
             "network": audit_transformer(training, validation, features["network_columns"]),
+            "component_variance": input_variance_range(training, features["network_columns"]),
         })
     return {
         "archive_sha256": STATION_ARCHIVE_SHA256,

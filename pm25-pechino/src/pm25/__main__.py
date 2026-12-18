@@ -1,6 +1,7 @@
 """Command-line interface for the PM2.5 forecasting project."""
 
 import argparse
+import json
 from contextlib import closing
 from importlib.metadata import version
 from pathlib import Path
@@ -8,9 +9,12 @@ from zipfile import BadZipFile
 
 from pandas import DataFrame
 
+from pm25.alert_levels import FILE_NAME as LEVELS_FILE, level_lines, select_alert_levels
+from pm25.alerts import FILE_NAME as ALERTS_FILE, LABELS, alert_lines, analyze_alerts, sweep_lines
 from pm25.analysis import analyze_development, analyze_holdout, write_holdout_diagnostics
 from pm25.baselines import evaluate_persistence, write_baseline
 from pm25.boosting import evaluate_boosting
+from pm25.components import FILE_NAME as COMPONENTS_FILE, analyze_components, component_lines
 from pm25.config import ProjectConfig, load_config
 from pm25.console_output import (
     band_change_lines, diagnosis_lines, missing_target_lines, print_baseline, print_data_summary,
@@ -26,6 +30,8 @@ from pm25.features import FeatureSummary, read_features, write_features
 from pm25.forest import evaluate_forest
 from pm25.holdout import build_holdout_features, evaluate_holdout, read_holdout
 from pm25.importance import FILE_NAME as IMPORTANCE_FILE, analyze_importance, importance_lines
+from pm25.knn import evaluate_knn, neighbor_lines
+from pm25.logistic import FILE_NAME as LOGISTIC_FILE, evaluate_logistic, logistic_lines
 from pm25.preprocessing import audit_preprocessing, load_development_features, write_preprocessing
 from pm25.residuals import diagnose_residuals
 from pm25.results import read_model_validation, read_results
@@ -64,17 +70,22 @@ def main() -> None:
     subcommands.add_parser("evaluate-persistence", help="Score persistence on the development validation blocks.")
     subcommands.add_parser("build-features", help="Build matched local and cross-station development inputs.")
     subcommands.add_parser("analyze-data", help="Summarize development distributions and bivariate diagnostics.")
-    subcommands.add_parser("audit-preprocessing", help="Fit and verify Ridge preprocessing within each training block.")
+    subcommands.add_parser("analyze-components", help="Summarise how the stations move together with a PCA of development PM2.5.")
+    subcommands.add_parser("audit-preprocessing", help="Fit and verify the input preprocessing within each training block.")
     subcommands.add_parser("evaluate-ridge", help="Compare both Ridge configurations on development validation data.")
     subcommands.add_parser("evaluate-forest", help="Compare both random forest configurations on validation data.")
     subcommands.add_parser("evaluate-boosting", help="Compare both gradient boosting configurations on validation data.")
-    subcommands.add_parser("analyze-validation", help="Explore input groups and model settings on development folds.")
+    subcommands.add_parser("evaluate-knn", help="Compare both k-nearest-neighbour configurations on validation data.")
+    subcommands.add_parser("evaluate-logistic", help="Validate the logistic regression that estimates the probability of an event.")
+    subcommands.add_parser("select-alert-levels", help="Choose on validation the level at which each method raises an alert.")
+    subcommands.add_parser("analyze-validation", help="Explore model settings and the zero bound on development folds.")
     subcommands.add_parser("analyze-importance", help="Measure which inputs the fitted models rely on, on validation data.")
     subcommands.add_parser("tune-models", help="Search Ridge and boosting settings on the validation blocks only.")
     subcommands.add_parser("evaluate-test", help="Evaluate the validated model configurations on the final chronological test.")
     subcommands.add_parser("estimate-uncertainty", help="Bootstrap paired final-test MAE changes in blocks of days.")
     subcommands.add_parser("diagnose-test", help="Reproduce fixed-model forecasts and diagnose final-test errors.")
     subcommands.add_parser("diagnose-residuals", help="Diagnose the residuals of the saved final-test forecasts.")
+    subcommands.add_parser("diagnose-alerts", help="Evaluate simulated alerts on saved test forecasts, at the validated levels.")
     report_parser = subcommands.add_parser("build-report", help="Build a report edition from saved results.")
     report_parser.add_argument("--edition", choices=("compact", "extended"), default="compact")
     args = parser.parse_args()
@@ -162,6 +173,13 @@ def main() -> None:
             output = config.analysis_dir / "development_diagnostics.json"
             write_evaluation(output, result)
             print(f"Analysis written to {output}")
+        elif args.command == "analyze-components":
+            features, frame = read_development(config)
+            result = analyze_components(frame, config)
+            output = config.analysis_dir / COMPONENTS_FILE
+            write_evaluation(output, result)
+            print(*component_lines(result), sep="\n")
+            print(f"Analysis written to {output}")
         elif args.command == "audit-preprocessing":
             features, frame = read_development(config)
             preprocessing = audit_preprocessing(
@@ -207,10 +225,37 @@ def main() -> None:
             write_evaluation(output, validation_summary)
             print_validation(validation_summary)
             print(f"Validation summary written to {output}")
+        elif args.command == "evaluate-knn":
+            features, frame = read_development(config)
+            print(f"k-nearest neighbours: k={config.knn.n_neighbors}, inverse distance weights", flush=True)
+            summary = evaluate_knn(
+                frame, features, config=config.knn,
+                validation_starts=config.validation_starts, test_start=config.test_start,
+            )
+            write_evaluation(config.knn_summary, summary)
+            print_validation(summary)
+            print(*neighbor_lines(summary), sep="\n")
+            print(f"Validation summary written to {config.knn_summary}")
+        elif args.command == "evaluate-logistic":
+            features, frame = read_development(config)
+            result = evaluate_logistic(
+                frame, features, validation_starts=config.validation_starts, test_start=config.test_start,
+            )
+            output = config.analysis_dir / LOGISTIC_FILE
+            write_evaluation(output, result)
+            print(*logistic_lines(result), sep="\n")
+            print(f"Validation summary written to {output}")
+        elif args.command == "select-alert-levels":
+            features, frame = read_development(config)
+            result = select_alert_levels(frame, features, config)
+            output = config.analysis_dir / LEVELS_FILE
+            write_evaluation(output, result)
+            print(*level_lines(result, LABELS), sep="\n")
+            print(f"Alert levels written to {output}")
         elif args.command == "analyze-validation":
             features, frame = read_development(config)
-            ridge, forest, boosting = read_model_validation(config)
-            result = analyze_validation(frame, features, config, ridge, forest, boosting)
+            ridge, forest, boosting, knn = read_model_validation(config)
+            result = analyze_validation(frame, features, config, ridge, forest, boosting, knn)
             print(f"Matched validation rows per configuration: {result['validation_rows']}.")
             for model, bounds in result["nonnegative_predictions"].items():
                 print(
@@ -223,9 +268,9 @@ def main() -> None:
             print(f"Analysis written to {output}")
         elif args.command == "analyze-importance":
             features, frame = read_development(config)
-            ridge, forest, boosting = read_model_validation(config)
+            ridge, forest, boosting, knn = read_model_validation(config)
             result = analyze_importance(
-                frame, features, config, {"ridge": ridge, "forest": forest, "boosting": boosting},
+                frame, features, config, {"ridge": ridge, "forest": forest, "boosting": boosting, "knn": knn},
             )
             output = config.analysis_dir / IMPORTANCE_FILE
             write_evaluation(output, result)
@@ -233,7 +278,7 @@ def main() -> None:
             print(f"Analysis written to {output}")
         elif args.command == "tune-models":
             features, frame = read_development(config)
-            ridge, _, boosting = read_model_validation(config)
+            ridge, _, boosting, _ = read_model_validation(config)
             result = search_settings(frame, features, config, ridge, boosting)
             output = config.analysis_dir / "hyperparameter_search.json"
             write_evaluation(output, result)
@@ -282,6 +327,15 @@ def main() -> None:
                 print(f"{model}: residual mean {details['summary']['mean']:.3f}, sd {details['summary']['sd']:.3f}.")
             print(*residual_autocorrelation_lines(result), sep="\n")
             print(f"Residual diagnostics written to {output}")
+        elif args.command == "diagnose-alerts":
+            holdout = read_holdout(config)
+            diagnostics = json.loads((config.analysis_dir / "holdout_diagnostics.json").read_text(encoding="utf-8"))
+            result = analyze_alerts(config.analysis_dir / "holdout_predictions.csv.gz", diagnostics, holdout, config)
+            output = config.analysis_dir / ALERTS_FILE
+            write_evaluation(output, result)
+            print(*alert_lines(result), sep="\n")
+            print(*sweep_lines(result), sep="\n")
+            print(f"Alert diagnostics written to {output}")
         elif args.command == "build-report":
             from pm25.report import build_report
 

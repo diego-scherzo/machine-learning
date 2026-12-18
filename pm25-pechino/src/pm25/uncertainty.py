@@ -11,7 +11,7 @@ from pm25.config import BootstrapConfig, ProjectConfig
 from pm25.holdout import HoldoutEvaluation, HoldoutSummary, holdout_digest
 
 
-MODEL_NAMES = ("ridge", "forest", "boosting")
+MODEL_NAMES = ("ridge", "forest", "boosting", "knn")
 
 
 class Interval(TypedDict):
@@ -24,6 +24,7 @@ class BlockIntervals(TypedDict):
     ridge: Interval
     forest: Interval
     boosting: Interval
+    knn: Interval
 
 
 class UncertaintySummary(TypedDict):
@@ -42,10 +43,10 @@ def bootstrap_settings(config: BootstrapConfig) -> dict[str, object]:
     return {**asdict(config), "sensitivity_days": list(config.sensitivity_days)}
 
 
-def block_samples(
+def block_totals(
     daily_totals: np.ndarray, block_days: int, replicates: int, rng: np.random.Generator,
 ) -> np.ndarray:
-    """Draw overlapping day blocks and compute case-weighted differences."""
+    """Draw overlapping day blocks and add up each column of the daily totals for every replicate."""
     days = len(daily_totals)
     if not 1 <= block_days < days:
         raise ValueError(f"Use block lengths from 1 to {days - 1} days for this test.")
@@ -56,7 +57,14 @@ def block_samples(
         stops[:, -1] = starts[:, -1] + remainder
     # Prefix sums give each sampled block's count and loss sums without copying cases.
     prefix = np.vstack((np.zeros(daily_totals.shape[1]), daily_totals.cumsum(axis=0)))
-    totals = (prefix[stops] - prefix[starts]).sum(axis=1)
+    return (prefix[stops] - prefix[starts]).sum(axis=1)
+
+
+def block_samples(
+    daily_totals: np.ndarray, block_days: int, replicates: int, rng: np.random.Generator,
+) -> np.ndarray:
+    """Draw overlapping day blocks and compute case-weighted differences."""
+    totals = block_totals(daily_totals, block_days, replicates, rng)
     if (totals[:, 0] <= 0).any():
         raise ValueError("A resampled test period contains no observed targets.")
     return totals[:, 1:] / totals[:, :1]

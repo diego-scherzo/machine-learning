@@ -10,6 +10,7 @@ from pm25.exploration import ExplorationSummary, read_exploration
 from pm25.features import FeatureSummary, read_features
 from pm25.forest import ForestSummary, read_forest
 from pm25.holdout import HoldoutSummary, read_holdout
+from pm25.knn import KnnSummary, read_knn
 from pm25.preprocessing import PreprocessingSummary, read_preprocessing
 from pm25.ridge import RidgeSummary, read_ridge
 from pm25.targets import TargetSummary, read_targets
@@ -27,10 +28,11 @@ class SavedResults(NamedTuple):
     ridge: RidgeSummary
     forest: ForestSummary
     boosting: BoostingSummary
+    knn: KnnSummary
     holdout: HoldoutSummary
 
 
-def read_model_validation(config: ProjectConfig) -> tuple[RidgeSummary, ForestSummary, BoostingSummary]:
+def read_model_validation(config: ProjectConfig) -> tuple[RidgeSummary, ForestSummary, BoostingSummary, KnnSummary]:
     ridge = read_ridge(
         config.ridge_summary, alpha=config.ridge_alpha, horizon_hours=config.horizon_hours,
         test_start=config.test_start, validation_starts=config.validation_starts, pm25_lags=config.pm25_lags,
@@ -43,7 +45,11 @@ def read_model_validation(config: ProjectConfig) -> tuple[RidgeSummary, ForestSu
         config.boosting_summary, config=config.boosting, horizon_hours=config.horizon_hours,
         test_start=config.test_start, validation_starts=config.validation_starts, pm25_lags=config.pm25_lags,
     )
-    return ridge, forest, boosting
+    knn = read_knn(
+        config.knn_summary, config=config.knn, horizon_hours=config.horizon_hours,
+        test_start=config.test_start, validation_starts=config.validation_starts, pm25_lags=config.pm25_lags,
+    )
+    return ridge, forest, boosting, knn
 
 
 def read_results(config: ProjectConfig) -> SavedResults:
@@ -56,7 +62,7 @@ def read_results(config: ProjectConfig) -> SavedResults:
     baseline = read_baseline(config.persistence_summary, **folds)
     features = read_features(config.feature_summary, **forecast, pm25_lags=config.pm25_lags)
     preprocessing = read_preprocessing(config.preprocessing_summary, **folds, pm25_lags=config.pm25_lags)
-    ridge, forest, boosting = read_model_validation(config)
+    ridge, forest, boosting, knn = read_model_validation(config)
     return SavedResults(
-        quality, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, read_holdout(config)
+        quality, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, knn, read_holdout(config)
     )

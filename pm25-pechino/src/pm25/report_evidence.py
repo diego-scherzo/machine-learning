@@ -5,6 +5,7 @@ from gzip import open as open_gzip
 from pathlib import Path
 from statistics import median, quantiles
 
+from pm25.components import STATION_PREFIX
 from pm25.baselines import BaselineSummary
 from pm25.config import ProjectConfig
 from pm25.console_output import (
@@ -76,15 +77,15 @@ def development_evidence(config: ProjectConfig, summary: DataSummary) -> str:
         for lag in config.pm25_lags
     )
     truth = number(float(target["target_pm25"])) if target["target_pm25"] else "mancante"
-    network = ", ".join(
-        f"{name} = {number(float(value)) if (value := features[key]) else 'mancante'}"
-        for name, key in (("mediana", "other_pm25_median"), ("IQR", "other_pm25_iqr"))
-    )
+    readings = [
+        float(value) for name, value in features.items()
+        if name.startswith(STATION_PREFIX) and name != f"{STATION_PREFIX}{first['station']}" and value
+    ]
     return table(("Passaggio", "Estratto salvato"), [
         ("Chiave e PM₂.₅ iniziale", f"{first['station']}, {source_time}, PM₂.₅ = {first['PM2.5']}"),
         ("Target", f"{target['target_time']}, PM₂.₅ = {truth}, stato {target['target_status']}"),
         ("Ritardi locali", lags),
-        ("Rete all'emissione", f"{network}, {features['other_pm25_count']} stazioni"),
+        ("Rete all'emissione", f"{len(readings)} stazioni misurate, da {number(min(readings))} a {number(max(readings))}"),
     ], right=False)
 
 
@@ -133,7 +134,7 @@ def prediction_evidence(path: Path) -> str:
     rows = []
     for key in (
         "persistence", "ridge_local", "ridge_network", "forest_local", "forest_network",
-        "boosting_local", "boosting_network",
+        "boosting_local", "boosting_network", "knn_local", "knn_network",
     ):
         prediction = float(case[key])
         residual = prediction - truth
@@ -171,7 +172,7 @@ def interval_rows(config: ProjectConfig, holdout: HoldoutSummary) -> str:
     rows = [row(
         "Modello", "Δ MAE", *(f"Blocchi di {item['block_days']} giorni" for item in intervals),
     ), row(":---", "---:", *("---:" for _ in intervals))]
-    for name, key in (("Ridge", "ridge"), ("Random Forest", "forest"), ("Boosting", "boosting")):
+    for name, key in (("Ridge", "ridge"), ("Random Forest", "forest"), ("Boosting", "boosting"), ("k-NN", "knn")):
         rows.append(row(
             name, number(result["mae_changes"][key], signed=True),
             *(f"{number(item[key]['lower'], signed=True)} ; {number(item[key]['upper'], signed=True)}"
@@ -197,7 +198,7 @@ def followup_evidence(development: dict, diagnostics: dict, residuals: dict, hol
     }
     stations = {group["group"]: group["metrics"] for group in diagnostics["groups"]["station"]}
     dingling = stations["Dingling"]
-    for family in ("ridge", "forest", "boosting"):
+    for family in ("ridge", "forest", "boosting", "knn"):
         local, network = dingling[f"{family}_local"], dingling[f"{family}_network"]
         result[f"dingling_{family}_change"] = number(network["mae"] - local["mae"], signed=True)
         result[f"dingling_{family}_bias_local"] = number(local["bias"], signed=True)

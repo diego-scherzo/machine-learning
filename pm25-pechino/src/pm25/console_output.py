@@ -5,6 +5,7 @@ The command line prints these lines and the reports embed the same ones, so both
 
 from pathlib import Path
 
+from pm25.components import INPUT_COMPONENTS
 from pm25.baselines import BaselineSummary
 from pm25.data_checks import (
     DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs,
@@ -16,7 +17,9 @@ from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
 from pm25.targets import TargetSummary
 from pm25.uncertainty import UncertaintySummary
-from pm25.validation import ValidationSummary
+from pm25.validation import MODEL_FAMILIES, ValidationSummary
+
+FAMILY_NAMES = {"ridge": "Ridge", "forest": "Forest", "boosting": "Boosting", "knn": "k-NN"}
 
 STRONG_CORRELATION = 0.7
 
@@ -150,7 +153,8 @@ def feature_headline(summary: FeatureSummary) -> list[str]:
     """Count the shared development rows and the features of the two configurations."""
     return [
         f"Shared development rows: {summary['rows']} ({summary['observed_targets']} with a measured target)",
-        f"Features: {len(summary['local_columns'])} local, {len(summary['network_columns'])} with other stations",
+        f"Features: {len(summary['local_columns'])} local; with other stations they also receive "
+        f"{len(summary['network_columns']) - len(summary['local_columns'])} station readings, reduced to {INPUT_COMPONENTS} components",
     ]
 
 
@@ -221,7 +225,7 @@ def profile_sections(result: dict) -> dict[str, list[str]]:
     wind = [f"{'Wind direction':<16} {'Rows':>7}"]
     wind += [f"{'(missing)' if name == '(missing)' else name:<16} {count:>7}" for name, count in result["wind_counts"].items()]
     pairs_line = [
-        f"Complete cases for the two density panels (PM2.5 at issuance and other-station median): "
+        f"Complete cases for the two density panels (PM2.5 at issuance and first component): "
         f"{result['bivariate']['pm25_lag_0h']['count']}"
     ]
     return {
@@ -256,6 +260,8 @@ def print_preprocessing(summary: PreprocessingSummary) -> None:
                 f"    Training median PM2.5 at issuance: {result['training_pm25_median']:.1f} ug/m3; "
                 f"validation rows with unseen wind categories: {result['unseen_wind_rows']}"
             )
+        low, high = fold["component_variance"]
+        print(f"  Variance of the other stations kept by their components: {low:.1%} to {high:.1%}")
 
 
 def print_validation(summary: ValidationSummary) -> None:
@@ -303,7 +309,7 @@ def print_holdout(summary: HoldoutSummary) -> None:
     )
     print(f"Training: {summary['training_rows']} rows; observed labels held back: {summary['embargoed_targets']}")
     print(*holdout_count_lines(summary), sep="\n")
-    for label in ("ridge", "forest", "boosting"):
+    for label in MODEL_FAMILIES:
         scores = summary[label]
         for sample in ("overall", "common"):
             comparison = scores[sample]
@@ -347,17 +353,20 @@ def missing_target_lines(diagnostics: dict) -> list[str]:
 
 def station_change_lines(diagnostics: dict) -> list[str]:
     """Compare local and network errors and mean residuals station by station."""
-    lines = [
-        "Test by station: MAE change (dMAE) and mean residual, local (bL) and with other stations (bN)",
-        f"{'':<14}{'------ Ridge ------':>21}{'----- Forest ------':>21}{'---- Boosting -----':>21}",
-        f"{'Station':<14}" + f"{'dMAE':>7}{'bL':>7}{'bN':>7}" * 3,
-    ]
-    for group in diagnostics["groups"]["station"]:
-        values = f"{group['group']:<14}"
-        for family in ("ridge", "forest", "boosting"):
-            local, network = (group["metrics"][f"{family}_{scope}"] for scope in ("local", "network"))
-            values += f"{network['mae'] - local['mae']:>+7.2f}{local['bias']:>+7.2f}{network['bias']:>+7.2f}"
-        lines.append(values)
+    lines = ["Test by station: MAE change (dMAE) and mean residual, local (bL) and with other stations (bN)"]
+    # Two families per table keep the lines within the width of the printed panels.
+    for first, second in (("ridge", "forest"), ("boosting", "knn")):
+        titles = [f"------ {FAMILY_NAMES[family]} ------" for family in (first, second)]
+        lines += [
+            f"{'':<14}{titles[0]:>21}{titles[1]:>21}",
+            f"{'Station':<14}" + f"{'dMAE':>7}{'bL':>7}{'bN':>7}" * 2,
+        ]
+        for group in diagnostics["groups"]["station"]:
+            values = f"{group['group']:<14}"
+            for family in (first, second):
+                local, network = (group["metrics"][f"{family}_{scope}"] for scope in ("local", "network"))
+                values += f"{network['mae'] - local['mae']:>+7.2f}{local['bias']:>+7.2f}{network['bias']:>+7.2f}"
+            lines.append(values)
     return lines
 
 
@@ -369,7 +378,7 @@ def band_change_lines(diagnostics: dict) -> list[str]:
         f"{'bias loc':>9} {'bias net':>9}",
     ]
     for group in diagnostics["groups"]["band"]:
-        for family in ("ridge", "forest", "boosting"):
+        for family in MODEL_FAMILIES:
             local, network = (group["metrics"][f"{family}_{scope}"] for scope in ("local", "network"))
             change = network["mae"] - local["mae"]
             lines.append(
@@ -384,13 +393,13 @@ def residual_autocorrelation_lines(residuals: dict) -> list[str]:
     models = residuals["models"]
     lines = [
         "Residual autocorrelation on the test, mean of the stations (network models)",
-        f"{'Lag':<6} {'Ridge':>7} {'Forest':>7} {'Boosting':>9}",
+        f"{'Lag':<6} {'Ridge':>7} {'Forest':>7} {'Boosting':>9} {'k-NN':>7}",
     ]
     for lag in (1, 2, 3, 5, 6, 7, 12, 24, 48):
-        ridge, forest, boosting = (
-            models[f"{family}_network"]["autocorrelation"]["mean"][lag] for family in ("ridge", "forest", "boosting")
+        ridge, forest, boosting, knn = (
+            models[f"{family}_network"]["autocorrelation"]["mean"][lag] for family in MODEL_FAMILIES
         )
-        lines.append(f"{str(lag) + ' h':<6} {ridge:>7.3f} {forest:>7.3f} {boosting:>9.3f}")
+        lines.append(f"{str(lag) + ' h':<6} {ridge:>7.3f} {forest:>7.3f} {boosting:>9.3f} {knn:>7.3f}")
     return lines
 
 
@@ -411,7 +420,7 @@ def print_uncertainty(summary: UncertaintySummary) -> None:
         days = result["block_days"]
         label = "primary" if days == protocol["block_days"] else "sensitivity"
         print(f"  {days}-day blocks ({label})")
-        for model in ("ridge", "forest", "boosting"):
+        for model in MODEL_FAMILIES:
             interval = result[model]
             estimate = summary["mae_changes"][model]
             print(f"    {model}: {estimate:+.2f} [{interval['lower']:+.2f}, {interval['upper']:+.2f}]")

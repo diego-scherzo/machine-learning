@@ -2,9 +2,10 @@
 
 from dataclasses import replace
 from html import escape
+from itertools import takewhile
 from os import getenv
 from pathlib import Path
-from re import search
+from re import match, search
 
 from fpdf import FPDF, FontFace, TextStyle
 from fpdf.html import HTML2FPDF
@@ -21,6 +22,7 @@ REPORT_FONT = "Times New Roman"
 HEADER_BAND = "#E8EFF7"
 CONTENTS_TITLE = "Indice"
 BODY_SIZE = 12
+FIRST_LINE_INDENT = 5
 TABLE_SIZE = 10.5
 TABLE_TEXT = FontFace(family=REPORT_FONT, emphasis="", color=INK, size_pt=TABLE_SIZE)
 TABLE_HEADING = TABLE_TEXT.replace(emphasis="B", color=NAVY)
@@ -76,6 +78,10 @@ class ReportHTML(HTML2FPDF):
             super().handle_starttag(tag, attrs)
             self.tag_styles["p"] = paragraph_style
             return
+        if tag == "p" and "data-prose" in attributes:
+            super().handle_starttag(tag, [*attrs, ("align", "J")])
+            self._paragraph.first_line_indent = FIRST_LINE_INDENT
+            return
         if tag == "table":
             self.font_size_pt = TABLE_SIZE
         if tag == "tr":
@@ -107,53 +113,86 @@ class ReportPDF(FPDF):
     HTML2FPDF_CLASS = ReportHTML
 
     def footer(self) -> None:
-        page_label = self.pages[self.page_no()].get_label()
-        if not page_label.isdecimal():
+        page_label = self.pages[self.page_no()].get_page_label()
+        if page_label is None or page_label.get_style() is None:
             return
         self.set_y(-16)
         with self.local_context(fill_color=RULE):
             self.rect(self.l_margin, self.get_y(), self.epw, .18, style="F")
         self.set_font(REPORT_FONT, size=9.5)
         self.set_text_color(MUTED_INK)
-        self.cell(w=0, h=8, text=page_label, align="R")
+        self.cell(w=0, h=8, text=str(page_label), align="R")
 
 
-def render_contents(pdf: FPDF, outline: list[OutlineSection], *, numbered_subsections: bool = False) -> None:
-    """Draw chapter and section titles with links to their recorded positions.
-
-    With numbered_subsections, third-level headings that start with a number (such as "2.1") are listed too.
-    """
+def contents_heading(pdf: FPDF, *, continued: bool = False) -> None:
+    """Draw the title and page-column heading on each contents page."""
     pdf.set_x(pdf.l_margin)
+    pdf.set_font(REPORT_FONT, style="B", size=24 if not continued else 17)
+    pdf.set_text_color(NAVY)
+    title = f"{CONTENTS_TITLE} (continua)" if continued else CONTENTS_TITLE
+    pdf.cell(w=0, h=12, text=title, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_draw_color(RULE)
+    pdf.line(pdf.l_margin, pdf.get_y() + 1.5, pdf.w - pdf.r_margin, pdf.get_y() + 1.5)
+    pdf.ln(3)
+    pdf.set_font(REPORT_FONT, size=10)
+    pdf.set_text_color(MUTED_INK)
+    pdf.cell(w=0, h=6, text="Pagina", align="R", new_x="LMARGIN", new_y="NEXT")
+
+
+def render_contents(pdf: FPDF, outline: list[OutlineSection]) -> None:
+    """Draw a linked, hierarchical index without shrinking it to a fixed page count."""
     items = [
         item for item in outline
-        if item.level <= 1 or (numbered_subsections and item.level == 2 and item.name[:1].isdigit())
+        if item.level <= 1 or (item.level == 2 and match(r"^\d+\.\d+", item.name))
     ]
-    dense = len(items) > 16
-    compact = len(items) > 40
-    font_size = 7.5 if compact else 11 if dense else 12
-    padding = .2 if compact else 1 if dense else 1.9
-    pdf.set_font(REPORT_FONT, size=font_size)
-    chapter_style = FontFace(emphasis="B", size_pt=font_size + 1, color=NAVY, fill_color=HEADER_BAND)
-    section_style = FontFace(size_pt=font_size, color=INK)
-    with pdf.table(
-        align="LEFT",
-        borders_layout="NONE",
-        col_widths=(9, 1),
-        first_row_as_headings=False,
-        gutter_height=0 if compact else .65 if dense else 1,
-        line_height=3.05 if compact else 4.8 if dense else 5.3,
-        padding=(padding, 5),
-    ) as table:
-        for item in items:
-            page = pdf.pages[item.page_number]
-            top = item.dest.top
-            y = (page.dimensions()[1] - top) / pdf.k if top is not None else 0
-            link = pdf.add_link(page=item.page_number, y=y)
-            style = chapter_style if item.level == 0 else section_style
-            left_padding = {0: 5, 1: 10 if compact else 12}.get(item.level, 16 if compact else 20)
-            row = table.row()
-            row.cell(item.name, align="L", style=style, padding=(padding, 5, padding, left_padding), link=link)
-            row.cell(page.get_label(), align="R", style=style, link=link)
+    right = pdf.w - pdf.r_margin
+    contents_page = 1
+    line_height = 5.5
+    contents_heading(pdf)
+    for index, item in enumerate(items):
+        chapter = item.level == 0
+        left = pdf.l_margin + 6 * item.level
+        number, separator, title = item.name.partition(" ")
+        if not separator or not match(r"^\d+(?:\.\d+)*\.?$", number):
+            number, title = "", item.name
+        title_left = left + (12 if number else 0)
+        title_width = right - title_left - 13
+        pdf.set_font(REPORT_FONT, "B" if chapter else "", size=12 if chapter else 11)
+        lines = pdf.multi_cell(w=title_width, h=line_height, text=title, dry_run=True, output="LINES")
+        gap = 2 if chapter and index else .7
+        height = len(lines) * line_height
+        children = takewhile(lambda following: following.level > item.level, items[index + 1:index + 3])
+        opening_room = sum(line_height + .7 for _ in children)
+        if pdf.will_page_break(gap + height + opening_room):
+            contents_page += 1
+            pdf.add_page(label_style="r", label_prefix="", label_start=contents_page)
+            contents_heading(pdf, continued=True)
+            pdf.set_font(REPORT_FONT, "B" if chapter else "", size=12 if chapter else 11)
+            gap = .7
+        y = pdf.get_y() + gap
+        pdf.set_text_color(NAVY if chapter else INK)
+        if number:
+            pdf.set_xy(left, y)
+            pdf.cell(w=12, h=line_height, text=number)
+        for offset, line in enumerate(lines):
+            pdf.set_xy(title_left, y + offset * line_height)
+            pdf.cell(w=title_width, h=line_height, text=line)
+        page = pdf.pages[item.page_number]
+        top = item.dest.top
+        destination_y = (page.dimensions()[1] - top) / pdf.k if top is not None else 0
+        label = page.get_label()
+        dots_start = title_left + pdf.c_margin + pdf.get_string_width(lines[-1]) + 2
+        dots_end = right - pdf.c_margin - pdf.get_string_width(label) - 2
+        last_y = y + height - line_height
+        if dots_start < dots_end:
+            with pdf.local_context(draw_color=MUTED_INK, line_width=.15, dash_pattern=(.22, .9, 0)):
+                baseline = last_y + line_height * .72
+                pdf.line(dots_start, baseline, dots_end, baseline)
+        pdf.set_xy(right - 12, last_y)
+        pdf.cell(w=12, h=line_height, text=label, align="R")
+        link = pdf.add_link(page=item.page_number, y=destination_y)
+        pdf.link(left, y, right - left, height, link)
+        pdf.set_xy(pdf.l_margin, y + height)
 
 
 def register_report_font(pdf: FPDF, font_dir: Path | None) -> None:
@@ -235,23 +274,10 @@ def add_cover(pdf: ReportPDF, cover: CoverConfig) -> None:
     pdf.cell(w=0, h=7, text=cover.academic_year, align="C")
 
 
-def add_contents(pdf: ReportPDF, *, numbered_subsections: bool = False) -> None:
-    """Reserve space for a linked contents page filled after layout."""
-    pdf.add_page(label_prefix=CONTENTS_TITLE)
-    pdf.set_font(REPORT_FONT, style="B", size=26)
-    pdf.set_text_color(NAVY)
-    pdf.cell(w=0, h=12, text=CONTENTS_TITLE, new_x="LMARGIN", new_y="NEXT")
-    pdf.set_draw_color(RULE)
-    pdf.line(pdf.l_margin, pdf.get_y() + 2, pdf.w - pdf.r_margin, pdf.get_y() + 2)
-    pdf.ln(6)
-    pdf.set_font(REPORT_FONT, size=11)
-    pdf.set_text_color(MUTED_INK)
-    pdf.cell(w=pdf.epw - 4, h=6, text="Pagina", align="R", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(1.5)
-    pdf.insert_toc_placeholder(
-        lambda document, outline: render_contents(document, outline, numbered_subsections=numbered_subsections),
-        allow_extra_pages=True,
-    )
+def add_contents(pdf: ReportPDF) -> None:
+    """Reserve at least one Roman-numbered page before the main text."""
+    pdf.add_page(label_style="r", label_prefix="", label_start=1)
+    pdf.insert_toc_placeholder(render_contents, allow_extra_pages=True)
     pdf.set_page_label(label_style="D", label_prefix="", label_start=1)
 
 
@@ -357,10 +383,26 @@ def upright_emphasis(children: list[Token]) -> None:
             text += child.content
 
 
+def mark_chapter_breaks(tokens: list[Token], *, numbered_chapters: bool) -> None:
+    """Open each chapter on a new page and let each part introduce its first chapter."""
+    first_in_part = True
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open":
+            continue
+        if token.tag == "h1":
+            if index:
+                token.attrSet("data-page-start", "")
+            first_in_part = True
+        elif numbered_chapters and token.tag == "h2" and match(r"^\d+\.\s", tokens[index + 1].content):
+            if not first_in_part:
+                token.attrSet("data-page-start", "")
+            first_in_part = False
+
+
 def write_report_pdf(
     markdown: str, destination: Path, *, cover: CoverConfig | None, font_dir: Path | None, extended: bool,
-    separate_chapters: bool = False, prose_size: float = BODY_SIZE, prose_line_height: float = 1.29,
-    keep_tables: bool = False, numbered_subsections: bool = False,
+    numbered_chapters: bool = False, prose_size: float = BODY_SIZE, prose_line_height: float = 1.34,
+    keep_tables: bool = False,
 ) -> None:
     """Render a report edition to the supplied staging path."""
     pdf = ReportPDF(format="A4")
@@ -376,8 +418,8 @@ def write_report_pdf(
             pdf.set_author(", ".join(cover.authors))
         cover = replace(cover, document_type="Relazione estesa di progetto") if extended else cover
         add_cover(pdf, cover)
-    pdf.set_margins(left=25, top=22, right=25)
-    add_contents(pdf, numbered_subsections=numbered_subsections)
+    pdf.set_margins(left=28, top=24, right=25)
+    add_contents(pdf)
     pdf.set_font(REPORT_FONT, size=prose_size)
     pdf.set_text_color(INK)
     pdf.set_draw_color(RULE)
@@ -388,10 +430,7 @@ def write_report_pdf(
     style_tables(tokens, pdf)
     if keep_tables:
         keep_headings_with_tables(tokens)
-    if separate_chapters:
-        chapters = [token for token in tokens if token.type == "heading_open" and token.tag == "h1"]
-        for chapter in chapters[1:]:
-            chapter.attrSet("data-page-start", "")
+    mark_chapter_breaks(tokens, numbered_chapters=numbered_chapters)
     for token in tokens:
         if token.type == "inline":
             upright_emphasis(token.children or [])
@@ -403,6 +442,9 @@ def write_report_pdf(
                     token.attrSet("line-height", str(CAPTION_LINE_HEIGHT))
                 else:
                     token.attrSet("line-height", str(prose_line_height))
+                    text = tokens[index + 1].content.strip()
+                    if token.level == 0 and not (text.startswith("*") and text.endswith("*")):
+                        token.attrSet("data-prose", "")
             case "html_block" if token.content.startswith("<img "):
                 style_figure(tokens, index, pdf)
             case "fence":
@@ -417,7 +459,7 @@ def write_report_pdf(
         html,
         font_family=REPORT_FONT,
         tag_styles={
-            "p": TextStyle(color=INK, font_size_pt=prose_size if prose_size != BODY_SIZE else None, t_margin=2.5),
+            "p": TextStyle(color=INK, font_size_pt=prose_size if prose_size != BODY_SIZE else None, t_margin=1.8),
             "h1": TextStyle(color=NAVY, font_style="B", font_size_pt=19, t_margin=6, b_margin=.2),
             "h2": TextStyle(color=NAVY, font_style="B", font_size_pt=14, t_margin=4.2, b_margin=.18),
             "h3": TextStyle(color=NAVY, font_style="B", font_size_pt=12.5, t_margin=3.4, b_margin=.12),

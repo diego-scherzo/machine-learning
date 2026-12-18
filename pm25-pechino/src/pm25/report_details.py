@@ -16,19 +16,22 @@ from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_SHA256
 from pm25.exploration import ExplorationSummary
 from pm25.forest import fit_forest
+from pm25.knn import fit_knn
+from pm25.logistic import fit_logistic
 from pm25.holdout import HoldoutSummary, holdout_digest, score_model
 from pm25.preprocessing import iter_chronological_folds, make_preprocessor
 from pm25.residuals import read_residuals
 from pm25.ridge import fit_ridge
-from pm25.sensitivity import analyze_reference_predictions, validation_settings
+from pm25.sensitivity import analyze_zero_bound, validation_settings
 from pm25.targets import build_targets
-from pm25.validation import ValidationSummary
+from pm25.validation import MODEL_FAMILIES, ValidationSummary
 
 
 MODEL_NAMES = {
     "ridge_local": "Ridge locale", "ridge_network": "Ridge con altre stazioni",
     "forest_local": "Random Forest locale", "forest_network": "Random Forest con altre stazioni",
     "boosting_local": "Boosting locale", "boosting_network": "Boosting con altre stazioni",
+    "knn_local": "k-NN locale", "knn_network": "k-NN con altre stazioni",
     "persistence": "Persistenza",
 }
 
@@ -39,6 +42,16 @@ def number(value: int | float | None, *, signed: bool = False, digits: int = 2) 
     if isinstance(value, int):
         return f"{value:,}".replace(",", ".")
     return format(value, f"+.{digits}f" if signed else f".{digits}f").replace(".", ",")
+
+
+MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
+          "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre")
+
+
+def month_name(month: str) -> str:
+    """Write a YYYY-MM key as it reads in Italian prose."""
+    year, number_of_month = month.split("-")[:2]
+    return f"{MONTHS[int(number_of_month) - 1]} {year}"
 
 
 def row(*cells) -> str:
@@ -102,26 +115,13 @@ def format_group_rows(groups: list[dict]) -> str:
     output = []
     for group in groups:
         label = BAND_LABELS.get(group["group"], group["group"])
-        for family, model in (("ridge", "Ridge"), ("forest", "Random Forest"), ("boosting", "Boosting")):
+        for family, model in (("ridge", "Ridge"), ("forest", "Random Forest"), ("boosting", "Boosting"), ("knn", "k-NN")):
             local = group["metrics"][f"{family}_local"]
             network = group["metrics"][f"{family}_network"]
             output.append(row(label, number(group["n"]), model, number(local["mae"]), number(network["mae"]),
                               number(network["mae"] - local["mae"], signed=True),
                               number(local["rmse"]), number(network["rmse"])))
     return "\n".join(output)
-
-
-def format_ablation(ridge: dict, forest: dict, boosting: dict, sensitivity: dict) -> str:
-    rows = []
-    for family, model, reference in (
-        ("ridge", "Ridge", ridge), ("forest", "Random Forest", forest), ("boosting", "Boosting", boosting),
-    ):
-        local = reference["overall"]["local"]["mae"]
-        median = sensitivity["median_only"][family]["overall"]["network"]["mae"]
-        network = reference["overall"]["network"]["mae"]
-        rows.append(row(model, number(local), number(median), number(network),
-                        number(median - local, signed=True), number(network - median, signed=True)))
-    return "\n".join(rows)
 
 
 def format_sensitivity(sensitivity: dict) -> str:
@@ -140,10 +140,7 @@ def format_sensitivity_folds(sensitivity: dict) -> str:
         for setting, result in sorted(sensitivity[family].items(), key=lambda item: float(item[0])):
             deltas = [number(fold["mae_change"], signed=True) for fold in result["folds"]]
             rows.append(row(label, f"{float(setting):g}".replace(".", ","), *deltas))
-    for family, label in (("ridge", "Ridge · mediana"), ("boosting", "Boosting · mediana")):
-        experiment = sensitivity["median_only"][family]
-        rows.append(row(label, "—", *(number(fold["mae_change"], signed=True) for fold in experiment["folds"])))
-    labels = [experiment["start"] for experiment in sensitivity["median_only"]["ridge"]["folds"]]
+    labels = [fold["start"] for fold in next(iter(sensitivity["ridge"].values()))["folds"]]
     return "\n".join([row("Modello", "Valore", *labels), row(":---", "---:", *(["---:"] * len(labels))), *rows])
 
 
@@ -208,7 +205,7 @@ def profile_evidence(development: dict) -> dict[str, str]:
         "correlation_strong_count": number(len(strong)),
         "correlation_rows": number(correlation["rows"]),
         "correlation_lag0_lag1": number(coefficient["pm25_lag_1h", "pm25_lag_0h"]),
-        "correlation_lag0_median": number(coefficient["other_pm25_median", "pm25_lag_0h"]),
+        "correlation_lag0_component": number(coefficient["network_pc1", "pm25_lag_0h"]),
         "acf_lag6_variance_share": f"{100 * acf['mean'][6] ** 2:.0f}%",
         "correlation_pair_rows": "\n".join(
             row(FEATURE_LABELS[first], FEATURE_LABELS[second], number(value, signed=True)) for _, first, second, value in strong
@@ -313,7 +310,7 @@ def code_excerpts() -> dict[str, str]:
     alignment = getsource(build_targets).splitlines()
     first = next(i for i, line in enumerate(alignment) if "for station, series in sorted(stations.items())" in line)
     last = next(i for i, line in enumerate(alignment) if line.lstrip().startswith("input_rows ="))
-    bounds = getsource(analyze_reference_predictions).splitlines()
+    bounds = getsource(analyze_zero_bound).splitlines()
     bound_start = next(i for i, line in enumerate(bounds) if "clipped = np.maximum" in line)
     excerpts = {
         "target": ("targets.py", dedent("\n".join(alignment[first:last]))),
@@ -322,6 +319,8 @@ def code_excerpts() -> dict[str, str]:
         "ridge": ("ridge.py", getsource(fit_ridge)),
         "forest": ("forest.py", getsource(fit_forest)),
         "boosting": ("boosting.py", getsource(fit_boosting)),
+        "knn": ("knn.py", getsource(fit_knn)),
+        "logistic": ("logistic.py", getsource(fit_logistic)),
         "bounds": ("sensitivity.py", dedent("\n".join(bounds[bound_start:bound_start + 5]))),
         "test_scores": ("holdout.py", getsource(score_model)),
     }
@@ -354,12 +353,12 @@ def load_report_analysis(config: ProjectConfig, holdout: HoldoutSummary) -> tupl
 
 def report_analysis(
     analysis: tuple[dict, dict, dict, dict, dict], exploration: ExplorationSummary,
-    ridge: dict, forest: dict, boosting: dict, overview: dict[str, bytes],
+    ridge: dict, forest: dict, boosting: dict, knn: dict, overview: dict[str, bytes],
 ) -> tuple[dict[str, bytes], dict]:
     development, diagnostics, sensitivity, search, residuals = analysis
     monthly = diagnostics["groups"]["month"]
     figures = render_report_figures(
-        exploration, development, diagnostics, ridge, forest, boosting, sensitivity, search, residuals,
+        exploration, development, diagnostics, ridge, forest, boosting, knn, sensitivity, search, residuals,
     )
     figures.update(overview)
     stats = development["numeric"]
@@ -371,32 +370,30 @@ def report_analysis(
         tail_note = (
             f"Nella fascia da P99 in su ({number(tail['n'])} casi), il MAE con le altre stazioni è "
             f"**{number(scores['ridge_network']['mae'])} µg/m<sup>3</sup>** per Ridge, "
-            f"**{number(scores['forest_network']['mae'])} µg/m<sup>3</sup>** per la Random Forest e "
-            f"**{number(scores['boosting_network']['mae'])} µg/m<sup>3</sup>** per il boosting."
+            f"**{number(scores['forest_network']['mae'])} µg/m<sup>3</sup>** per la Random Forest, "
+            f"**{number(scores['boosting_network']['mae'])} µg/m<sup>3</sup>** per il boosting e "
+            f"**{number(scores['knn_network']['mae'])} µg/m<sup>3</sup>** per il k-NN."
         )
     ridge_worst_station = max(diagnostics["groups"]["station"], key=lambda group: group_mae_change(group, "ridge"))
     best_month = min(monthly, key=lambda group: group_mae_change(group, "boosting"))
     worst_month = max(monthly, key=lambda group: group_mae_change(group, "boosting"))
-    median_gain = {
-        model: reference["overall"]["local"]["mae"] - sensitivity["median_only"][model]["overall"]["network"]["mae"]
-        for model, reference in (("ridge", ridge), ("forest", forest), ("boosting", boosting))
-    }
     bounds = sensitivity["nonnegative_predictions"]
     improved = {
         model: sum(group_mae_change(group, model) < 0 for group in diagnostics["groups"]["station"])
-        for model in ("ridge", "forest", "boosting")
+        for model in MODEL_FAMILIES
     }
     result = {
         "intensity_p90_value": diagnostics["thresholds"]["p90"],
         "ridge_improved_stations": number(improved["ridge"]),
         "forest_improved_stations": number(improved["forest"]),
         "boosting_improved_stations": number(improved["boosting"]),
+        "knn_improved_stations": number(improved["knn"]),
         **{
             f"peak_bias_{model}": number(tail["metrics"][f"{model}_network"]["bias"]) if tail else "—"
-            for model in ("ridge", "forest", "boosting")
+            for model in MODEL_FAMILIES
         },
         **{f"figure_{key}": image(figures, key, key.replace("_", " "),
-                                  {"development_histograms": 355, "station_correlations": 355, "feature_correlations": 390, "permutation_importance": 390}.get(key, 430))
+                                  {"development_histograms": 355, "station_correlations": 355, "feature_correlations": 390, "permutation_importance": 390, "station_components": 410}.get(key, 430))
            for key in figures if key != "monthly_pm25"},
         "pm25_max": number(pm25["max"]),
         "pm25_p99": number(pm25["p99"]),
@@ -408,16 +405,12 @@ def report_analysis(
         "holdout_tail_note": tail_note,
         "ridge_worst_station": ridge_worst_station["group"],
         "ridge_worst_station_delta": number(group_mae_change(ridge_worst_station, "ridge"), signed=True),
-        "boosting_best_month": best_month["group"],
-        "boosting_worst_month": worst_month["group"],
+        "boosting_best_month": month_name(best_month["group"]),
+        "boosting_worst_month": month_name(worst_month["group"]),
         "boosting_best_month_delta": number(group_mae_change(best_month, "boosting"), signed=True),
         "boosting_worst_month_delta": number(group_mae_change(worst_month, "boosting"), signed=True),
-        "ridge_median_gain": number(median_gain["ridge"]),
-        "forest_median_gain": number(median_gain["forest"]),
-        "boosting_median_gain": number(median_gain["boosting"]),
         "diagnostic_all_rows": format_scores(diagnostics["overall"]),
         "diagnostic_common_rows": format_scores(diagnostics["common"]),
-        "ablation_rows": format_ablation(ridge, forest, boosting, sensitivity),
         "sensitivity_rows": format_sensitivity(sensitivity),
         "sensitivity_folds_table": format_sensitivity_folds(sensitivity),
         "bounds_rows": bounds_table(bounds),
@@ -429,7 +422,7 @@ def report_analysis(
         ),
         "monthly_delta_rows": "\n".join(
             row(group["group"], number(group["n"]),
-                *(number(group_mae_change(group, model), signed=True) for model in ("ridge", "forest", "boosting")))
+                *(number(group_mae_change(group, model), signed=True) for model in MODEL_FAMILIES))
             for group in monthly
         ),
         **profile_evidence(development),
@@ -449,10 +442,6 @@ def report_analysis(
             for name, count in development["wind_counts"].items()
         ),
         "numeric_rows": "\n".join(
-            row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
-                ("observed", "missing", "distinct", "mean", "sd", "q1", "median", "q3", "p99"))) for key, summary in stats.items()
-        ),
-        "numeric_compact_rows": "\n".join(
             row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
                 ("observed", "missing", "mean", "sd", "q1", "median", "q3", "p99"))) for key, summary in stats.items()
         ),

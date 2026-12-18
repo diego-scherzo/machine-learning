@@ -37,6 +37,11 @@ class ForestConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class KnnConfig:
+    n_neighbors: int
+
+
+@dataclass(frozen=True, slots=True)
 class BoostingConfig:
     max_iter: int
     learning_rate: float
@@ -72,6 +77,8 @@ class ProjectConfig:
     forest_summary: Path
     boosting: BoostingConfig
     boosting_summary: Path
+    knn: KnnConfig
+    knn_summary: Path
     holdout_summary: Path
     bootstrap: BootstrapConfig
     uncertainty_summary: Path
@@ -127,6 +134,11 @@ def load_config(path: Path) -> ProjectConfig:
             random_state=boosting_settings.get("random_state", 42),
         )
         boosting_summary = root / boosting_settings.get("summary", "outputs/boosting_validation.json")
+        knn_settings = evaluation.get("knn", {})
+        if not isinstance(knn_settings, dict):
+            raise ValueError("evaluation.knn must be a table.")
+        knn = KnnConfig(n_neighbors=knn_settings.get("n_neighbors", 100))
+        knn_summary = root / knn_settings.get("summary", "outputs/knn_validation.json")
         holdout_summary = root / evaluation.get("holdout_summary", "outputs/holdout_evaluation.json")
         bootstrap_settings = evaluation.get("bootstrap", {})
         if not isinstance(bootstrap_settings, dict):
@@ -203,6 +215,12 @@ def load_config(path: Path) -> ProjectConfig:
         raise ValueError("evaluation.boosting.max_leaf_nodes must be an integer of at least two.")
     if type(boosting.random_state) is not int or not 0 <= boosting.random_state < 2**32:
         raise ValueError("evaluation.boosting.random_state must be an unsigned 32-bit integer.")
+    if type(knn.n_neighbors) is not int or knn.n_neighbors < 1:
+        raise ValueError("evaluation.knn.n_neighbors must be a positive integer.")
+    if knn_summary.suffix.lower() != ".json" or knn_summary.resolve() in {
+        ridge_summary.resolve(), forest_summary.resolve(), boosting_summary.resolve(), holdout_summary.resolve(),
+    }:
+        raise ValueError("evaluation.knn.summary must be a separate JSON file.")
     block_lengths = (bootstrap.block_days, *bootstrap.sensitivity_days)
     if any(type(days) is not int or days < 1 for days in block_lengths) or len(set(block_lengths)) != len(block_lengths):
         raise ValueError("Bootstrap block lengths must be distinct positive numbers of days.")
@@ -275,5 +293,5 @@ def load_config(path: Path) -> ProjectConfig:
     return ProjectConfig(
         raw_dir, quality_summary, exploration_summary, target_summary, feature_summary, tuple(pm25_lags), horizon_hours, test_start,
         tuple(validation_starts), persistence_summary, preprocessing_summary, float(ridge_alpha), ridge_summary,
-        forest, forest_summary, boosting, boosting_summary, holdout_summary, bootstrap, uncertainty_summary, primary_metric, report_config,
+        forest, forest_summary, boosting, boosting_summary, knn, knn_summary, holdout_summary, bootstrap, uncertainty_summary, primary_metric, report_config,
     )

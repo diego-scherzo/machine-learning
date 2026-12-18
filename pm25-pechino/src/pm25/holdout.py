@@ -17,6 +17,8 @@ from pm25.config import ProjectConfig
 from pm25.data import STATION_ARCHIVE_SHA256, STATION_CALENDAR_END
 from pm25.features import FeatureSummary, collect_observations, write_feature_table
 from pm25.forest import predict_forest
+from pm25.knn import predict_knn
+from pm25.logistic import fit_logistic
 from pm25.preprocessing import read_feature_table
 from pm25.ridge import predict_ridge
 from pm25.targets import ForecastExample, TargetSummary
@@ -36,6 +38,7 @@ class HoldoutSummary(TypedDict):
     ridge_alpha: float
     forest_parameters: dict[str, int | float]
     boosting_parameters: dict[str, int | float]
+    knn_parameters: dict[str, int]
     candidates: int
     missing_target_rows: int
     missing_target_values: int
@@ -52,6 +55,7 @@ class HoldoutSummary(TypedDict):
     ridge: HoldoutModelScores
     forest: HoldoutModelScores
     boosting: HoldoutModelScores
+    knn: HoldoutModelScores
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,9 +154,17 @@ def evaluate_holdout(
     boosting_local, boosting_network = predict_holdout(
         partial(predict_boosting, config=config.boosting), training, test, features,
     )
+    knn_local, knn_network = predict_holdout(
+        partial(predict_knn, config=config.knn), training, test, features,
+    )
+    # Event probabilities for the alert analysis, from the same training rows as the forecasts.
+    logistic_local, logistic_network = (
+        fit_logistic(training, features[f"{scope}_columns"])(test) for scope in ("local", "network")
+    )
     ridge = ridge_local - truth, ridge_network - truth
     forest = forest_local - truth, forest_network - truth
     boosting = boosting_local - truth, boosting_network - truth
+    knn = knn_local - truth, knn_network - truth
     summary: HoldoutSummary = {
         "archive_sha256": STATION_ARCHIVE_SHA256,
         "test_start": config.test_start.isoformat(),
@@ -161,6 +173,7 @@ def evaluate_holdout(
         "ridge_alpha": config.ridge_alpha,
         "forest_parameters": asdict(config.forest),
         "boosting_parameters": asdict(config.boosting),
+        "knn_parameters": asdict(config.knn),
         "candidates": len(test),
         "missing_target_rows": targets["test_missing_rows"],
         "missing_target_values": len(test) - observed_targets - targets["test_missing_rows"],
@@ -177,16 +190,20 @@ def evaluate_holdout(
         "ridge": score_model(ridge, observed, common),
         "forest": score_model(forest, observed, common),
         "boosting": score_model(boosting, observed, common),
+        "knn": score_model(knn, observed, common),
     }
     paired = test.loc[observed, ["station", "target_time"]].assign(
         ridge=np.abs(ridge[1][observed]) - np.abs(ridge[0][observed]),
         forest=np.abs(forest[1][observed]) - np.abs(forest[0][observed]),
         boosting=np.abs(boosting[1][observed]) - np.abs(boosting[0][observed]),
+        knn=np.abs(knn[1][observed]) - np.abs(knn[0][observed]),
     )
     predictions = test[["station", "forecast_time", "target_time", "target_pm25"]].assign(
         persistence=local_pm25, ridge_local=ridge_local, ridge_network=ridge_network,
         forest_local=forest_local, forest_network=forest_network,
         boosting_local=boosting_local, boosting_network=boosting_network,
+        knn_local=knn_local, knn_network=knn_network,
+        logistic_local=logistic_local, logistic_network=logistic_network,
     )
     return HoldoutEvaluation(summary, paired, predictions)
 
@@ -206,6 +223,7 @@ def read_holdout(config: ProjectConfig) -> HoldoutSummary:
         "ridge_alpha": config.ridge_alpha,
         "forest_parameters": asdict(config.forest),
         "boosting_parameters": asdict(config.boosting),
+        "knn_parameters": asdict(config.knn),
     }
     if not isinstance(summary, dict) or any(summary.get(name) != value for name, value in expected.items()):
         raise ValueError(f"{path} does not match the final-test settings. {rerun}")

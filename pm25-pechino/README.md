@@ -28,10 +28,14 @@ uv run --locked pm25 build-targets
 uv run --locked pm25 evaluate-persistence
 uv run --locked pm25 build-features
 uv run --locked pm25 analyze-data
+uv run --locked pm25 analyze-components
 uv run --locked pm25 audit-preprocessing
 uv run --locked pm25 evaluate-ridge
 uv run --locked pm25 evaluate-forest
 uv run --locked pm25 evaluate-boosting
+uv run --locked pm25 evaluate-knn
+uv run --locked pm25 evaluate-logistic
+uv run --locked pm25 select-alert-levels
 uv run --locked pm25 analyze-validation
 uv run --locked pm25 analyze-importance
 uv run --locked pm25 tune-models
@@ -39,6 +43,7 @@ uv run --locked pm25 evaluate-test
 uv run --locked pm25 estimate-uncertainty
 uv run --locked pm25 diagnose-test
 uv run --locked pm25 diagnose-residuals
+uv run --locked pm25 diagnose-alerts
 uv run --locked pm25 build-report
 uv run --locked pm25 build-report --edition extended
 uv run --locked python -m pm25.presentation
@@ -101,7 +106,7 @@ Il comando usa la misura di PM₂.₅ della stessa stazione all'ora di emissione
 uv run --locked pm25 build-features
 ```
 
-Il comando mantiene le stesse righe e lo stesso target del file di sviluppo. Le colonne locali sono il calendario ciclico, i ritardi del PM₂.₅ impostati in `forecast.pm25_lags` e la meteorologia locale all'emissione. La seconda configurazione aggiunge mediana, intervallo interquartile e conteggio del PM₂.₅ disponibile nello stesso istante nelle altre stazioni. Con meno di due misure l'intervallo interquartile resta vuoto.
+Il comando mantiene le stesse righe e lo stesso target del file di sviluppo. Le colonne locali sono il calendario ciclico, i ritardi del PM₂.₅ impostati in `forecast.pm25_lags` e la meteorologia locale all'emissione. La seconda configurazione aggiunge il PM₂.₅ delle altre stazioni nello stesso istante. La tabella conserva una colonna `pm25_at_` per ciascuna stazione. Al momento di stimare un modello, le misure delle stazioni diverse da quella da prevedere vengono riassunte nelle prime due componenti principali, `network_pc1` e `network_pc2`.
 
 Il JSON distingue `local_columns` da `network_columns`, che include anche le colonne locali, e conta i mancanti per ogni variabile. Il CSV compresso contiene entrambe le configurazioni e le colonne identificative. `target_pm25` è il valore da prevedere.
 
@@ -111,7 +116,15 @@ Il JSON distingue `local_columns` da `network_columns`, che include anche le col
 uv run --locked pm25 analyze-data
 ```
 
-`analyze-data` calcola distribuzioni, boxplot, frequenze del vento, quote di PM₂.₅ mancante, correlazioni e conteggi sulle ore comuni. I grafici a densità usano gli stessi esempi completi per i due ingressi confrontati. Calcola inoltre, solo sullo sviluppo, la cardinalità di ogni variabile (valori distinti, mancanti esclusi), l'autocorrelazione del PM₂.₅ per stazione da 0 a 48 ore, la correlazione di Pearson tra le 16 feature numeriche della configurazione con le altre stazioni e il controllo dei valori estremi (valori impossibili e picchi sostenuti dall'ora precedente o dalle altre stazioni). Il terminale ne stampa un riepilogo e `development_diagnostics.json` conserva i dati dei grafici di autocorrelazione e di correlazione.
+`analyze-data` calcola distribuzioni, boxplot, frequenze del vento, quote di PM₂.₅ mancante, correlazioni e conteggi sulle ore comuni. I grafici a densità usano gli stessi esempi completi per i due ingressi confrontati. Calcola inoltre, solo sullo sviluppo, la cardinalità di ogni variabile (valori distinti, mancanti esclusi), l'autocorrelazione del PM₂.₅ per stazione da 0 a 48 ore, la correlazione di Pearson tra le 15 feature numeriche della configurazione con le altre stazioni, componenti comprese, e il controllo dei valori estremi (valori impossibili e picchi sostenuti dall'ora precedente o dalle altre stazioni). Il terminale ne stampa un riepilogo e `development_diagnostics.json` conserva i dati dei grafici di autocorrelazione e di correlazione.
+
+## Riassumere le stazioni con la PCA
+
+```text
+uv run --locked pm25 analyze-components
+```
+
+Il comando calcola le componenti principali delle serie di PM₂.₅ delle dodici stazioni sulle ore di sviluppo in cui tutte hanno la misura, dopo averle standardizzate. Salva quota di variabilità spiegata e pesi in `outputs/analysis/station_components.json`. La stessa tecnica costruisce gli ingressi di rete: per ogni stazione da prevedere, `fit_inputs` in `components.py` stima la PCA delle altre undici sulle sole righe di addestramento (mediana al posto delle misure mancanti, standardizzazione, due componenti) e la applica ai dati successivi. Nella dispensa, vedi la sezione 3.4.
 
 ## Verificare il preprocessing per Ridge
 
@@ -119,7 +132,7 @@ uv run --locked pm25 analyze-data
 uv run --locked pm25 audit-preprocessing
 ```
 
-Il controllo usa solo gli esempi con target osservato. In ogni blocco di validazione stima la mediana, la scala e le categorie sui dati di addestramento i cui target precedono la prima ora di emissione del blocco. Applica poi le stesse trasformazioni alla validazione. Il riepilogo riporta la finestra effettiva di addestramento, i conteggi prima e dopo e la mediana stimata per il PM₂.₅ locale all'emissione.
+Il controllo usa solo gli esempi con target osservato. In ogni blocco di validazione stima le componenti delle altre stazioni, la mediana, la scala e le categorie sui dati di addestramento i cui target precedono la prima ora di emissione del blocco. Applica poi le stesse trasformazioni alla validazione. Il riepilogo riporta la finestra effettiva di addestramento, i conteggi prima e dopo e la mediana stimata per il PM₂.₅ locale all'emissione e la quota di variabilità delle altre stazioni conservata dalle due componenti.
 
 ## Confrontare le due configurazioni con Ridge
 
@@ -151,9 +164,33 @@ Il comando usa le stesse righe, gli stessi blocchi e le stesse metriche degli al
 
 Nella dispensa, parti dalle pp. 93–94 per capire come ogni albero corregge i residui. Usa le pp. 142–143 per interpretare insieme MAE e RMSE.
 
+## Confrontare le due configurazioni con k vicini pesati
+
+```text
+uv run --locked pm25 evaluate-knn
+```
+
+Per ogni caso il modello cerca le righe di addestramento più vicine con la distanza euclidea, dopo la stessa preparazione di Ridge, e ne media i target con peso pari all'inverso della distanza. Il numero di vicini è in `[evaluation.knn]` ed è il migliore in validazione fra quelli che il comando stampa. Il riepilogo è `outputs/knn_validation.json`. Nella dispensa, vedi le sezioni 6.2 e 6.3.
+
+## Stimare la probabilità di superamento
+
+```text
+uv run --locked pm25 evaluate-logistic
+```
+
+La regressione logistica stima la probabilità che il PM₂.₅ a sei ore raggiunga il 90° percentile dell'addestramento. Il comando riporta AUC, precisione media e, al taglio 0,5, recall, precisione e F1. Il riepilogo è `outputs/analysis/logistic_validation.json`. Nella dispensa, vedi le sezioni 7.4, 8.3 e 8.4.
+
+## Scegliere i livelli di avviso
+
+```text
+uv run --locked pm25 select-alert-levels
+```
+
+Per la persistenza, i quattro modelli di regressione e la logistica il comando sceglie, sui blocchi di validazione e sugli stessi casi, il livello di previsione (o di probabilità) da cui segnalare un superamento del P90: quello con la F1 più alta. Ripete la scelta per soglie dell'evento da 50 a 350 µg/m³ e salva `outputs/analysis/alert_levels.json`.
+
 ### Confrontare addestramento e validazione
 
-I tre comandi usano lo stesso modello stimato nel blocco per prevedere le righe di addestramento e quelle di validazione. Il campo `training_mae` salva il MAE sul train per blocco e il suo valore aggregato in `outputs/ridge_validation.json`, `outputs/forest_validation.json` e `outputs/boosting_validation.json`. L'aggregazione pesa il MAE di ciascun blocco per il numero di righe della sua partizione. Una riga di train che ricorre in più finestre contribuisce una volta per ogni modello che la usa. Il MAE di validazione aggrega target di blocchi distinti. Leggi il divario insieme ai risultati per periodo, perché train e validazione contengono ore diverse.
+I comandi di Ridge, foresta e boosting usano lo stesso modello stimato nel blocco per prevedere le righe di addestramento e quelle di validazione. Il campo `training_mae` salva il MAE sul train per blocco e il suo valore aggregato in `outputs/ridge_validation.json`, `outputs/forest_validation.json` e `outputs/boosting_validation.json`. L'aggregazione pesa il MAE di ciascun blocco per il numero di righe della sua partizione. Una riga di train che ricorre in più finestre contribuisce una volta per ogni modello che la usa. Il MAE di validazione aggrega target di blocchi distinti. Leggi il divario insieme ai risultati per periodo, perché train e validazione contengono ore diverse. Il k-NN pesato non ha questo confronto: ogni riga di addestramento è vicina a se stessa a distanza zero.
 
 ## Studiare le impostazioni in validazione
 
@@ -163,7 +200,7 @@ uv run --locked pm25 analyze-importance
 uv run --locked pm25 tune-models
 ```
 
-`analyze-validation` aggiunge una configurazione con la sola mediana delle altre stazioni, varia α di Ridge o il limite di foglie del boosting (la foresta resta con le sue impostazioni) e confronta le previsioni originali con quelle rese non negative. Le prove sono eseguite sui blocchi cronologici di sviluppo, a parità di casi. La correzione a zero è un esperimento di validazione. Le metriche finali si riferiscono alle configurazioni originali.
+`analyze-validation` varia α di Ridge o il limite di foglie del boosting (la foresta resta con le sue impostazioni) e confronta le previsioni originali con quelle rese non negative. Le prove sono eseguite sui blocchi cronologici di sviluppo, a parità di casi. La correzione a zero è un esperimento di validazione. Le metriche finali si riferiscono alle configurazioni originali.
 
 `analyze-importance` misura a quali ingressi si appoggiano i modelli con le altre stazioni. In ciascun blocco di validazione rimescola i valori di un ingresso, o di una famiglia di ingressi, e ricalcola il MAE senza riaddestrare (importanza per permutazione, cinque rimescolamenti, seme 42). Il comando controlla di riprodurre il MAE salvato in validazione, non usa il test e scrive `outputs/analysis/permutation_importance.json`.
 
@@ -185,15 +222,18 @@ Ogni configurazione è riaddestrata una volta sui target noti prima della prima 
 uv run --locked pm25 estimate-uncertainty
 uv run --locked pm25 diagnose-test
 uv run --locked pm25 diagnose-residuals
+uv run --locked pm25 diagnose-alerts
 ```
 
 `estimate-uncertainty` ricostruisce gli errori appaiati del test, controlla che coincidano con quelli salvati e ricampiona blocchi di giorni consecutivi a modelli fermi. Numero di repliche, durata dei blocchi e seme sono in `[evaluation.bootstrap]`. Il riepilogo è `outputs/holdout_uncertainty.json`.
 
-`diagnose-test` riproduce le sei previsioni con le configurazioni del test già fissate. Salva previsioni e target per tutti i candidati, con i valori mancanti preservati. La diagnostica raggruppa gli errori per stazione, mese e fascia di PM₂.₅ e conta le previsioni negative. I confini delle fasce sono P90 e P99 stimati sui target di addestramento. La persistenza si confronta con gli altri metodi sui casi comuni. Per i target osservati e mancanti riassume anche la mediana del PM₂.₅ delle altre stazioni alla stessa ora del target, e stampa il confronto. Stampa anche, per stazione e per fascia, la variazione di MAE e il residuo medio.
+`diagnose-test` riproduce le otto previsioni di regressione con le configurazioni del test già fissate. Salva previsioni e target per tutti i candidati, con i valori mancanti preservati. La diagnostica raggruppa gli errori per stazione, mese e fascia di PM₂.₅ e conta le previsioni negative. I confini delle fasce sono P90 e P99 stimati sui target di addestramento. La persistenza si confronta con gli altri metodi sui casi comuni. Per i target osservati e mancanti riassume anche la mediana del PM₂.₅ delle altre stazioni alla stessa ora del target, e stampa il confronto. Stampa anche, per stazione e per fascia, la variazione di MAE e il residuo medio.
 
 `diagnose-residuals` legge le previsioni salvate dal test e riassume i residui (previsto meno osservato): momenti, quantili, dispersione per quinto di previsione, densità rispetto alla previsione e autocorrelazione per stazione fino a 48 ore. Va eseguito dopo `diagnose-test`.
 
-Gli ultimi due comandi e `tune-models` scrivono in `outputs/analysis/`, insieme ad `analyze-data`, `analyze-validation` e `analyze-importance`. Il generatore dei PDF salva le figure in `outputs/analysis/figures/`.
+`diagnose-alerts` applica alle previsioni del test già salvate i livelli scelti da `select-alert-levels`. Sui casi coperti da tutti i metodi, persistenza compresa, conta segnalazioni corrette, superamenti mancati e falsi allarmi e ne ricava recall e precisione, con AUC e precisione media. Distingue i superamenti con misura all'emissione già alla soglia o superiore da quelli con misura iniziale sotto soglia. Ripete i conteggi per le soglie dell'evento da 50 a 350 µg/m³ con i rispettivi livelli, traccia precisione e recall al P90 per ogni livello possibile e stima al P90 intervalli per le differenze appaiate con un bootstrap a blocchi di giorni. Il risultato è `outputs/analysis/alert_diagnosis.json`. L'analisi è retrospettiva: un impiego operativo richiederebbe costi dei due tipi di errore, tempi effettivi di disponibilità delle misure e una verifica su dati futuri.
+
+`diagnose-test`, `diagnose-residuals` e `diagnose-alerts` scrivono in `outputs/analysis/`, insieme a `tune-models`, `analyze-data`, `analyze-components`, `evaluate-logistic`, `analyze-validation` e `analyze-importance`. Il generatore dei PDF salva le figure in `outputs/analysis/figures/`.
 
 ## Generare le due versioni della relazione
 
@@ -208,7 +248,7 @@ I dati del frontespizio, compresi i nomi degli autori, si modificano in `[report
 
 Il generatore incorpora Times New Roman dal sistema. Se i quattro stili (regolare, grassetto, corsivo e grassetto corsivo) si trovano in una cartella diversa da quelle standard, indica il percorso in `font_dir` sotto `[report]`. Il PDF risultante si può leggere anche su un computer privo del font.
 
-Tutti i grafici usano il tema comune di `plot_style.py`. Nei confronti, il blu con simbolo circolare identifica Ridge, il verde con simbolo quadrato la Random Forest e il terracotta con simbolo a rombo il boosting. Quando i due ingressi compaiono nello stesso pannello, la linea tratteggiata indica la configurazione locale e la linea continua quella con le altre stazioni.
+Tutti i grafici usano il tema comune di `plot_style.py`. Nei confronti, il blu con simbolo circolare identifica Ridge, il verde con simbolo quadrato la Random Forest, il terracotta con simbolo a rombo il boosting e il viola con simbolo a triangolo il k-NN. Quando i due ingressi compaiono nello stesso pannello, la linea tratteggiata indica la configurazione locale e la linea continua quella con le altre stazioni.
 
 ## Preparare la discussione orale
 
@@ -238,7 +278,7 @@ Il comando genera `reports/discorso.pdf`.
 | `outputs/development_targets.json` | Riepilogo dell'allineamento e del confine temporale. |
 | `src/pm25/baselines.py` | Valuta la previsione di persistenza sui blocchi di sviluppo. |
 | `outputs/persistence_baseline.json` | Conteggi, copertura e metriche per blocco e complessive. |
-| `src/pm25/features.py` | Costruisce i due insiemi di ingressi sulle stesse righe di sviluppo. |
+| `src/pm25/features.py` | Costruisce i due insiemi di colonne sulle stesse righe di sviluppo. |
 | `outputs/development_features.csv.gz` | Righe comuni con target e colonne delle due configurazioni. |
 | `outputs/development_features.json` | Elenchi delle variabili e riepilogo dei mancanti. |
 | `src/pm25/analysis.py` | Profilo dei dati di sviluppo e diagnostica degli errori del test. |
@@ -249,9 +289,15 @@ Il comando genera `reports/discorso.pdf`.
 | `src/pm25/forest.py` | Addestra la Random Forest per le due configurazioni. |
 | `outputs/forest_validation.json` | Parametri della foresta e metriche di validazione per blocco e complessive. |
 | `src/pm25/boosting.py` | Addestra gradient boosting a istogrammi per le due configurazioni. |
+| `src/pm25/knn.py` | k vicini pesati per le due configurazioni e confronto sul numero di vicini. |
+| `outputs/knn_validation.json` | Metriche di validazione del k-NN e MAE per numero di vicini. |
+| `src/pm25/alert_levels.py` | Sceglie in validazione il livello di avviso di ogni metodo. |
+| `src/pm25/logistic.py` | Regressione logistica per la probabilità di superamento del P90 in validazione. |
+| `src/pm25/components.py` | PCA delle stazioni: analisi sullo sviluppo e componenti date in ingresso ai modelli. |
 | `src/pm25/validation.py` | Applica l'identico confronto cronologico ai modelli e calcola le metriche sugli stessi esempi. |
 | `outputs/boosting_validation.json` | Parametri del boosting e metriche di validazione per blocco e complessive. |
-| `src/pm25/sensitivity.py` | Gruppi di ingressi, impostazioni e previsioni non negative in validazione. |
+| `src/pm25/sensitivity.py` | Sensibilità alle impostazioni e previsioni non negative in validazione. |
+| `src/pm25/alerts.py` | Allerte sopra il 90° percentile dell'addestramento: segnalazioni corrette, eventi mancati e falsi allarmi dei previsori del test. |
 | `src/pm25/importance.py` | Importanza per permutazione degli ingressi sui blocchi di validazione. |
 | `src/pm25/tuning.py` | Ricerca di α e degli iperparametri del boosting sui blocchi di validazione. |
 | `src/pm25/holdout.py` | Costruisce gli ingressi del test finale, riaddestra i modelli e li valuta. |

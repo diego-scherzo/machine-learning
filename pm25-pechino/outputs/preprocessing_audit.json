@@ -54,9 +54,9 @@
         "unseen_wind_rows": 0
       },
       "network": {
-        "features_out": 33,
-        "training_missing_before": 18130,
-        "validation_missing_before": 689,
+        "features_out": 32,
+        "training_missing_before": 17146,
+        "validation_missing_before": 665,
         "training_nonfinite_after": 0,
         "validation_nonfinite_after": 0,
         "training_pm25_median": 58.0,
@@ -80,7 +80,11 @@
           "__missing__"
         ],
         "unseen_wind_rows": 0
-      }
+      },
+      "component_variance": [
+        0.9186021699784319,
+        0.9290291973102456
+      ]
     },
     {
       "start": "2016-03-01",
@@ -120,9 +124,9 @@
         "unseen_wind_rows": 0
       },
       "network": {
-        "features_out": 33,
-        "training_missing_before": 18840,
-        "validation_missing_before": 1910,
+        "features_out": 32,
+        "training_missing_before": 17832,
+        "validation_missing_before": 1694,
         "training_nonfinite_after": 0,
         "validation_nonfinite_after": 0,
         "training_pm25_median": 56.0,
@@ -146,7 +150,11 @@
           "__missing__"
         ],
         "unseen_wind_rows": 0
-      }
+      },
+      "component_variance": [
+        0.9183423424314954,
+        0.9288160505775451
+      ]
     },
     {
       "start": "2016-05-01",
@@ -186,8 +194,8 @@
         "unseen_wind_rows": 0
       },
       "network": {
-        "features_out": 33,
-        "training_missing_before": 20745,
+        "features_out": 32,
+        "training_missing_before": 19521,
         "validation_missing_before": 1200,
         "training_nonfinite_after": 0,
         "validation_nonfinite_after": 0,
@@ -212,7 +220,11 @@
           "__missing__"
         ],
         "unseen_wind_rows": 0
-      }
+      },
+      "component_variance": [
+        0.9200823799242452,
+        0.9302726849962383
+      ]
     },
     {
       "start": "2016-07-01",
@@ -252,9 +264,9 @@
         "unseen_wind_rows": 0
       },
       "network": {
-        "features_out": 33,
-        "training_missing_before": 21950,
-        "validation_missing_before": 1095,
+        "features_out": 32,
+        "training_missing_before": 20726,
+        "validation_missing_before": 1047,
         "training_nonfinite_after": 0,
         "validation_nonfinite_after": 0,
         "training_pm25_median": 55.0,
@@ -278,7 +290,11 @@
           "__missing__"
         ],
         "unseen_wind_rows": 0
-      }
+      },
+      "component_variance": [
+        0.9199298150691937,
+        0.9301298160338949
+      ]
     }
   ]
 }

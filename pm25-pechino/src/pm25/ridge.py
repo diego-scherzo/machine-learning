@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 
+from pm25.components import fit_inputs
 from pm25.features import FeatureSummary
 from pm25.preprocessing import make_preprocessor
 from pm25.validation import FittedPredict, ValidationSummary, evaluate_validation, read_validation
@@ -20,14 +21,15 @@ class RidgeSummary(ValidationSummary):
 
 
 def fit_ridge(training: pd.DataFrame, columns: list[str], *, alpha: float) -> FittedPredict:
+    inputs, prepare = fit_inputs(training, columns)
     model = Pipeline([
-        ("preprocess", make_preprocessor(columns)),
+        ("preprocess", make_preprocessor(inputs)),
         ("ridge", Ridge(alpha=alpha)),
     ])
-    model.fit(training[columns], training["target_pm25"])
+    model.fit(prepare(training), training["target_pm25"])
 
     def predict(frame: pd.DataFrame) -> np.ndarray:
-        return model.predict(frame[columns])
+        return model.predict(prepare(frame))
 
     return predict
 

@@ -10,10 +10,10 @@ from datetime import date, datetime, time, timedelta
 from io import TextIOWrapper
 from math import cos, isfinite, sin, tau
 from pathlib import Path
-from statistics import median, quantiles
 from tempfile import TemporaryDirectory
 from typing import TextIO, TypedDict
 
+from pm25.components import STATION_PREFIX
 from pm25.data import STATION_ARCHIVE_SHA256, observation_time, pm25_value
 from pm25.targets import ForecastExample
 
@@ -21,7 +21,6 @@ METADATA_COLUMNS = ("station", "forecast_time", "target_time", "target_pm25")
 CALENDAR_COLUMNS = ("hour_sin", "hour_cos", "month_sin", "month_cos")
 NUMERIC_WEATHER_FIELDS = {"TEMP": "temp", "PRES": "pres", "DEWP": "dewp", "RAIN": "rain", "WSPM": "wspm"}
 WEATHER_COLUMNS = (*NUMERIC_WEATHER_FIELDS.values(), "wind_direction")
-NETWORK_COLUMNS = ("other_pm25_median", "other_pm25_iqr", "other_pm25_count")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,15 +52,6 @@ def read_weather(row: dict[str, str]) -> tuple[float | str | None, ...]:
         numeric.append(value)
     wind = row["wd"]
     return (*numeric, None if wind in ("NA", "") else wind)
-
-
-def summarize_other_stations(observed: list[float]) -> tuple[float | None, float | None, int]:
-    center = median(observed) if observed else None
-    spread = None
-    if len(observed) >= 2:
-        lower, _, upper = quantiles(observed, n=4, method="inclusive")
-        spread = upper - lower
-    return center, spread, len(observed)
 
 
 def collect_observations(
@@ -102,7 +92,9 @@ def write_feature_table(
     cutoff = datetime.combine(test_start, time.min)
     lag_offsets = [timedelta(hours=lag) for lag in pm25_lags]
     local_columns = [*CALENDAR_COLUMNS, *(f"pm25_lag_{lag}h" for lag in pm25_lags), *WEATHER_COLUMNS]
-    feature_columns = [*local_columns, *NETWORK_COLUMNS]
+    stations = sorted(observations)
+    station_columns = [f"{STATION_PREFIX}{station}" for station in stations]
+    feature_columns = [*local_columns, *station_columns]
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow([*METADATA_COLUMNS, *feature_columns])
     missing: Counter[str] = Counter()
@@ -126,15 +118,14 @@ def write_feature_table(
             earlier.pm25 if (earlier := series.get(issued - offset)) is not None else None
             for offset in lag_offsets
         ]
-        other_values = [
-            other.pm25
-            for other_station, other_series in observations.items()
-            if other_station != station
-            and (other := other_series.get(issued)) is not None
-            and other.pm25 is not None
+        station_values = [
+            simultaneous.pm25 if (simultaneous := observations[name].get(issued)) is not None else None
+            for name in stations
         ]
-        center, spread, available_stations = summarize_other_stations(other_values)
-        feature_values = (*calendar, *lag_values, *current.weather, center, spread, available_stations)
+        available_stations = sum(
+            value is not None for name, value in zip(stations, station_values, strict=True) if name != station
+        )
+        feature_values = (*calendar, *lag_values, *current.weather, *station_values)
         missing.update(column for column, value in zip(feature_columns, feature_values, strict=True) if value is None)
         network_counts[available_stations] += 1
         row_count += 1
@@ -155,7 +146,7 @@ def write_feature_table(
         "rows": row_count,
         "observed_targets": observed_targets,
         "local_columns": local_columns,
-        "network_columns": [*local_columns, *NETWORK_COLUMNS],
+        "network_columns": feature_columns,
         "missing_by_column": {column: missing[column] for column in feature_columns},
         "other_station_count_distribution": {str(count): rows for count, rows in sorted(network_counts.items())},
     }

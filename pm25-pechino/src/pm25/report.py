@@ -7,6 +7,7 @@ from statistics import median
 from string import Template
 from tempfile import TemporaryDirectory
 
+from pm25.components import INPUT_COMPONENTS, STATION_PREFIX
 from pm25.baselines import BaselineSummary
 from pm25.boosting import BoostingSummary
 from pm25.config import ProjectConfig
@@ -14,12 +15,15 @@ from pm25.data_checks import DataSummary
 from pm25.evidence import output_blocks
 from pm25.exploration import ExplorationSummary
 from pm25.features import FeatureSummary
+from pm25.components import read_components
 from pm25.forest import ForestSummary
+from pm25.knn import KnnSummary
 from pm25.holdout import HoldoutSummary
 from pm25.preprocessing import PreprocessingSummary
+from pm25.alerts import read_alerts
 from pm25.importance import read_importance
 from pm25.overview_figures import render_overview_figures
-from pm25.report_details import image, load_report_analysis, report_analysis, training_validation_evidence
+from pm25.report_details import image, load_report_analysis, month_name, report_analysis, training_validation_evidence
 from pm25.report_evidence import interval_rows, period_shift_rows
 from pm25.report_layout import write_report_pdf
 from pm25.results import SavedResults
@@ -81,8 +85,10 @@ def format_feature_coverage(features: FeatureSummary) -> str:
             f"pm25_lag_{lag}h": "PM₂.₅ locale all'emissione" if lag == 0 else f"PM₂.₅ locale, {lag} ore prima"
             for lag in features["pm25_lags"]
         },
-        "other_pm25_median": "Mediana delle altre stazioni",
-        "other_pm25_iqr": "Intervallo interquartile delle altre stazioni",
+        **{
+            name: f"PM₂.₅ a {name.removeprefix(STATION_PREFIX)} all'emissione"
+            for name in features["network_columns"] if name.startswith(STATION_PREFIX)
+        },
     }
     return "\n".join(
         f"| {label} | {format_count(features['missing_by_column'][column])} | "
@@ -131,9 +137,13 @@ def format_ridge_comparison(ridge: RidgeSummary) -> str:
     return "\n".join(rows)
 
 
-def format_validation_comparison(ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary) -> str:
+def format_validation_comparison(
+    ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary, knn: KnnSummary,
+) -> str:
     rows = []
-    for label, summary in (("Ridge", ridge), ("Random Forest", forest), ("Gradient boosting", boosting)):
+    for label, summary in (
+        ("Ridge", ridge), ("Random Forest", forest), ("Gradient boosting", boosting), ("k-NN pesato", knn),
+    ):
         local = summary["overall"]["local"]
         network = summary["overall"]["network"]
         metrics = (
@@ -148,6 +158,7 @@ def format_holdout_comparison(holdout: HoldoutSummary) -> str:
     rows = []
     for label, scores in (
         ("Ridge", holdout["ridge"]), ("Random Forest", holdout["forest"]), ("Boosting", holdout["boosting"]),
+        ("k-NN", holdout["knn"]),
     ):
         for inputs, configuration in (("locale", "local"), ("con altre stazioni", "network")):
             overall = scores["overall"][configuration]
@@ -164,7 +175,7 @@ def build_report(
     config: ProjectConfig, summary: DataSummary, exploration: ExplorationSummary,
     targets: TargetSummary, baseline: BaselineSummary, features: FeatureSummary,
     preprocessing: PreprocessingSummary, ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary,
-    holdout: HoldoutSummary,
+    knn: KnnSummary, holdout: HoldoutSummary,
     *, edition: str = "compact",
 ) -> Path:
     """Build the PDF and publish it only after rendering succeeds."""
@@ -218,7 +229,7 @@ def build_report(
     fold_fields = ("start", "end_exclusive", "training_rows", "validation_rows")
     training_and_validation = [tuple(fold[key] for key in fold_fields) for fold in preprocessing["folds"]]
     persistence_counts = [block["scored"] for block in baseline["blocks"]]
-    for name, result in (("Ridge", ridge), ("Random forest", forest), ("Gradient boosting", boosting)):
+    for name, result in (("Ridge", ridge), ("Random forest", forest), ("Gradient boosting", boosting), ("k-NN", knn)):
         common = result["common_with_persistence"]
         if (
             result["feature_rows"] != features["rows"]
@@ -273,12 +284,13 @@ def build_report(
     analysis = load_report_analysis(config, holdout)
     development_analysis, diagnostics, sensitivity, _, residuals = analysis
     results = SavedResults(
-        summary, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, holdout
+        summary, exploration, targets, baseline, features, preprocessing, ridge, forest, boosting, knn, holdout
     )
     overview = render_overview_figures(
         config, results, sensitivity, diagnostics, residuals, read_importance(config),
+        read_alerts(config, holdout), read_components(config),
     )
-    figures, analysis_values = report_analysis(analysis, exploration, ridge, forest, boosting, overview)
+    figures, analysis_values = report_analysis(analysis, exploration, ridge, forest, boosting, knn, overview)
     monthly_image = image(
         figures, "monthly_pm25", "Mediana e novantesimo percentile mensile del PM₂.₅ nello sviluppo",
         width=390 if edition == "compact" else 430,
@@ -329,7 +341,7 @@ def build_report(
             exploration_observed=format_count(exploration["overall"]["observed"]),
             exploration_median=f"{exploration['overall']['median']:.1f}".replace(".", ","),
             exploration_p90=f"{exploration['overall']['p90']:.1f}".replace(".", ","),
-            exploration_peak_month=peak_month,
+            exploration_peak_month=month_name(peak_month),
             exploration_peak_p90=f"{peak_p90:.1f}".replace(".", ","),
             monthly_figure=monthly_image,
             station_associations=describe_station_associations(exploration),
@@ -351,7 +363,7 @@ def build_report(
             persistence_rmse=f"{baseline_total['rmse']:.2f}".replace(".", ","),
             feature_rows=format_count(features["rows"]),
             local_feature_count=len(features["local_columns"]),
-            network_feature_count=len(features["network_columns"]),
+            network_feature_count=len(features["local_columns"]) + INPUT_COMPONENTS,
             feature_lags=", ".join(str(lag) for lag in features["pm25_lags"]),
             feature_coverage_rows=format_feature_coverage(features),
             preprocessing_blocks=format_preprocessing_blocks(preprocessing),
@@ -371,7 +383,8 @@ def build_report(
             boosting_leaves=boosting["parameters"]["max_leaf_nodes"],
             boosting_learning_rate=f"{boosting['parameters']['learning_rate']:g}".replace(".", ","),
             boosting_blocks=format_model_blocks(boosting),
-            validation_comparison=format_validation_comparison(ridge, forest, boosting),
+            validation_comparison=format_validation_comparison(ridge, forest, boosting, knn),
+            knn_neighbors=knn["parameters"]["n_neighbors"],
             forest_trees=forest["parameters"]["n_estimators"],
             forest_leaf_rows=forest["parameters"]["min_samples_leaf"],
             forest_mae_change=f"{forest['overall']['mae_change']:+.2f}".replace(".", ","),
@@ -397,6 +410,10 @@ def build_report(
             holdout_comparison=format_holdout_comparison(holdout),
             holdout_ridge_mae_change=f"{holdout_ridge['mae_change']:+.2f}".replace(".", ","),
             holdout_boosting_mae_change=f"{holdout_boosting['mae_change']:+.2f}".replace(".", ","),
+            holdout_knn_mae_change=f"{holdout['knn']['overall']['mae_change']:+.2f}".replace(".", ","),
+            holdout_knn_relative_change=format_share(
+                holdout["knn"]["overall"]["mae_change"] / holdout["knn"]["overall"]["local"]["mae"]
+            ),
             holdout_boosting_rmse_change=(
                 f"{holdout_boosting['network']['rmse'] - holdout_boosting['local']['rmse']:+.2f}"
             ).replace(".", ","),

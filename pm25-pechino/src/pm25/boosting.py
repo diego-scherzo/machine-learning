@@ -11,6 +11,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from pm25.config import BoostingConfig
+from pm25.components import fit_inputs
 from pm25.features import FeatureSummary
 from pm25.preprocessing import WIND_DIRECTION
 from pm25.validation import FittedPredict, ValidationSummary, evaluate_validation, read_validation
@@ -21,7 +22,8 @@ class BoostingSummary(ValidationSummary):
 
 
 def fit_boosting(training: pd.DataFrame, columns: list[str], *, config: BoostingConfig) -> FittedPredict:
-    training_inputs = training[columns].copy()
+    _, prepare = fit_inputs(training, columns)
+    training_inputs = prepare(training).copy()
     wind = training_inputs[WIND_DIRECTION].astype("category")
     training_inputs[WIND_DIRECTION] = wind
     wind_dtype = wind.dtype
@@ -31,7 +33,7 @@ def fit_boosting(training: pd.DataFrame, columns: list[str], *, config: Boosting
     model.fit(training_inputs, training["target_pm25"])
 
     def predict(frame: pd.DataFrame) -> np.ndarray:
-        inputs = frame[columns].copy()
+        inputs = prepare(frame).copy()
         inputs[WIND_DIRECTION] = inputs[WIND_DIRECTION].astype(wind_dtype)
         return model.predict(inputs)
 

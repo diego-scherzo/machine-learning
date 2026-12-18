@@ -1,4 +1,4 @@
-"""Explore model settings and cross-station inputs on development folds only."""
+"""Explore model settings and the zero bound on development folds only."""
 
 from dataclasses import asdict, replace
 from functools import partial
@@ -11,9 +11,10 @@ from pm25.boosting import BoostingSummary, evaluate_boosting, predict_boosting
 from pm25.config import ProjectConfig
 from pm25.features import FeatureSummary
 from pm25.forest import ForestSummary, predict_forest
+from pm25.knn import KnnSummary, predict_knn
 from pm25.preprocessing import iter_chronological_folds
 from pm25.ridge import RidgeSummary, evaluate_ridge, predict_ridge
-from pm25.validation import Predict, ValidationForecast, ValidationSummary, score_errors, score_validation
+from pm25.validation import Predict, ValidationSummary, score_errors
 
 
 RIDGE_ALPHAS = (0.1, 1.0, 100.0, 1000.0)
@@ -36,16 +37,15 @@ def validation_settings(config: ProjectConfig) -> dict:
         "ridge_alpha": config.ridge_alpha,
         "forest_parameters": asdict(config.forest),
         "boosting_parameters": asdict(config.boosting),
+        "knn_parameters": asdict(config.knn),
     }
 
 
-def analyze_reference_predictions(
+def analyze_zero_bound(
     frame: pd.DataFrame, features: FeatureSummary, config: ProjectConfig,
     predict: Predict, reference: ValidationSummary,
-) -> tuple[ValidationSummary, dict]:
-    """Reuse local forecasts for median-only and zero-bound development checks."""
-    median_columns = [*features["local_columns"], "other_pm25_median"]
-    median_forecasts: list[ValidationForecast] = []
+) -> dict:
+    """Check on validation what clipping negative forecasts to zero would change."""
     results = {"local": [], "network": []}
     losses = {"local": [], "network": []}
     for index, fold in enumerate(iter_chronological_folds(
@@ -58,10 +58,6 @@ def analyze_reference_predictions(
             raise ValueError("The zero-bound experiment requires nonnegative observed targets.")
         local = predict(training, validation, features["local_columns"])
         network = predict(training, validation, features["network_columns"])
-        median_forecasts.append(ValidationForecast(
-            fold=fold, targets=truth, persistence=validation["pm25_lag_0h"].to_numpy(),
-            local=local, network=predict(training, validation, median_columns),
-        ))
         expected = reference["folds"][index]
         for scope, prediction in (("local", local), ("network", network)):
             clipped = np.maximum(0, prediction)
@@ -90,20 +86,16 @@ def analyze_reference_predictions(
         }
         for scope, rows in results.items()
     }
-    summary = score_validation(
-        median_forecasts, features, feature_rows=len(frame),
-        validation_starts=config.validation_starts, test_start=config.test_start,
-    )
-    return summary, bounds
+    return bounds
 
 
 def analyze_validation(
     frame: pd.DataFrame, features: FeatureSummary, config: ProjectConfig,
-    ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary,
+    ridge: RidgeSummary, forest: ForestSummary, boosting: BoostingSummary, knn: KnnSummary,
 ) -> dict:
     settings = {"validation_starts": config.validation_starts, "test_start": config.test_start}
     support = fold_support(ridge)
-    if support != fold_support(forest) or support != fold_support(boosting) or not frame["target_time"].lt(pd.Timestamp(config.test_start)).all():
+    if support != fold_support(forest) or support != fold_support(boosting) or support != fold_support(knn) or not frame["target_time"].lt(pd.Timestamp(config.test_start)).all():
         raise ValueError("Exploratory comparisons require matched development-only validation blocks.")
 
     ridge_runs = {}
@@ -128,34 +120,24 @@ def analyze_validation(
             raise ValueError(f"Boosting with {leaves} leaves changed the validation support.")
         boosting_runs[str(leaves)] = result
 
-    median_ridge, ridge_bounds = analyze_reference_predictions(
+    ridge_bounds = analyze_zero_bound(
         frame, features, config, partial(predict_ridge, alpha=config.ridge_alpha), ridge,
     )
-    median_forest, forest_bounds = analyze_reference_predictions(
-        frame, features, config, partial(predict_forest, config=config.forest), forest,
-    )
-    median_boosting, boosting_bounds = analyze_reference_predictions(
+    forest_bounds = analyze_zero_bound(frame, features, config, partial(predict_forest, config=config.forest), forest)
+    boosting_bounds = analyze_zero_bound(
         frame, features, config, partial(predict_boosting, config=config.boosting), boosting,
     )
-    for full, median_only in ((ridge, median_ridge), (forest, median_forest), (boosting, median_boosting)):
-        if fold_support(median_only) != support or not isclose(
-            full["overall"]["local"]["mae"], median_only["overall"]["local"]["mae"], abs_tol=1e-8,
-        ):
-            raise ValueError("The median-only experiment does not match the saved local configuration.")
+    knn_bounds = analyze_zero_bound(frame, features, config, partial(predict_knn, config=config.knn), knn)
     return {
         **validation_settings(config),
         "archive_sha256": features["archive_sha256"],
         "feature_rows": len(frame),
         "validation_rows": sum(fold["validation_rows"] for fold in ridge["folds"]),
         "ridge": ridge_runs, "boosting": boosting_runs,
-        "median_only": {
-            "ridge": {**median_ridge, "alpha": config.ridge_alpha},
-            "forest": {**median_forest, "parameters": asdict(config.forest)},
-            "boosting": {**median_boosting, "parameters": asdict(config.boosting)},
-        },
         "nonnegative_predictions": {
             **{f"ridge_{scope}": result for scope, result in ridge_bounds.items()},
             **{f"forest_{scope}": result for scope, result in forest_bounds.items()},
             **{f"boosting_{scope}": result for scope, result in boosting_bounds.items()},
+            **{f"knn_{scope}": result for scope, result in knn_bounds.items()},
         },
     }

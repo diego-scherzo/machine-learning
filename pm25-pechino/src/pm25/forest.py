@@ -14,6 +14,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 from pm25.config import ForestConfig
+from pm25.components import fit_inputs
 from pm25.features import FeatureSummary
 from pm25.preprocessing import WIND_DIRECTION
 from pm25.validation import FittedPredict, ValidationSummary, evaluate_validation, read_validation
@@ -24,7 +25,8 @@ class ForestSummary(ValidationSummary):
 
 
 def fit_forest(training: pd.DataFrame, columns: list[str], *, config: ForestConfig) -> FittedPredict:
-    numeric = [column for column in columns if column != WIND_DIRECTION]
+    inputs, prepare = fit_inputs(training, columns)
+    numeric = [column for column in inputs if column != WIND_DIRECTION]
     model = Pipeline([
         ("preprocess", ColumnTransformer([
             ("numeric", "passthrough", numeric),
@@ -32,12 +34,12 @@ def fit_forest(training: pd.DataFrame, columns: list[str], *, config: ForestConf
         ])),
         ("forest", RandomForestRegressor(n_jobs=-1, **asdict(config))),
     ])
-    model.fit(training[columns], training["target_pm25"])
+    model.fit(prepare(training), training["target_pm25"])
     # Predict on one core: the trees are then summed in a fixed order and a rerun gives the same bits.
     model.named_steps["forest"].n_jobs = 1
 
     def predict(frame: pd.DataFrame) -> np.ndarray:
-        return model.predict(frame[columns])
+        return model.predict(prepare(frame))
 
     return predict
 
