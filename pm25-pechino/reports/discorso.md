@@ -4,13 +4,17 @@
 
 ## 1. Che cosa vogliamo prevedere
 
-**Da dire.** Immaginiamo di essere davanti a una centralina di Pechino alle otto del mattino. Conosciamo la concentrazione di PM₂.₅ misurata adesso e vogliamo stimare quella delle due del pomeriggio. La domanda del progetto è questa. A parità di modello, la previsione migliora se alla storia della centralina aggiungiamo quello che le altre centraline stanno misurando alle otto?
+**Da dire.** Partiamo dal motivo. L’Organizzazione mondiale della sanità indica il particolato fine come causa di malattie cardiovascolari, respiratorie e tumori. Immaginiamo chi organizza le attività all’aperto di una scuola vicino a una centralina di Pechino. Alle otto del mattino deve decidere se confermare l’attività delle due del pomeriggio. La centralina dice quanto PM₂.₅ c’è adesso, a noi serve sapere quanto ce ne sarà fra sei ore.
 
-Il PM₂.₅ è il particolato fine con diametro aerodinamico fino a 2,5 micrometri. Quello che prevediamo è la sua concentrazione nell’aria, in microgrammi per metro cubo (µg/m³). Chiamiamo *t* l’ora in cui facciamo la previsione e *t* + 6 l’ora della misura futura. Sei ore rappresentano una finestra in cui, in linea di principio, si potrebbe verificare un segnale e preparare una comunicazione. Lo studio misura l’accuratezza a questo orizzonte.
+Il PM₂.₅ è il particolato con diametro aerodinamico fino a 2,5 micrometri, e la sua concentrazione si misura in microgrammi per metro cubo (µg/m³). Lo scenario orienta lo studio e non descrive un servizio esistente. Sei ore lasciano il tempo di controllare il segnale, avvisare e spostare l’attività. Gli errori possibili sono due: un superamento non segnalato lascia le persone esposte, un falso allarme fa rinunciare senza motivo. Assumiamo che le misure dell’ora di emissione siano già disponibili; il dataset non registra quando sono state pubblicate.
 
-È un problema di **regressione** perché la risposta è una concentrazione numerica. L’apprendimento è **supervisionato** perché per gli esempi di addestramento abbiniamo agli ingressi anche la concentrazione futura effettivamente misurata, cioè la risposta che il modello deve imparare a prevedere.
+**Da dire.** Abbiamo quattro domande. Le misure delle altre centraline migliorano la previsione rispetto a storia locale, meteo e calendario? Succede con modelli diversi? Riusciamo ad anticipare i superamenti, e con quanti falsi allarmi? E dove il modello sbaglia di più?
 
-**Da dire.** Oltre a stimare quanti microgrammi ci saranno fra sei ore, vogliamo capire se possiamo prevedere che la concentrazione sarà elevata. Fissiamo una soglia e distinguiamo due possibili risposte, superamento oppure no. Questo è un problema di **classificazione**. Valutiamo che cosa accadrebbe se usassimo i modelli per simulare delle segnalazioni sulle misure storiche.
+Chiamiamo *t* l’ora in cui facciamo la previsione e *t* + 6 l’ora della misura futura. È un problema di **regressione** perché la risposta è una concentrazione numerica. L’apprendimento è **supervisionato** perché per gli esempi di addestramento abbiniamo agli ingressi la concentrazione poi misurata. I dati sono dodici serie orarie in parallelo, che trasformiamo in una tabella con un esempio per stazione e ora. Un solo modello serve tutte le stazioni. Le righe vicine nel tempo si somigliano, quindi la valutazione rispetta l’ordine cronologico. L’obiettivo è prevedere, non stabilire le cause.
+
+**Da dire.** Oltre a stimare quanti microgrammi ci saranno, vogliamo capire se possiamo prevedere che la concentrazione sarà elevata. Fissiamo una soglia e distinguiamo due risposte, superamento oppure no. Questo è un problema di **classificazione**. Valutiamo che cosa accadrebbe simulando delle segnalazioni sulle misure storiche.
+
+I risultati servono ad avere una stima per stazione con il suo errore, a contare superamenti intercettati e falsi allarmi, a sapere quanto aiutano le altre stazioni e a segnalare problemi nei dati della rete.
 
 ## 2. Da quali dati partiamo
 
@@ -19,6 +23,16 @@ Il PM₂.₅ è il particolato fine con diametro aerodinamico fino a 2,5 microme
 Il dataset *Beijing Multi-Site Air Quality*, pubblicato da UCI, contiene dodici CSV, uno per stazione, dal 1° marzo 2013 al 28 febbraio 2017. Oltre al PM₂.₅ ci sono altri inquinanti e le misure della stazione meteorologica più vicina. La prima riga mostra com’è fatto un record.
 
 ${evidence_source_row}
+
+| Variabili | Significato e unità | Ruolo |
+| :--- | :--- | :--- |
+| year, month, day, hour, station | Tempo e sito | Chiave; mese e ora sono ingressi |
+| `PM2.5` | Particolato fine, µg/m³ | Target, ritardi e componenti delle altre stazioni |
+| PM10, SO2, NO2, CO, O3 | Altri inquinanti, µg/m³ | Non usati come ingressi |
+| TEMP, DEWP, PRES, RAIN | Temperatura e punto di rugiada in °C, pressione in hPa, pioggia in mm | Ingressi |
+| wd, WSPM | Direzione del vento e velocità in m/s | Ingressi |
+
+Un’osservazione è una stazione in un’ora. Secondo la documentazione UCI, l’aria è misurata dal centro di monitoraggio ambientale di Pechino e il meteo viene dalla stazione meteorologica più vicina a ogni sito. Gli altri inquinanti restano fuori per isolare il contributo delle altre stazioni; non abbiamo verificato se ridurrebbero l’errore.
 
 Ad Aotizhongxin, alla mezzanotte del 1° marzo 2013, il PM₂.₅ è 4 µg/m³, la temperatura è −0,7 °C e il vento viene da nord-nordovest. Il caricatore legge tutti i file dall’archivio e restituisce il riepilogo seguente.
 
@@ -42,7 +56,17 @@ ${evidence_split}
 
 Lo sviluppo comprende le misure da marzo 2013 ad agosto 2016, il test da settembre 2016 a febbraio 2017. Accantonare l’ultimo periodo è un **hold-out cronologico**. Il test copre le stesse dodici stazioni e sei mesi senza l’estate. I risultati riguardano perciò la previsione futura in quei siti e in quel periodo. La sezione 8 spiega come applichiamo lo stesso principio all’interno dello sviluppo.
 
-### 3.1 Dove si concentrano le misure mancanti
+### 3.1 Il report di qualità dei dati
+
+**Da dire.** Prima di modellare facciamo una scheda di ogni variabile: quante misure ha, quante mancano, quanti valori diversi assume e come si distribuisce. Si chiama Data Quality Report, e lo calcoliamo sul solo sviluppo.
+
+${evidence_dqr_numeric}
+
+${evidence_dqr_categorical}
+
+`Miss%` è la quota di mancanti e `Card.` la **cardinalità**, cioè il numero di valori diversi. Le assenze restano sotto il 6%, con il massimo per il CO. Negli inquinanti la media supera la mediana, perché poche ore molto alte allungano la coda. Il CO ha solo 132 valori distinti, quindi è registrato in modo più grossolano. La direzione del vento ha sedici categorie senza una prevalente. Nessuna variabile è costante.
+
+### 3.2 Dove si concentrano le misure mancanti
 
 ${evidence_dev_missing}
 
@@ -54,7 +78,7 @@ Le 7.674 misure mancanti dello sviluppo sono distribuite in modo disomogeneo. Og
 
 **Da dire.** Guardate questa cella della mappa. In quel mese, ad Aotizhongxin, manca quasi una misura su due. Se manca un ingresso possiamo ancora fare una previsione, usando il trattamento previsto dal modello. Se manca la misura delle due del pomeriggio, la previsione si può produrre ma su quel caso non abbiamo una risposta con cui giudicarla.
 
-### 3.2 Quanto durano le interruzioni
+### 3.3 Quanto durano le interruzioni
 
 ${evidence_runs}
 
@@ -64,9 +88,17 @@ ${evidence_runs}
 
 Un’interruzione è una sequenza di ore consecutive senza misura nella stessa stazione. Quelle di un’ora sono le più frequenti, 1.459. Le 39 interruzioni di almeno un giorno coprono 2.410 ore. Sommando anche quelle tra 6 e 23 ore si arriva a 4.085 ore, il 53% delle assenze nello sviluppo. La più lunga, ad Aotizhongxin, dura 343 ore. In un’interruzione lunga possono mancare contemporaneamente più misure della storia recente che vorremmo usare per prevedere.
 
-### 3.3 Come trattiamo le assenze
+### 3.4 I valori che non tornano
 
-Le concentrazioni mancanti si accumulano in certi siti e mesi. Questo rende poco plausibile una probabilità di assenza uniforme, mentre i dati a disposizione lasciano aperte sia le cause sia la relazione con la concentrazione mancante. La distinzione pratica è tra **ingresso** e **target**. Un ingresso mancante si può gestire con il metodo previsto dal modello. Per un target mancante perdiamo la risposta da imparare o da usare per misurare l’errore. In quel caso contiamo l’assenza e lasciamo l’esempio fuori dall’addestramento e dal calcolo delle metriche.
+${evidence_consistency}
+
+**Da dire.** Un valore presente può comunque essere sbagliato. Il PM₂.₅ è una parte del PM₁₀, quindi non dovrebbe superarlo, e invece succede nel 5,86% delle ore. La causa non è documentata: lo teniamo presente come incertezza della misura. Due coppie di stazioni hanno il meteo identico, quindi l’informazione meteorologica indipendente è meno di quanto sembri. Ci sono poi poche sequenze di valori costanti e il CO ripete 43 volte il valore 10.000, forse un limite di registrazione, da verificare.
+
+### 3.5 Come trattiamo i problemi e quali limiti restano
+
+Le concentrazioni mancanti si accumulano in certi siti e mesi, e i dati lasciano aperte le cause. La distinzione pratica è tra **ingresso** e **target**. Un ingresso mancante prende la mediana di addestramento in Ridge, k-NN e logistica, mentre foresta e boosting lo gestiscono da soli; il vento mancante diventa una categoria. Con il target mancante perdiamo la risposta da imparare o da usare per misurare l’errore, quindi l’esempio resta fuori. I picchi e i valori sospetti si conservano.
+
+**Da dire.** Il dataset ha limiti che nessun trattamento corregge. Sono dodici siti di una sola città fra 2013 e 2017. Mancano le sorgenti di emissione, il traffico, le previsioni del meteo e l’ora in cui le misure sono state pubblicate. Il test copre un solo autunno-inverno.
 
 ## 4. Come costruiamo la risposta a sei ore
 
@@ -90,41 +122,53 @@ ${evidence_exploration}
 
 Sulle 360.966 misure osservate nello sviluppo, la mediana è 55 µg/m³ e il 90° percentile è 179 µg/m³. Guardando il singolo mese, a dicembre 2015 il 90° percentile arriva a 365 µg/m³. Le statistiche mensili descrivono le misure disponibili, prima di selezionare le righe di previsione.
 
+${evidence_target}
+
+![Target e quota di superamenti](../outputs/analysis/figures/target_balance.png)
+
+**Figura 4.** Target con la soglia e quota di superamenti per mese, ora e stazione.
+
+La soglia è il P90 dei target di sviluppo, 179 µg/m³, e l’evento è «fra sei ore saremo almeno a quel livello». La distribuzione è molto asimmetrica: media 78,1 e mediana 55,0.
+
+**Da dire.** Il superamento è un caso raro, uno ogni dieci. Se rispondessimo sempre «no» avremmo ragione nel 90% dei casi senza avvisare mai: per questo guardiamo quanti eventi troviamo e quante segnalazioni sono giuste. La rarità poi cambia con il mese, dall’1% di agosto al 19% di ottobre. E il 35% dei superamenti parte da un valore ancora sotto soglia: guardare solo l’ultima misura non basta.
+
+Gli episodi, cioè le ore consecutive sopra soglia in una stazione, durano in mediana quattro ore, meno delle sei dell’orizzonte. Tra le stazioni la quota va dal 7,5% di Dingling all’11,6% di Dongsi.
+
 ### 5.2 Come si distribuiscono le misure
 
 ![Istogrammi delle misure](../outputs/analysis/figures/development_histograms.png)
 
-**Figura 4.** Distribuzioni degli ingressi numerici e del target nello sviluppo. Frequenze in scala logaritmica.
+**Figura 5.** Distribuzioni degli ingressi numerici e del target nello sviluppo. Frequenze in scala logaritmica.
 
 L’istogramma conta quante misure cadono in ciascun intervallo. La scala logaritmica rende visibili anche i casi rari. Per il PM₂.₅ la coda si allunga verso destra, con pochi valori molto alti. Le precipitazioni si concentrano vicino a zero.
-
-${evidence_cardinality}
-
-La **cardinalità** è il numero di valori diversi osservati in una colonna. Il PM₂.₅ ne ha 865. Nessuna delle variabili riportate è costante.
 
 ${evidence_stations}
 
 ![Boxplot delle stazioni](../outputs/analysis/figures/station_boxplots.png)
 
-**Figura 5.** Distribuzione del PM₂.₅ per stazione nello sviluppo.
+**Figura 6.** Distribuzione del PM₂.₅ per stazione nello sviluppo.
 
 Nel boxplot la tacca è la mediana e la scatola contiene il 50% centrale delle misure. Dingling ha una mediana di 41 µg/m³ e una scatola più stretta di Dongsi, dove la mediana è 60. I punti esterni ai baffi sono omessi dal disegno per leggibilità e restano nelle analisi. Nella tabella, `Mean r` è la media delle correlazioni di ciascun sito con gli altri undici.
 
-### 5.3 La direzione del vento
+### 5.3 Vento, pioggia e superamenti
 
 ${evidence_wind}
 
-![Frequenze del vento](../outputs/analysis/figures/wind_frequencies.png)
+${evidence_conditions}
 
-**Figura 6.** Frequenze delle direzioni del vento nello sviluppo.
+![Vento e superamenti](../outputs/analysis/figures/wind_frequencies.png)
 
-Ogni barra conta una categoria. Per esempio, NE compare 34.581 volte e il grafico mostra a parte le 812 direzioni mancanti. Una sigla indica una direzione. Assegnare numeri arbitrari alle sigle introdurrebbe un ordine nella codifica. La preparazione degli ingressi tratta quindi il vento come variabile categorica.
+**Figura 7.** In alto, frequenza delle direzioni del vento. In basso, superamenti sei ore dopo per direzione e velocità.
+
+Il grafico in alto conta le categorie; per esempio NE compare 34.581 volte, e a parte ci sono le 812 direzioni mancanti. Assegnare numeri alle sigle introdurrebbe un ordine che non esiste, quindi il vento entra come variabile categorica.
+
+**Da dire.** Le frequenze da sole non dicono se il vento conta. Abbiamo guardato che cosa succede sei ore dopo. Con vento quasi fermo la soglia viene superata nel 15% dei casi, con vento forte praticamente mai, e con la pioggia molto meno. È un’associazione, coerente con l’idea che l’aria ferma faccia accumulare l’inquinamento, ma non una prova della causa.
 
 ### 5.4 Che cosa hanno in comune stazioni diverse
 
 ![Matrice delle correlazioni](../outputs/analysis/figures/station_correlations.png)
 
-**Figura 7.** Correlazioni di Pearson tra stazioni, calcolate sulle ore osservate in entrambe.
+**Figura 8.** Correlazioni di Pearson tra stazioni, calcolate sulle ore osservate in entrambe.
 
 Pearson misura quanto due serie tendono a salire o scendere insieme in modo lineare. Se due stazioni tendono a stare sopra la propria media nelle stesse ore, la correlazione è positiva anche quando le medie sono diverse. Una correlazione alta suggerisce che le centraline descrivano in parte lo stesso fenomeno. Per capire se la rete aggiunga informazione utile serve il confronto tra previsioni.
 
@@ -134,7 +178,7 @@ ${evidence_components}
 
 ![Componenti principali delle stazioni](../outputs/analysis/figures/station_components.png)
 
-**Figura 8.** Quota di variabilità di ogni componente, a sinistra, e peso delle stazioni nelle prime due, a destra.
+**Figura 9.** Quota di variabilità di ogni componente, a sinistra, e peso delle stazioni nelle prime due, a destra.
 
 Ogni **componente principale** è una somma pesata delle misure delle stazioni dopo la standardizzazione. Portiamo ciascuna serie a media zero e deviazione standard uno, affinché le stazioni con oscillazioni più ampie non dominino il calcolo. Usiamo le 24.937 ore con misure contemporanee in tutti i siti. La prima componente, PC1, rappresenta la massima quota di variabilità possibile. La seconda spiega la parte maggiore della variabilità rimanente lungo una direzione ortogonale.
 
@@ -144,9 +188,9 @@ ${evidence_bivariate}
 
 ![Ingressi all’emissione e concentrazione futura](../outputs/analysis/figures/development_associations.png)
 
-**Figura 9.** PM₂.₅ futuro rispetto alla misura locale e alla prima componente delle altre stazioni all’emissione.
+**Figura 10.** PM₂.₅ futuro rispetto alla misura locale e alla prima componente delle altre stazioni all’emissione.
 
-Nei due pannelli il valore futuro è in verticale. In orizzontale leggiamo l’osservazione locale a sinistra e la prima componente delle altre stazioni a destra, sugli stessi 356.603 casi completi. La componente è un punteggio senza unità di misura, quindi i due assi hanno scale diverse. Il colore indica la densità di casi. Fissato un ingresso intorno a 200 µg/m³, si osserva ancora un ampio ventaglio di valori futuri.
+Nei due pannelli il valore futuro è in verticale. In orizzontale leggiamo l’osservazione locale a sinistra e la prima componente delle altre stazioni a destra, sugli stessi 356.607 casi completi. La componente è un punteggio senza unità di misura, quindi i due assi hanno scale diverse. Il colore indica la densità di casi. Fissato un ingresso intorno a 200 µg/m³, si osserva ancora un ampio ventaglio di valori futuri.
 
 **Da dire.** Le stazioni spesso salgono e scendono insieme. Questo rende la rete interessante, ma parte dell’informazione è già nella misura locale. Inoltre, se adesso misuriamo 200, nel grafico vediamo che sei ore dopo possiamo trovare valori molto diversi. Il confronto tra le due versioni del modello ci dirà se la rete riduce quell’incertezza.
 
@@ -154,7 +198,7 @@ Nei due pannelli il valore futuro è in verticale. In orizzontale leggiamo l’o
 
 ![Autocorrelazione del PM₂.₅](../outputs/analysis/figures/pm25_autocorrelation.png)
 
-**Figura 10.** Autocorrelazione del PM₂.₅ per stazione e media delle dodici stazioni, da 0 a 48 ore.
+**Figura 11.** Autocorrelazione del PM₂.₅ per stazione e media delle dodici stazioni, da 0 a 48 ore.
 
 ${evidence_autocorrelation}
 
@@ -169,6 +213,19 @@ Un valore distante dalla maggioranza può essere un episodio reale. Il primo con
 ${evidence_extremes}
 
 Il massimo è ${extreme_max_value} µg/m³, a ${extreme_max_station} il ${extreme_max_time}. L’ora precedente vale ${extreme_max_previous} e la mediana di rete ${extreme_max_others}. Non compaiono casi segnalati dai controlli fisici elencati e gran parte delle concentrazioni più alte ha un riscontro nelle misure vicine. Conserviamo i picchi perché fanno parte del problema di previsione. Restano ${extreme_limit_unsupported} valori di almeno ${extreme_limit} µg/m³ e ${extreme_above_unsupported} sopra il limite interquartile senza quel riscontro. Il controllo dà un indizio di coerenza. La conferma dei singoli picchi, inclusa l’eventualità di un limite di registrazione del massimo, richiederebbe una fonte indipendente.
+
+### 5.7 Che cosa ci portiamo ai modelli
+
+**Da dire.** L’esplorazione ci ha lasciato quattro indicazioni. I valori alti sono pochi, quindi l’errore medio va affiancato dall’analisi dei picchi. I superamenti sono rari, quindi contano recall e precisione. L’ultima misura è informativa ma non basta. E le stazioni si muovono insieme, quindi possiamo riassumerle con due componenti. Nell’uso che immaginiamo, gli avvisi servirebbero soprattutto nella stagione fredda.
+
+| Osservazione | Conseguenza |
+| :--- | :--- |
+| Target asimmetrico | MAE principale, errori per fascia |
+| Eventi al 10%, variabili fra i mesi | Recall, precisione e F1 |
+| 35% dei superamenti da sotto soglia | Ingressi oltre l’ultima misura |
+| Stazioni molto correlate | Due componenti principali |
+| Vento e pioggia associati ai superamenti | Meteo fra gli ingressi |
+| Assenze a blocchi | Imputazione stimata sull’addestramento |
 
 **Passaggio di voce.** Sappiamo quindi che la concentrazione recente è informativa e che le stazioni spesso si muovono insieme. Passo la parola a Liliana, che spiega come abbiamo misurato il contributo delle altre stazioni.
 
@@ -239,7 +296,7 @@ ${evidence_correlations}
 
 ![Correlazioni tra le feature](../outputs/analysis/figures/feature_correlations.png)
 
-**Figura 11.** Correlazioni di Pearson tra le ${correlation_feature_count} variabili numeriche della versione di rete, sui casi di sviluppo con target osservato.
+**Figura 12.** Correlazioni di Pearson tra le ${correlation_feature_count} variabili numeriche della versione di rete, sui casi di sviluppo con target osservato.
 
 Ogni cella confronta l’ingresso della riga con quello della colonna. La misura all’emissione è correlata a ${correlation_lag0_lag1} con quella di un’ora prima e a ${correlation_lag0_component} con la prima componente delle altre stazioni. Nel blocco con coefficienti di almeno 0,7 in valore assoluto compaiono anche associazioni tra meteo e mese. Quando più ingressi contengono molto segnale in comune, una regressione può avere difficoltà a stabilire quale peso assegnare a ciascuno. Questa **multicollinearità** motiva l’uso della penalizzazione in Ridge.
 
@@ -249,7 +306,7 @@ Ogni cella confronta l’ingresso della riga con quello della colonna. La misura
 
 ![Blocchi di validazione e test nel tempo](../outputs/analysis/figures/protocol_timeline.png)
 
-**Figura 12.** Finestre crescenti di addestramento in azzurro, blocchi di validazione in rosso mattone e test finale in verde.
+**Figura 13.** Finestre crescenti di addestramento in azzurro, blocchi di validazione in rosso mattone e test finale in verde.
 
 I quattro blocchi iniziano a gennaio, marzo, maggio e luglio 2016, ciascuno con circa due mesi di **target**. Per entrare nell’addestramento, un target deve essere osservato e avere un orario strettamente precedente alla prima **emissione** del blocco. Per il target del 1° gennaio a mezzanotte, la prima emissione è il 31 dicembre alle 18 e l’ultimo target utilizzabile è quello delle 17. Passando al blocco seguente cresce la finestra di addestramento. Il protocollo è lo stesso per tutte le configurazioni.
 
@@ -355,7 +412,7 @@ Il Δ MAE è il MAE della rete meno quello locale. Vale −1,44 µg/m³ per Ridg
 
 ![Errore di addestramento e di validazione](../outputs/analysis/figures/training_validation.png)
 
-**Figura 13.** MAE di addestramento (vuoto) e validazione (pieno) per Ridge, foresta e boosting.
+**Figura 14.** MAE di addestramento (vuoto) e validazione (pieno) per Ridge, foresta e boosting.
 
 Il k-NN non compare in questo confronto perché, se ripetessimo la previsione su una riga di addestramento, ritroveremmo anche quella stessa riga a distanza zero. L’errore sarebbe molto basso per il modo in cui è costruito il modello. Il confronto fuori campione ci dice invece come si comporta quando deve prevedere casi nuovi.
 
@@ -369,7 +426,7 @@ ${evidence_importance}
 
 ![Importanza per permutazione](../outputs/analysis/figures/permutation_importance.png)
 
-**Figura 14.** Aumento del MAE quando si rimescolano gli ingressi dei modelli di rete in validazione.
+**Figura 15.** Aumento del MAE quando si rimescolano gli ingressi dei modelli di rete in validazione.
 
 Le barre più lunghe sono quelle delle altre stazioni e dei ritardi locali. Rimescolando insieme le due componenti, il MAE aumenta di 13,17 µg/m³ in Ridge, 11,36 nella foresta e 11,61 nel boosting. Nel k-NN pesano di più i ritardi locali, 10,81 contro 5,74 delle componenti, e il meteo, 5,51, è quasi alla pari. Quasi tutto l’effetto delle componenti viene dalla prima, cioè dal livello comune della rete. La permutazione altera i valori che un modello già stimato si aspetta: gli aumenti descrivono quanto il modello si appoggia a un ingresso e non si sommano. In Ridge il solo ritardo zero pesa 12,13 contro 5,84 per tutti i ritardi insieme. Una spiegazione plausibile è che rimescolando una sola colonna si creino combinazioni incoerenti con la storia locale.
 
@@ -379,7 +436,7 @@ Le barre più lunghe sono quelle delle altre stazioni e dei ritardi locali. Rime
 
 ![Sensibilità degli iperparametri](../outputs/analysis/figures/validation_sensitivity.png)
 
-**Figura 15.** MAE al variare della penalità di Ridge e del limite di foglie per il boosting.
+**Figura 16.** MAE al variare della penalità di Ridge e del limite di foglie per il boosting.
 
 Variando un parametro alla volta, il MAE di Ridge cambia poco e il boosting di rete mantiene il vantaggio sui limiti di foglie provati. La ricerca più ampia usa gli stessi quattro blocchi e sceglie in base al MAE complessivo. Proviamo sette valori di α, da 0,01 a 10.000. Per ogni configurazione del boosting incrociamo tre tassi, tre limiti di foglie e sette numeri di iterazioni, per 63 combinazioni. `staged_predict` riusa lo stesso addestramento per leggere le previsioni a diversi numeri di iterazioni. La ricerca controlla che alle impostazioni iniziali tornino i risultati salvati.
 
@@ -389,7 +446,7 @@ ${search_rows}
 
 ![Ricerca degli iperparametri](../outputs/analysis/figures/hyperparameter_search.png)
 
-**Figura 16.** MAE al variare di α per Ridge e delle iterazioni del boosting di rete.
+**Figura 17.** MAE al variare di α per Ridge e delle iterazioni del boosting di rete.
 
 Per Ridge la curva resta quasi piatta fino ad α = 100. Con α = 10.000 il MAE cresce di circa 0,19 µg/m³. La ricerca misura una penalizzazione molto debole a 0,01. I minimi quadrati ordinari, con α esattamente a zero, non sono stati stimati.
 
@@ -441,7 +498,7 @@ Sui 51.063 target osservati, Ridge passa da 37,49 a 35,34 µg/m³ di MAE, la for
 
 ![MAE sul test dei metodi a confronto](../outputs/analysis/figures/test_mae.png)
 
-**Figura 17.** MAE del test sui casi comuni alla persistenza. L’asse orizzontale è troncato per mostrare meglio le differenze.
+**Figura 18.** MAE del test sui casi comuni alla persistenza. L’asse orizzontale è troncato per mostrare meglio le differenze.
 
 Sulle stesse 50.435 righe la persistenza ha MAE 38,29, la foresta di rete 33,14 e il boosting di rete 32,69 µg/m³. Il vantaggio di 5,60 µg/m³ del boosting sulla persistenza include il modello e tutti gli ingressi. Quello di 1,93 µg/m³, misurato sui target osservati nel confronto interno al boosting, riguarda le sole informazioni aggiunte dalla rete.
 
@@ -453,7 +510,7 @@ Nella prima riga del test comune riportata dal codice, Ridge locale ha un errore
 
 ![Due settimane di previsioni](../outputs/analysis/figures/forecast_example.png)
 
-**Figura 18.** Misure e previsioni di rete ad Aotizhongxin nelle due settimane attorno al massimo osservato in quella stazione nel test.
+**Figura 19.** Misure e previsioni di rete ad Aotizhongxin nelle due settimane attorno al massimo osservato in quella stazione nel test.
 
 Per leggere il grafico, fissiamo prima l’ora in cui si verifica il massimo e confrontiamo le linee in quel punto. I modelli seguono alcune variazioni lente e sottostimano il massimo. La finestra è scelta apposta intorno al picco e serve a illustrare un caso difficile. I risultati per fascia misurano il comportamento sugli episodi alti del test nel loro insieme.
 
@@ -467,7 +524,7 @@ ${interval_rows}
 
 ![Intervalli del guadagno](../outputs/analysis/figures/mae_intervals.png)
 
-**Figura 19.** Δ MAE e intervalli al 95% per blocchi di tre, sette e quattordici giorni. La linea più spessa indica sette giorni.
+**Figura 20.** Δ MAE e intervalli al 95% per blocchi di tre, sette e quattordici giorni. La linea più spessa indica sette giorni.
 
 A sette giorni gli intervalli sono [−2,65, −1,61] per Ridge, [−2,38, −1,15] per la foresta, [−2,76, −1,26] per il boosting e [−2,38, −1,13] per il k-NN, in µg/m³. Tutti restano sotto zero anche con le altre durate. Gli intervalli descrivono la variabilità temporale su questo test a modelli fissi. Per stabilire una graduatoria tra i guadagni servirebbe confrontarli direttamente. Per estendere il risultato ad altri anni o siti servirebbero dati di valutazione diversi.
 
@@ -485,23 +542,23 @@ Nel test la mediana dei target sale da 44 a 58 µg/m³ e il 90° percentile da 1
 
 ![Ridge, osservato e previsto](../outputs/analysis/figures/holdout_ridge_predictions.png)
 
-**Figura 20.** PM₂.₅ osservato e previsto da Ridge, con e senza rete.
+**Figura 21.** PM₂.₅ osservato e previsto da Ridge, con e senza rete.
 
 Sull’asse orizzontale leggiamo il valore osservato e su quello verticale la previsione. Sulla diagonale i due valori coincidono. Sopra la diagonale il modello sovrastima e sotto sottostima. Il colore conta i casi per cella in scala logaritmica. In Ridge la cella più popolata sta poco sopra la diagonale, con osservazioni circa fra 3 e 20 µg/m³ e previsioni fra 20 e 37.
 
 ![Random Forest, osservato e previsto](../outputs/analysis/figures/holdout_forest_predictions.png)
 
-**Figura 21.** PM₂.₅ osservato e previsto dalla Random Forest sugli stessi casi.
+**Figura 22.** PM₂.₅ osservato e previsto dalla Random Forest sugli stessi casi.
 
 La cella più popolata della foresta è attraversata dalla diagonale, nella fascia fra circa 3 e 20 µg/m³. Restano scarti importanti verso le concentrazioni alte.
 
 ![Boosting, osservato e previsto](../outputs/analysis/figures/holdout_boosting_predictions.png)
 
-**Figura 22.** PM₂.₅ osservato e previsto dal boosting sugli stessi casi.
+**Figura 23.** PM₂.₅ osservato e previsto dal boosting sugli stessi casi.
 
 ![k-NN, osservato e previsto](../outputs/analysis/figures/holdout_knn_predictions.png)
 
-**Figura 23.** PM₂.₅ osservato e previsto dal k-NN sugli stessi casi.
+**Figura 24.** PM₂.₅ osservato e previsto dal k-NN sugli stessi casi.
 
 Anche nel boosting la cella più popolata è vicina alla diagonale fra 3 e 20 µg/m³. Ai livelli più alti molte celle stanno sotto la diagonale. Le fasce della sezione 11.10 quantificano i casi più intensi, che hanno meno peso nel colpo d’occhio sul grafico.
 
@@ -509,7 +566,7 @@ Anche nel boosting la cella più popolata è vicina alla diagonale fra 3 e 20 µ
 
 ![Diagnostica dei residui](../outputs/analysis/figures/residual_diagnostics.png)
 
-**Figura 24.** Residuo contro previsione per i quattro modelli di rete e confronto dei quantili con una distribuzione normale.
+**Figura 25.** Residuo contro previsione per i quattro modelli di rete e confronto dei quantili con una distribuzione normale.
 
 Ricordiamo che un residuo negativo indica una sottostima. La nuvola dei residui si apre al crescere della previsione. Nel boosting la deviazione standard è circa 11 µg/m³ nel quinto di previsioni più basso e 95 in quello più alto. Questo comportamento si chiama **eteroschedasticità**. La dispersione dell’errore dipende dal livello previsto, quindi una banda d’incertezza della stessa ampiezza a ogni livello sarebbe poco informativa.
 
@@ -527,7 +584,7 @@ ${evidence_residual_acf}
 
 ![Autocorrelazione dei residui](../outputs/analysis/figures/residual_autocorrelation.png)
 
-**Figura 25.** Autocorrelazione dei residui da 1 a 48 ore, in media sulle dodici stazioni.
+**Figura 26.** Autocorrelazione dei residui da 1 a 48 ore, in media sulle dodici stazioni.
 
 Qui confrontiamo gli errori della stessa centralina a distanza di alcune ore. A un’ora le correlazioni sono ${acf_ridge_1} per Ridge, ${acf_forest_1} per la foresta, ${acf_boosting_1} per il boosting e ${acf_knn_1} per il k-NN. Più previsioni consecutive possono mancare lo stesso episodio. Inoltre quando facciamo una previsione a sei ore, la risposta di una previsione emessa soltanto un’ora prima è ancora futura.
 
@@ -545,7 +602,7 @@ ${evidence_station_change}
 
 ![Guadagno per stazione](../outputs/analysis/figures/station_change.png)
 
-**Figura 26.** Δ MAE per stazione. A sinistra dello zero il MAE diminuisce con la rete.
+**Figura 27.** Δ MAE per stazione. A sinistra dello zero il MAE diminuisce con la rete.
 
 Tutti e quattro i modelli riducono il MAE in tutte le dodici stazioni. Il guadagno più piccolo di Ridge è a Dingling, con Δ MAE ${dingling_ridge_change} µg/m³, mentre per foresta, boosting e k-NN è ${dingling_forest_change}, ${dingling_boosting_change} e ${dingling_knn_change}. Nello sviluppo Dingling ha la mediana più bassa, ${dingling_median} µg/m³, e la correlazione media più bassa con gli altri siti, ${dingling_correlation}. Il residuo medio di Ridge passa da ${dingling_ridge_bias_local} a ${dingling_ridge_bias_network} µg/m³, quindi cresce la sovrastima media.
 
@@ -553,7 +610,7 @@ Una spiegazione possibile è che il livello comune della rete spinga verso l’a
 
 ![Δ MAE nei periodi](../outputs/analysis/figures/period_variability.png)
 
-**Figura 27.** Variazione del MAE nei quattro blocchi di validazione e nei sei mesi di test.
+**Figura 28.** Variazione del MAE nei quattro blocchi di validazione e nei sei mesi di test.
 
 A sinistra i modelli sono ristimati prima di ogni blocco. A destra i modelli sono fissi in tutti i mesi. Le differenze restano sotto zero, con ampiezze diverse. Nel test il guadagno più grande si vede a dicembre per il boosting e a febbraio per Ridge.
 
@@ -563,7 +620,7 @@ ${evidence_band_change}
 
 ![Errore per fascia di concentrazione](../outputs/analysis/figures/band_errors.png)
 
-**Figura 28.** MAE e residuo medio dei modelli di rete, per fascia di concentrazione osservata.
+**Figura 29.** MAE e residuo medio dei modelli di rete, per fascia di concentrazione osservata.
 
 **Da dire.** Il punto più delicato emerge quando guardiamo le concentrazioni più alte. La rete aiuta anche in quella fascia, soprattutto il boosting, ma le previsioni rimangono spesso molto sotto le misure. Lì boosting e Ridge con la rete sono quasi alla pari, con un errore medio di circa 148 microgrammi, contro circa 33 sull’intero test.
 
@@ -591,7 +648,7 @@ ${evidence_alerts}
 
 ![Eventi segnalati e precisione delle allerte](../outputs/analysis/figures/alert_scores.png)
 
-**Figura 29.** A sinistra, recall e precisione delle segnalazioni ai livelli scelti in validazione. A destra, recall dei superamenti in base al livello misurato all’emissione.
+**Figura 30.** A sinistra, recall e precisione delle segnalazioni ai livelli scelti in validazione. A destra, recall dei superamenti in base al livello misurato all’emissione.
 
 **Da dire.** La persistenza avrebbe segnalato il 67% dei superamenti, con una precisione del 71%. Tutti i modelli ne trovano di più, fino all’80%, ma quanto sono corrette le segnalazioni cambia da modello a modello. Il boosting e la logistica con la rete raggiungono percentuali molto vicine. Guardate anche il pannello di destra. Quando alle otto la misura è ancora sotto la soglia, la persistenza con il livello scelto non segnala nessuno dei superamenti delle due. Il boosting con la rete ne individua circa il 47%. Qui vediamo il valore di una previsione rispetto alla sola osservazione del momento.
 
@@ -605,7 +662,7 @@ ${evidence_alert_sweep}
 
 ![Precisione e quota di eventi segnalati](../outputs/analysis/figures/alert_curves.png)
 
-**Figura 30.** In alto, recall e precisione al variare della soglia dell’evento. In basso, evento al P90 e tutti i livelli di avviso; i rombi indicano quelli scelti in validazione.
+**Figura 31.** In alto, recall e precisione al variare della soglia dell’evento. In basso, evento al P90 e tutti i livelli di avviso; i rombi indicano quelli scelti in validazione.
 
 **Da dire.** I due pannelli ci raccontano due cose diverse. In alto cambiamo la soglia che definisce l’evento, quindi cambiano anche i superamenti che cerchiamo. In basso teniamo fermo il P90 e spostiamo soltanto il livello di avviso. Possiamo vedere quanta precisione otteniamo, per esempio, se vogliamo trovare circa il 67% dei superamenti come la persistenza. Le curve dei modelli indicano una precisione intorno al 75–76%, contro il 71% della persistenza.
 
@@ -630,6 +687,14 @@ Per ricostruire il lavoro, `config.toml` conserva date, ritardi e iperparametri,
 # Domande da preparare per la discussione
 
 ## Dati e costruzione del problema
+
+### Che cosa contiene il vostro Data Quality Report?
+
+Per ogni variabile dello sviluppo, quante misure ha, quante mancano, quanti valori distinti assume e come si distribuisce. Accanto controlliamo le incoerenze: PM₂.₅ superiore al PM₁₀ nel 5,86% delle ore, meteo identico in due coppie di stazioni, poche sequenze di valori costanti e massimi ripetuti.
+
+### La variabile target è sbilanciata?
+
+Sì. La distribuzione è asimmetrica e, con la soglia a 179 µg/m³, gli eventi sono il 10% dei casi, fra l’1% di agosto e il 19% di ottobre. Per questo non usiamo l’accuratezza: guardiamo recall, precisione e F1 e scegliamo il livello di avviso in validazione. Non abbiamo ricampionato le classi né pesato gli errori.
 
 ### Perché parlate di regressione?
 

@@ -3126,6 +3126,219 @@
       }
     }
   },
+  "development_quality": {
+    "rows": 368640,
+    "numeric": {
+      "PM2.5": {
+        "count": 360966,
+        "missing_share": 0.02081705729166672,
+        "cardinality": 865,
+        "min": 2.0,
+        "q1": 21.0,
+        "median": 55.0,
+        "mean": 78.04157289052154,
+        "q3": 108.0,
+        "max": 999.0,
+        "sd": 77.77775754133808
+      },
+      "PM10": {
+        "count": 362993,
+        "missing_share": 0.015318467881944464,
+        "cardinality": 1045,
+        "min": 2.0,
+        "q1": 37.0,
+        "median": 82.0,
+        "mean": 103.5032546082156,
+        "q3": 144.0,
+        "max": 999.0,
+        "sd": 89.03536922778699
+      },
+      "SO2": {
+        "count": 360557,
+        "missing_share": 0.021926540798611116,
+        "cardinality": 685,
+        "min": 0.2856,
+        "q1": 3.0,
+        "median": 7.4256,
+        "mean": 16.370597978128284,
+        "q3": 20.0,
+        "max": 500.0,
+        "sd": 22.415874407612712
+      },
+      "NO2": {
+        "count": 357670,
+        "missing_share": 0.02975802951388884,
+        "cardinality": 1209,
+        "min": 1.0265,
+        "q1": 23.0,
+        "median": 42.0,
+        "mean": 49.43885503285151,
+        "q3": 69.0,
+        "max": 290.0,
+        "sd": 34.369895571564506
+      },
+      "CO": {
+        "count": 349179,
+        "missing_share": 0.05279134114583328,
+        "cardinality": 132,
+        "min": 100.0,
+        "q1": 500.0,
+        "median": 900.0,
+        "mean": 1184.244307360981,
+        "q3": 1500.0,
+        "max": 10000.0,
+        "sd": 1085.6977851440981
+      },
+      "O3": {
+        "count": 356862,
+        "missing_share": 0.031949869791666696,
+        "cardinality": 1597,
+        "min": 0.2142,
+        "q1": 13.0,
+        "median": 49.0,
+        "mean": 60.966511413375486,
+        "q3": 86.0,
+        "max": 1071.0,
+        "sd": 58.153656323219906
+      },
+      "TEMP": {
+        "count": 368461,
+        "missing_share": 0.00048556857638892836,
+        "cardinality": 603,
+        "min": -19.9,
+        "q1": 4.5,
+        "median": 16.2,
+        "mean": 14.504876740084129,
+        "q3": 24.0,
+        "max": 41.6,
+        "sd": 11.37838314397928
+      },
+      "PRES": {
+        "count": 368460,
+        "missing_share": 0.00048828125,
+        "cardinality": 606,
+        "min": 982.4,
+        "q1": 1001.4,
+        "median": 1008.9,
+        "mean": 1009.7340940848262,
+        "q3": 1017.8,
+        "max": 1042.8,
+        "sd": 10.353581020057202
+      },
+      "DEWP": {
+        "count": 368456,
+        "missing_share": 0.0004991319444443976,
+        "cardinality": 645,
+        "min": -43.4,
+        "q1": -8.1,
+        "median": 4.5,
+        "mean": 3.299912336886901,
+        "q3": 15.8,
+        "max": 29.1,
+        "sd": 13.820062625461395
+      },
+      "RAIN": {
+        "count": 368464,
+        "missing_share": 0.00047743055555560243,
+        "cardinality": 250,
+        "min": 0.0,
+        "q1": 0.0,
+        "median": 0.0,
+        "mean": 0.06749913152981024,
+        "q3": 0.0,
+        "max": 72.5,
+        "sd": 0.8376198892485152
+      },
+      "WSPM": {
+        "count": 368462,
+        "missing_share": 0.0004828559027777457,
+        "cardinality": 115,
+        "min": 0.0,
+        "q1": 0.9,
+        "median": 1.4,
+        "mean": 1.7377664453864985,
+        "q3": 2.2,
+        "max": 13.2,
+        "sd": 1.2526129038869247
+      }
+    },
+    "categorical": {
+      "wd": {
+        "count": 367828,
+        "missing_share": 0.0022026909722222543,
+        "cardinality": 16,
+        "modes": [
+          {
+            "value": "NE",
+            "count": 34581,
+            "share": 0.09401405004512979
+          },
+          {
+            "value": "ENE",
+            "count": 30217,
+            "share": 0.08214980914992877
+          }
+        ]
+      },
+      "station": {
+        "count": 368640,
+        "missing_share": 0.0,
+        "cardinality": 12,
+        "modes": [
+          {
+            "value": "Aotizhongxin",
+            "count": 30720,
+            "share": 0.08333333333333333
+          },
+          {
+            "value": "Changping",
+            "count": 30720,
+            "share": 0.08333333333333333
+          }
+        ]
+      }
+    },
+    "pm25_above_pm10": {
+      "paired": 360755,
+      "above": 21156,
+      "margin": 10.0,
+      "above_by_margin": 14412
+    },
+    "identical_weather": [
+      [
+        "Changping",
+        "Dingling"
+      ],
+      [
+        "Dongsi",
+        "Tiantan"
+      ]
+    ],
+    "flat_runs": {
+      "minimum_hours": 12,
+      "runs": 16,
+      "hours": 282,
+      "longest": 41
+    },
+    "ceilings": {
+      "PM2.5": {
+        "max": 999.0,
+        "count": 1
+      },
+      "PM10": {
+        "max": 999.0,
+        "count": 3
+      },
+      "SO2": {
+        "max": 500.0,
+        "count": 3
+      },
+      "CO": {
+        "max": 10000.0,
+        "count": 43
+      }
+    }
+  },
   "calendar_start": "2013-03-01T00:00",
   "calendar_end": "2017-02-28T23:00",
   "hours_by_station": {

@@ -1,5 +1,13 @@
 # Registro delle modifiche significative
 
+## 18 dicembre 2026 · ML-033
+
+- **Richiesta.** Approfondire nei tre documenti contesto, problema, utilità, variabili, Data Quality Report, target e sbilanciamento, ed esplorazione con le sue implicazioni.
+- **Motivazione.** Sono i punti richiesti dal Vademecum (§3 e §4.1).
+- **Esito.** Nuovo modulo `quality_report.py` (DQR e coerenza dello sviluppo), analisi di target e condizioni meteo in `analyze-data`, figura `target_balance`, figura del vento estesa. Modelli e risultati predittivi invariati.
+- **Riscontri.** Nello sviluppo eventi 10,0% (1,1% ad agosto, 18,8% a ottobre), 35,1% dei superamenti da sotto soglia, PM2.5 superiore al PM10 nel 5,86% delle ore, meteo identico per Changping–Dingling e Dongsi–Tiantan.
+- **Aperto.** Il Vademecum (§5.2) chiede una relazione di circa 10 pagine; la compatta ne ha 36. Analisi descrittive svolte dopo la valutazione sul test, sui soli dati di sviluppo.
+
 ## 18 dicembre 2026 · ML-032
 
 Sostituito il riepilogo delle altre stazioni (mediana, IQR, conteggio) con le prime due componenti principali delle altre undici, stimate per ogni stazione da prevedere sul solo addestramento. Rieseguita tutta la catena, test compreso, e riscritte le parti interessate dei tre documenti. Rimossa la prova di ablazione mediana-poi-altre. Supera la decisione di ML-031.

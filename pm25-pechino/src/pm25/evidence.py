@@ -22,7 +22,8 @@ from pm25.results import SavedResults
 PROFILE_LABELS = {
     "stations": "PM2.5 per stazione", "wind": "Direzione del vento", "bivariate": "Casi dei grafici a densità",
     "autocorrelation": "Autocorrelazione del PM2.5", "correlations": "Correlazioni tra le feature",
-    "extremes": "Valori estremi", "cardinality": "Valori distinti",
+    "extremes": "Valori estremi", "target": "Target e sbilanciamento",
+    "conditions": "Meteo all’emissione e superamenti",
 }
 
 

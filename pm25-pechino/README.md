@@ -65,7 +65,7 @@ Alla prima esecuzione `data.py` scarica il pacchetto UCI in una cartella tempora
 
 Lo ZIP salvato contiene i 12 CSV `PRSA_Data_*.csv`, uno per stazione. Il modulo li legge direttamente dall'archivio. I due CSV finanziari e la foto sono inclusi soltanto nel pacchetto temporaneo di UCI, che viene rimosso alla fine del download e della verifica.
 
-Il comando calcola e salva il riepilogo in `outputs/data_quality.json`. Per studiare il passaggio, affianca l'output del terminale al modulo `data_checks.py`.
+Il riepilogo comprende il Data Quality Report delle variabili di sviluppo e i controlli di coerenza. Il comando calcola e salva il riepilogo in `outputs/data_quality.json`. Per studiare il passaggio, affianca l'output del terminale al modulo `data_checks.py`.
 
 1. Leggi la riga di esempio per capire cosa contiene un'osservazione oraria di una stazione.
 2. Confronta per stazione le ore attese nel calendario UCI e le ore distinte osservate al suo interno. La tabella separa le coppie duplicate, le ore senza riga e le ore fuori dal periodo. Il JSON conserva anche il numero di righe in eccesso dovute ai duplicati e, quando disponibili, i primi tre esempi di chiavi duplicate e ore assenti per stazione.
@@ -116,7 +116,7 @@ Il JSON distingue `local_columns` da `network_columns`, che include anche le col
 uv run --locked pm25 analyze-data
 ```
 
-`analyze-data` calcola distribuzioni, boxplot, frequenze del vento, quote di PM₂.₅ mancante, correlazioni e conteggi sulle ore comuni. I grafici a densità usano gli stessi esempi completi per i due ingressi confrontati. Calcola inoltre, solo sullo sviluppo, la cardinalità di ogni variabile (valori distinti, mancanti esclusi), l'autocorrelazione del PM₂.₅ per stazione da 0 a 48 ore, la correlazione di Pearson tra le 15 feature numeriche della configurazione con le altre stazioni, componenti comprese, e il controllo dei valori estremi (valori impossibili e picchi sostenuti dall'ora precedente o dalle altre stazioni). Il terminale ne stampa un riepilogo e `development_diagnostics.json` conserva i dati dei grafici di autocorrelazione e di correlazione.
+`analyze-data` calcola distribuzioni, sbilanciamento del target (quota di superamenti per mese, ora e stazione, superamenti da sotto soglia, durata degli episodi), superamenti secondo vento e pioggia all’emissione, boxplot, frequenze del vento, quote di PM₂.₅ mancante, correlazioni e conteggi sulle ore comuni. I grafici a densità usano gli stessi esempi completi per i due ingressi confrontati. Calcola inoltre, solo sullo sviluppo, la cardinalità di ogni variabile (valori distinti, mancanti esclusi), l'autocorrelazione del PM₂.₅ per stazione da 0 a 48 ore, la correlazione di Pearson tra le 15 feature numeriche della configurazione con le altre stazioni, componenti comprese, e il controllo dei valori estremi (valori impossibili e picchi sostenuti dall'ora precedente o dalle altre stazioni). Il terminale ne stampa un riepilogo e `development_diagnostics.json` conserva i dati dei grafici di autocorrelazione e di correlazione.
 
 ## Riassumere le stazioni con la PCA
 
@@ -270,6 +270,7 @@ Il comando genera `reports/discorso.pdf`.
 | `src/pm25/console_output.py` | Righe stampate a terminale, riusate identiche nelle relazioni e nel copione. |
 | `src/pm25/data.py` | Download, verifica dell'archivio e lettura delle righe originali. |
 | `src/pm25/data_checks.py` | Calcola i controlli di qualità e gestisce il relativo riepilogo JSON. |
+| `src/pm25/quality_report.py` | Data Quality Report dello sviluppo e controlli di coerenza tra colonne, stazioni e ore consecutive. |
 | `outputs/data_quality.json` | Riepilogo generato da `inspect-data` e usato per la relazione. |
 | `src/pm25/exploration.py` | Statistiche mensili e correlazioni tra stazioni nel periodo di sviluppo. |
 | `outputs/pm25_exploration.json` | Risultati dell'esplorazione, con il numero di ore condivise per coppia. |

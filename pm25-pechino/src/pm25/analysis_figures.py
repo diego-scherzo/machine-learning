@@ -131,13 +131,51 @@ def feature_correlation_figure(correlation: dict) -> bytes:
     return save_figure(figure)
 
 
+def share_bars(axis, shares: dict, title: str, *, rotation: int = 0) -> None:
+    axis.bar(list(shares), [100 * share for share in shares.values()], color=BLUE)
+    axis.tick_params(axis="x", labelrotation=rotation)
+    axis.set(title=title, ylabel="Superamenti (%)")
+    axis.grid(axis="y")
+
+
+def wind_figure(counts: dict, conditions: dict) -> bytes:
+    """How often each wind occurs and how often an event follows it six hours later."""
+    figure = new_figure(6, width=8.1)
+    axes = figure.subplot_mosaic([["counts", "counts"], ["direction", "speed"]])
+    axis = axes["counts"]
+    axis.bar(["Mancante" if name == "(missing)" else name for name in counts], list(counts.values()),
+             color=[AMBER if name == "(missing)" else BLUE for name in counts])
+    axis.tick_params(axis="x", labelrotation=55)
+    axis.set(ylabel="Righe", title="Frequenza delle direzioni nello sviluppo")
+    axis.grid(axis="y")
+    share_bars(axes["direction"], conditions["wind_direction"], "Superamenti 6 ore dopo, per direzione", rotation=90)
+    speed = {item["band"]: item["share"] for item in conditions["wind_speed"]}
+    share_bars(axes["speed"], speed, "Superamenti 6 ore dopo, per velocità")
+    axes["speed"].set_xlabel("Vento all’emissione (m/s)")
+    return save_figure(figure)
+
+
+def target_balance_figure(summary: dict, balance: dict) -> bytes:
+    """The target distribution with the event threshold, and how the share of events changes."""
+    figure = new_figure(6, width=8.1)
+    values, months, hours, stations = figure.subplots(2, 2).flat
+    histogram(values, summary, VARIABLE_NAMES["target_pm25"])
+    values.axvline(balance["threshold"], color=AMBER, linewidth=1.5)
+    values.set_title(f"Target e soglia P90 ({balance['threshold']:g})")
+    names = ("Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic")
+    share_bars(months, {names[int(month) - 1]: share for month, share in balance["by_month"].items()},
+               "Superamenti per mese", rotation=90)
+    share_bars(hours, balance["by_hour"], "Superamenti per ora del target")
+    hours.set_xticks(range(0, 24, 3))
+    share_bars(stations, balance["by_station"], "Superamenti per stazione", rotation=90)
+    stations.tick_params(axis="x", labelsize=7.5)
+    return save_figure(figure)
+
+
 def development_figures(development: dict) -> dict[str, bytes]:
     figures = {}
-    figure = new_figure(3.2, width=8)
-    left, right = figure.subplots(1, 2)
-    histogram(left, development["numeric"]["pm25"], VARIABLE_NAMES["pm25"])
-    left.set_title("Distribuzione del PM₂.₅")
-    station_heatmap(figure, right, development, compact=True)
+    figure = new_figure(4.6, width=7)
+    station_heatmap(figure, figure.subplots(), development, compact=True)
     figures["development_overview"] = save_figure(figure)
 
     figure = new_figure(7.2, width=7.8)
@@ -175,15 +213,10 @@ def development_figures(development: dict) -> dict[str, bytes]:
     axis.grid(axis="x")
     figures["station_boxplots"] = save_figure(figure)
 
-    figure = new_figure(3.35)
-    axis = figure.subplots()
-    wind = development["wind_counts"]
-    axis.bar(["Mancante" if name == "(missing)" else name for name in wind], list(wind.values()),
-             color=[AMBER if name == "(missing)" else BLUE for name in wind])
-    axis.tick_params(axis="x", labelrotation=55)
-    axis.set(xlabel="Direzione del vento", ylabel="Righe", title="Frequenze nello sviluppo")
-    axis.grid(axis="y")
-    figures["wind_frequencies"] = save_figure(figure)
+    figures["wind_frequencies"] = wind_figure(development["wind_counts"], development["conditions"])
+    figures["target_balance"] = target_balance_figure(
+        development["numeric"]["target_pm25"], development["target_balance"],
+    )
 
     figure = density_pair(
         development["bivariate"], ("pm25_lag_0h", "network_pc1"),

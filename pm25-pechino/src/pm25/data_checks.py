@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TypedDict
 
+from pm25.quality_report import QualityCollector, QualityReport
 from pm25.data import STATION_ARCHIVE_SHA256, observation_time
 
 ONE_HOUR = timedelta(hours=1)
@@ -94,6 +95,7 @@ class DataSummary(TypedDict):
     observation_split: ObservationSplit
     development_pm25_missing: DevelopmentMissingness
     development_pm25_runs: DevelopmentMissingRuns
+    development_quality: QualityReport
 
 
 def check_station_hours(
@@ -260,6 +262,8 @@ def summarize_rows(
     development_missing_by_group: Counter[tuple[str, date]] = Counter()
     development_missing_hours: dict[str, Counter[datetime]] = defaultdict(Counter)
 
+    quality = QualityCollector()
+
     for row in rows:
         if first_row is None:
             first_row = row
@@ -273,6 +277,7 @@ def summarize_rows(
 
         if timestamp < cutoff:
             development_rows += 1
+            quality.add(row, timestamp)
             group = (station, date(timestamp.year, timestamp.month, 1))
             development_rows_by_group[group] += 1
             if row["PM2.5"] in ("NA", ""):
@@ -332,6 +337,7 @@ def summarize_rows(
         "development_pm25_runs": summarize_development_runs(
             development_missing["by_station"], timestamps_by_station, development_missing_hours
         ),
+        "development_quality": quality.report(),
         "calendar_start": calendar_start.isoformat(timespec="minutes"),
         "calendar_end": calendar_end.isoformat(timespec="minutes"),
         "hours_by_station": {
@@ -387,6 +393,8 @@ def read_summary(path: Path, *, test_start: date) -> DataSummary:
         raise ValueError(f"{path} lacks the development missingness checks. Rerun 'uv run --locked pm25 inspect-data'.")
     if "development_pm25_runs" not in summary:
         raise ValueError(f"{path} lacks the missing-hour runs. Rerun 'uv run --locked pm25 inspect-data'.")
+    if "development_quality" not in summary:
+        raise ValueError(f"{path} lacks the quality report. Rerun 'uv run --locked pm25 inspect-data'.")
     return summary
 
 

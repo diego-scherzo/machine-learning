@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pm25.components import INPUT_COMPONENTS
 from pm25.baselines import BaselineSummary
+from pm25.quality_report import format_categorical_report, format_consistency, format_numeric_report
 from pm25.data_checks import (
     DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs,
     format_overview, format_split, format_station_hours,
@@ -54,6 +55,11 @@ def print_data_summary(archive_path: Path, summary: DataSummary) -> None:
 
     missing = summary["development_pm25_missing"]
     print()
+    quality = summary["development_quality"]
+    print("Data quality report of the development rows")
+    for show in (format_numeric_report, format_categorical_report, format_consistency):
+        print(*show(quality), sep="\n")
+        print()
     print(*format_development_missing(summary), sep="\n")
     for label, groups in (("Station", missing["by_station"]), ("Month", missing["by_month"])):
         print(f"\n{label:<16} {'Rows':>7} {'Missing':>8} {'Share':>8}")
@@ -174,12 +180,55 @@ def mean_station_correlation(pairs: list[dict], station: str) -> float:
     return sum(values) / len(values)
 
 
+MONTH_LABELS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def share_lines(shares: list[tuple[str, float]], per_line: int, width: int) -> list[str]:
+    """Lay out labelled percentages in a fixed number of columns."""
+    cells = [f"{label:<{width}}{share:>6.1%}" for label, share in shares]
+    return ["  " + "   ".join(cells[start:start + per_line]) for start in range(0, len(cells), per_line)]
+
+
+def target_balance_lines(balance: dict) -> list[str]:
+    hours = balance["by_hour"]
+    low, high = min(hours, key=hours.get), max(hours, key=hours.get)
+    below, above, episodes = balance["below_at_issuance"], balance["above_at_issuance"], balance["episodes"]
+    events = below["events"] + above["events"]
+    return [
+        f"Event: PM2.5 6 h ahead >= {balance['threshold']:g} (development P90)",
+        f"Events: {balance['events']} of {balance['cases']} ({balance['share']:.1%}); "
+        f"always answering 'no' is right {1 - balance['share']:.1%}",
+        f"Target mean {balance['mean']:.1f}, median {balance['median']:.1f}, skewness {balance['skewness']:.2f} "
+        f"(log {balance['log_skewness']:.2f})",
+        "Event share by month of the target:",
+        *share_lines([(MONTH_LABELS[int(month) - 1], share) for month, share in balance["by_month"].items()], 6, 4),
+        "Event share by station:",
+        *share_lines(list(balance["by_station"].items()), 3, 14),
+        f"Event share by hour of the target: from {hours[low]:.1%} at {int(low):02d}:00 "
+        f"to {hours[high]:.1%} at {int(high):02d}:00",
+        "Chance of an event, by PM2.5 at issuance:",
+        f"  below the threshold {below['share']:.1%}, at or above it {above['share']:.1%}",
+        f"Events starting below the threshold: {below['events']} of {events} ({below['events'] / events:.1%}),",
+        "  counting those with a measurement at issuance",
+        f"Episodes at or above the threshold: {episodes['count']}, median {episodes['median_hours']:g} h",
+        f"  {episodes['share_6h']:.1%} lasting 6 h or more, longest {episodes['longest']} h",
+    ]
+
+
+def condition_lines(conditions: dict) -> list[str]:
+    rain = conditions["rain"]
+    return [
+        "Share of events 6 h later, by weather at issuance",
+        "Wind speed (m/s):",
+        *share_lines([(item["band"], item["share"]) for item in conditions["wind_speed"]], 5, 7),
+        "Wind direction:",
+        *share_lines(list(conditions["wind_direction"].items()), 6, 4),
+        f"Rain: {rain['wet']:.1%} with rain, {rain['dry']:.1%} without",
+    ]
+
+
 def profile_sections(result: dict) -> dict[str, list[str]]:
     """Format each check of the development profile that analyze-data prints."""
-    cardinality = ["Distinct values (missing excluded)"]
-    cardinality += [f"  {name:<14} {summary['distinct']:>7}" for name, summary in result["numeric"].items()]
-    cardinality += [f"  {name:<14} {count:>7}" for name, count in result["categorical_distinct"].items()]
-
     acf = result["autocorrelation"]
     autocorrelation = [f"PM2.5 autocorrelation, mean of {len(acf['by_station'])} stations (min-max)"]
     for lag in (1, 6, 12, 23, 24, 25, 48):
@@ -229,7 +278,8 @@ def profile_sections(result: dict) -> dict[str, list[str]]:
         f"{result['bivariate']['pm25_lag_0h']['count']}"
     ]
     return {
-        "bivariate": pairs_line, "cardinality": cardinality, "autocorrelation": autocorrelation, "correlations": correlations,
+        "target": target_balance_lines(result["target_balance"]), "conditions": condition_lines(result["conditions"]),
+        "bivariate": pairs_line, "autocorrelation": autocorrelation, "correlations": correlations,
         "extremes": extreme_lines, "stations": stations, "wind": wind,
     }
 

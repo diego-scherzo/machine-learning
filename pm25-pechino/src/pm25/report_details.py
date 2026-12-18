@@ -195,10 +195,8 @@ def profile_evidence(development: dict) -> dict[str, str]:
     coefficient = {(first, second): value for _, first, second, value in pairs}
     extremes = development["extremes"]
     above, limit, top = extremes["above_fence"], extremes["above_limit"], extremes["maximum"]
-    categories = development["categorical_distinct"]
     return {
         **acf_values,
-        **{f"distinct_{key}": number(summary["distinct"]) for key, summary in development["numeric"].items()},
         "acf_rows": "\n".join(acf_rows),
         "correlation_feature_count": number(len(columns)),
         "correlation_pair_count": number(len(pairs)),
@@ -210,7 +208,6 @@ def profile_evidence(development: dict) -> dict[str, str]:
         "correlation_pair_rows": "\n".join(
             row(FEATURE_LABELS[first], FEATURE_LABELS[second], number(value, signed=True)) for _, first, second, value in strong
         ),
-        "wind_categories": number(categories["wind_direction"]),
         "extreme_fence": number(extremes["fence"], digits=1),
         "extreme_above": number(above["cases"]),
         "extreme_above_supported": number(above["supported"]),
@@ -441,13 +438,9 @@ def report_analysis(
             row("Mancante" if name == "(missing)" else name, number(count))
             for name, count in development["wind_counts"].items()
         ),
-        "numeric_rows": "\n".join(
-            row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
-                ("observed", "missing", "mean", "sd", "q1", "median", "q3", "p99"))) for key, summary in stats.items()
-        ),
         "tail_rows": "\n".join(
             row(VARIABLE_NAMES[key], *(number(summary.get(col)) for col in
-                ("min", "p01", "p90", "max", "skewness", "excess_kurtosis", "below_iqr_fence", "above_iqr_fence")))
+                ("p01", "p90", "skewness", "excess_kurtosis", "below_iqr_fence", "above_iqr_fence")))
             for key, summary in stats.items()
         ),
         **{f"holdout_{group}_rows": format_group_rows(rows) for group, rows in diagnostics["groups"].items()},

@@ -13,6 +13,7 @@ from pm25.console_output import (
     residual_autocorrelation_lines, station_change_lines,
 )
 from pm25.data import STATION_ARCHIVE_NAME
+from pm25.quality_report import format_categorical_report, format_consistency, format_numeric_report
 from pm25.data_checks import (
     DataSummary, format_development_missing, format_first_row, format_missing_columns, format_missing_runs,
     format_overview, format_split, format_station_hours,
@@ -30,7 +31,17 @@ def table(headings: tuple[str, ...], rows: list[tuple], *, right: bool = True) -
 def quality_evidence(summary: DataSummary) -> dict[str, str]:
     """Format the inspected source row and station coverage from the quality summary."""
     first = summary["first_row"]
+    quality = summary["development_quality"]
     return {
+        "evidence_dqr_numeric": console_block(
+            "Report di qualità, variabili continue (pm25 inspect-data)", format_numeric_report(quality),
+        ),
+        "evidence_dqr_categorical": console_block(
+            "Report di qualità, variabili categoriche (pm25 inspect-data)", format_categorical_report(quality),
+        ),
+        "evidence_consistency": console_block(
+            "Controlli di coerenza (pm25 inspect-data)", format_consistency(quality),
+        ),
         "evidence_dev_missing": console_block(
             "Mancanti nello sviluppo (pm25 inspect-data)", format_development_missing(summary)
         ),

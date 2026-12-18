@@ -33,6 +33,8 @@ HISTOGRAM_BINS = 48
 DENSITY_BINS = 55
 ACF_MAX_LAG = 48
 EXTREME_PM25_LIMIT = 500.
+WIND_SPEED_EDGES = (-np.inf, 1., 2., 3., 5., np.inf)
+WIND_SPEED_LABELS = ("0-1", "1-2", "2-3", "3-5", ">5")
 CORRELATION_COLUMNS = (
     *("hour_sin", "hour_cos", "month_sin", "month_cos"),
     "pm25_lag_0h", "pm25_lag_1h", "pm25_lag_6h", "pm25_lag_24h",
@@ -142,6 +144,62 @@ def extreme_values(raw: pd.DataFrame, wide: pd.DataFrame, fence: float) -> dict:
     }
 
 
+def event_shares(events: pd.Series, groups: pd.Series) -> dict:
+    return {str(name): float(share) for name, share in events.groupby(groups, observed=True).mean().items()}
+
+
+def episode_lengths(wide: pd.DataFrame, threshold: float) -> list[int]:
+    """Length in hours of each uninterrupted stretch at or above the threshold, station by station."""
+    lengths: list[int] = []
+    for station in wide.columns:
+        above = wide[station].ge(threshold)
+        stretches = above.ne(above.shift()).cumsum()
+        lengths += above.groupby(stretches).sum().loc[lambda hours: hours > 0].astype(int).tolist()
+    return lengths
+
+
+def target_balance(scored: pd.DataFrame, wide: pd.DataFrame, threshold: float) -> dict:
+    """How rare the events to be anticipated are, and when and where they happen."""
+    target = scored[OBSERVED_COLUMN]
+    events = target.ge(threshold)
+    target_time = pd.to_datetime(scored["target_time"])
+    measured = scored["pm25_lag_0h"].notna()
+
+    def at_issuance(mask: pd.Series) -> dict:
+        return {"cases": int(mask.sum()), "events": int(events[mask].sum()), "share": float(events[mask].mean())}
+
+    lengths = episode_lengths(wide, threshold)
+    return {
+        "threshold": threshold, "cases": len(scored), "events": int(events.sum()), "share": float(events.mean()),
+        "mean": float(target.mean()), "median": float(target.median()), "skewness": float(target.skew()),
+        "log_skewness": float(np.log(target).skew()),
+        "by_month": {str(month): float(share) for month, share in events.groupby(target_time.dt.month).mean().items()},
+        "by_hour": {str(hour): float(share) for hour, share in events.groupby(target_time.dt.hour).mean().items()},
+        "by_station": event_shares(events, scored["station"]),
+        "below_at_issuance": at_issuance(measured & scored["pm25_lag_0h"].lt(threshold)),
+        "above_at_issuance": at_issuance(measured & scored["pm25_lag_0h"].ge(threshold)),
+        "episodes": {
+            "count": len(lengths), "median_hours": float(np.median(lengths)),
+            "share_6h": float(np.mean([length >= 6 for length in lengths])), "longest": max(lengths),
+        },
+    }
+
+
+def event_conditions(scored: pd.DataFrame, threshold: float) -> dict:
+    """Share of events six hours later under the weather observed at issuance."""
+    events = scored[OBSERVED_COLUMN].ge(threshold)
+    bands = pd.cut(scored["wspm"], WIND_SPEED_EDGES, labels=WIND_SPEED_LABELS)
+    speed = events.groupby(bands, observed=True).agg(["size", "mean"])
+    rain = scored["rain"]
+    return {
+        "wind_speed": [
+            {"band": str(band), "cases": int(row["size"]), "share": float(row["mean"])} for band, row in speed.iterrows()
+        ],
+        "wind_direction": event_shares(events, scored["wind_direction"]),
+        "rain": {"wet": float(events[rain.gt(0)].mean()), "dry": float(events[rain.eq(0)].mean())},
+    }
+
+
 def analyze_development(
     rows: Iterable[dict[str, str]], frame: pd.DataFrame,
     quality: DataSummary, exploration: ExplorationSummary, config: ProjectConfig,
@@ -186,10 +244,14 @@ def analyze_development(
     wide = hourly_wide(raw)
     pm25_summary = numeric["pm25"]
     upper_fence = pm25_summary["q3"] + 1.5 * (pm25_summary["q3"] - pm25_summary["q1"])
+    scored = frame.dropna(subset=[OBSERVED_COLUMN])
+    threshold = numeric[OBSERVED_COLUMN]["p90"]
     return {
         "archive_sha256": STATION_ARCHIVE_SHA256,
         "test_start": config.test_start.isoformat(),
         "horizon_hours": config.horizon_hours,
+        "target_balance": target_balance(scored, wide, threshold),
+        "conditions": event_conditions(scored, threshold),
         "development_rows": len(raw), "development_candidates": len(frame),
         "numeric": numeric,
         "categorical_distinct": {
